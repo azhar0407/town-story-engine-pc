@@ -45,21 +45,33 @@ Just talk to Claude:
 - *"Make a new character: a gym coach with a beard."*
 
 Your finished video appears at `bounce/clips/<name>/out.mp4` (1080x1920, ready for Shorts / TikTok / Reels).
+Every finished video also has an upload package in `upload-packages/` with its title, description, and tags. Starting a
+clip creates a draft; Claude completes the upload copy before handing the video over.
 
 ---
 
-## Free vs paid options
+## Current production defaults
 
-| part | free option (default) | other options |
+- **Animation:** new clips automatically use the expressive style, with polished gestures, idle movement, blinks,
+  dynamic gaze, expression continuity, lip sync, phoneme cues, and subtle hair motion and fit.
+- **Voice:** free Microsoft Edge TTS with the English `en-US-AndrewNeural` voice. Kokoro is also available as a free,
+  offline voice.
+- **Final render:** vertical 1080x1920, 6 samples, and 2 render jobs by default.
+- **Upload copy:** `make_video.py new` creates a draft at `upload-packages/<slug>-upload-package.md`. Complete the
+  title, description, and comma-separated tags before delivery.
+
+## Free options
+
+| part | default | other free option |
 |---|---|---|
 | the brain (script, staging) | (needs Claude Pro) | Claude API key also works in Claude Code |
-| voice | **Microsoft voices** via edge-tts: free, no account | **Kokoro**: free, offline, runs on your PC · **ElevenLabs**: best quality, free plan ~10 min/month, then paid |
+| voice | **Microsoft Edge TTS**: free, no account; English default is `en-US-AndrewNeural` | **Kokoro**: free, offline, runs on your PC |
 | music | a soft background bed is made for you | drop any instrumental in `audio/music.mp3` (free: YouTube Audio Library, pixabay.com/music) |
 | drawing the video | **Blender** (free) | |
 | characters | 33 included; mix and match into new ones | any Roblox item with a free Roblox API key ([CHARACTERS.md](CHARACTERS.md)) |
 
 Change the voice in `settings.json` (Claude can do it for you: *"use a girl's voice"*, *"switch to Kokoro"*).
-Keys you add (ElevenLabs, Roblox) go in `keys.env`, which never leaves your computer.
+Roblox API keys go in `keys.env`, which never leaves your computer.
 
 **This project never asks for your Roblox password or browser cookie.** If any tool asks for your `.ROBLOSECURITY`
 cookie, don't give it: that's how accounts get stolen.
