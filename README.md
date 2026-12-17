@@ -54,6 +54,8 @@ clip creates a draft; Claude completes the upload copy before handing the video 
 
 - **Animation:** new clips automatically use the expressive style, with polished gestures, idle movement, blinks,
   dynamic gaze, expression continuity, lip sync, phoneme cues, and subtle hair motion and fit.
+- **Story length:** new episodes target 1:30-2:30, with a default narration target of 2:25. The story should earn its
+  length through escalation and resolution; shorter premises stay short.
 - **Voice:** free Microsoft Edge TTS with the English `en-US-AndrewNeural` voice. Kokoro is also available as a free,
   offline voice.
 - **Final render:** vertical 1080x1920, 6 samples, and 2 render jobs by default.

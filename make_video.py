@@ -3,7 +3,7 @@
     python make_video.py new <name> --script my_script.txt      start a video from YOUR script (or --text "...")
                                                                 also creates an upload-metadata draft
     python make_video.py new <name>                             empty folder; write script.txt yourself / with the skill
-    python make_video.py voice <name> [--target 89]             makes the narration from script.txt (free voice by
+    python make_video.py voice <name> [--target 145]            makes the narration from script.txt (free voice by
                                                                 default, see settings.json) -> vo.wav + word timings.
                                                                 Your own recording at audio/vo_raw.mp3 always wins.
                                                                 --redo makes a new voice even if one exists.
@@ -275,7 +275,8 @@ def main():
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
     ap.add_argument("--text")
-    ap.add_argument("--target", type=float, default=89.0)
+    ap.add_argument("--target", type=float, default=145.0,
+                    help="target narration length in seconds (default: 145; standard new-story range: 90-150)")
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--samples", type=int, default=None,
                     help="render samples (final default 6 = locked setting; preview default 8; CPU-only: try 1-2)")

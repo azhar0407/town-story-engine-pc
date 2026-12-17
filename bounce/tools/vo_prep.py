@@ -1,6 +1,6 @@
 """Prepare an external voiceover: tighten pauses, speed to a target length, force-align every word.
 
-    python bounce/tools/vo_prep.py <clip_dir> <script.txt> [target_seconds=89] [max_pause=0.22]
+    python bounce/tools/vo_prep.py <clip_dir> <script.txt> [target_seconds=145] [max_pause=0.22]
 
 Reads <clip_dir>/audio/vo_raw.(mp3|wav). Writes <clip_dir>/audio/vo.wav (48 kHz mono) and
 <clip_dir>/timings.json = {"words": [...], "times": [[start, end], ...]}.
@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(ROOT, "audio_tools"))
 import narrate as N  # noqa: E402
 
 clip, script = sys.argv[1], sys.argv[2]
-target = float(sys.argv[3]) if len(sys.argv) > 3 else 89.0
+target = float(sys.argv[3]) if len(sys.argv) > 3 else 145.0
 maxp = float(sys.argv[4]) if len(sys.argv) > 4 else 0.22
 A = os.path.join(clip, "audio")
 raw = [os.path.join(A, f) for f in os.listdir(A) if f.startswith("vo_raw")][0]

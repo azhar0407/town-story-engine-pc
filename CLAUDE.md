@@ -1,6 +1,6 @@
 # Town Story Engine: read this first
 
-This folder makes vertical "In this town..." Roblox-style story Shorts (about 30-150 s): blocky characters in real
+This folder makes vertical "In this town..." Roblox-style story Shorts (usually 90-150 s for new episodes): blocky characters in real
 Roblox clothing, bouncy animation, a cut every second or two, one-word captions and a narrator. Blender draws the
 pictures; Python does everything else. It all runs on the user's own computer, free, except Claude itself.
 
@@ -51,6 +51,7 @@ Full rules: **bounce/STORY_PIPELINE.md**. Read it before staging a video. The ma
 - **The picture shows what the line says:** every object, place and action a line names is on screen. `check`
   enforces it.
 - **No overlaps, no back-of-head shots, nothing blocked or tiny.** `check` reports all of it.
+- **Story length:** aim for 90-150 seconds for a standard new episode, with 145 seconds as the narration target. Write roughly 280-470 spoken words at the current pace; build the length with meaningful escalation and resolution, never filler. Keep a shorter story short if that is where it resolves naturally.
 - **Upload metadata:** every new video must have a completed `upload-packages/<slug>-upload-package.md` with an upload-ready title, description, and comma-separated tags. `make_video.py new` creates a draft; replace its placeholders after the story is set and before handing off the video. Match metadata to the narration language (English by default), and include the title, description, tags, and package link in the final reply.
 - If the user gives their own script, use it word for word unless they ask for changes.
 - You cannot hear the audio. Say so, and ask the user to listen to the voice and music.
