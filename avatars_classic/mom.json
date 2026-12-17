@@ -1,0 +1,19 @@
+{
+  "name": "mom",
+  "role": "Noir's mother",
+  "height": 1.12,
+  "body_colors": {
+    "head": "#e8b995",
+    "torso": "#e8b995",
+    "left_arm": "#e8b995",
+    "right_arm": "#e8b995",
+    "left_leg": "#e8b995",
+    "right_leg": "#e8b995"
+  },
+  "face": 616381207,
+  "accessories": [
+    107950196019852
+  ],
+  "shirt": 6214450520,
+  "pants": 6214452122
+}

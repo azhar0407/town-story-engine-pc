@@ -1,0 +1,36 @@
+# your private stuff
+keys.env
+settings.json
+.env
+.env.*
+/.claude/
+/my-notes/
+/faces_staging/
+
+# local Python / render tooling; install these from requirements.txt
+/.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.bak*
+
+# local backups and installers
+/backup-*/
+*.exe
+*.blend1
+
+# made while rendering
+bounce/clips/*/
+!bounce/clips/.keep
+bounce/out/
+*.mp4
+*.err
+cast_lineup.png
+*.log
+
+# disposable preview/sample renders
+/tes-preview/
+/tes-samples/
+
+# your own recording notes
+FILMING_NOTES.md

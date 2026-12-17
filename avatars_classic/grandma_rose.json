@@ -1,0 +1,19 @@
+{
+  "name": "grandma_rose",
+  "role": "the wise grandmother",
+  "height": 1.05,
+  "body_colors": {
+    "head": "#e8b995",
+    "torso": "#e8b995",
+    "left_arm": "#e8b995",
+    "right_arm": "#e8b995",
+    "left_leg": "#e8b995",
+    "right_leg": "#e8b995"
+  },
+  "face": 7074729,
+  "accessories": [
+    134988931540034
+  ],
+  "shirt": 6406303663,
+  "pants": 17629378418
+}

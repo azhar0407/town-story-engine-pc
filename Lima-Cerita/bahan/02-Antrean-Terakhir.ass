@@ -1,0 +1,45 @@
+[Script Info]
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Arial,59,&H00FFFFFF,&H000000FF,&H201F100E,&H201F100E,-1,0,0,0,100,100,0,0,3,10,0,2,30,30,330,1
+Style: Title,Arial,43,&H005EEEFF,&H000000FF,&H001A1010,&H001A1010,-1,0,0,0,100,100,2,0,3,8,0,8,20,20,140,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:03.00,Title,,0,0,0,,{\fad(100,300)}02 ANTREAN TERAKHIR
+Dialogue: 0,0:00:00.00,0:00:02.54,Sub,,0,0,0,,Di kota ini, anak paling\Nbelakang akan lenyap.
+Dialogue: 0,0:00:02.54,0:00:05.42,Sub,,0,0,0,,Bukan diusir atau\Ndipulangkan. Lenyap.
+Dialogue: 0,0:00:05.42,0:00:06.78,Sub,,0,0,0,,Setiap antrean jadi lomba.
+Dialogue: 0,0:00:06.78,0:00:09.70,Sub,,0,0,0,,Di kantin, di halte, bahkan\Ndi toilet.
+Dialogue: 0,0:00:09.70,0:00:11.88,Sub,,0,0,0,,Setiap hari aku lari untuk\Nmengantre.
+Dialogue: 0,0:00:11.88,0:00:15.08,Sub,,0,0,0,,Jax selalu di depan. Semua\Ndia dorong ke belakang.
+Dialogue: 0,0:00:15.08,0:00:17.54,Sub,,0,0,0,,Kemarin Ben paling belakang\Ndi kantin.
+Dialogue: 0,0:00:17.54,0:00:20.08,Sub,,0,0,0,,Bel berbunyi. Ben berkedip,\Nlalu hilang.
+Dialogue: 0,0:00:20.08,0:00:21.54,Sub,,0,0,0,,Nampannya jatuh ke lantai.
+Dialogue: 0,0:00:21.54,0:00:23.10,Sub,,0,0,0,,Tak ada yang melihat Ben\Nlagi.
+Dialogue: 0,0:00:23.10,0:00:24.90,Sub,,0,0,0,,Pagi ini aku hampir paling\Nbelakang.
+Dialogue: 0,0:00:24.90,0:00:26.14,Sub,,0,0,0,,Jax mendorongku ke belakang.
+Dialogue: 0,0:00:26.14,0:00:27.90,Sub,,0,0,0,,'Semoga beruntung, Noir si\Nlemot!'
+Dialogue: 0,0:00:27.90,0:00:30.62,Sub,,0,0,0,,Jantungku berdebar. Lalu aku\Ningat kata Nenek.
+Dialogue: 0,0:00:30.62,0:00:32.46,Sub,,0,0,0,,'Posisi terakhir tergantung\Narah hadapmu.'
+Dialogue: 0,0:00:32.46,0:00:33.56,Sub,,0,0,0,,Aku berbalik.
+Dialogue: 0,0:00:33.56,0:00:35.94,Sub,,0,0,0,,Sekarang aku paling depan.\NJax paling belakang.
+Dialogue: 0,0:00:35.94,0:00:37.24,Sub,,0,0,0,,Bel mulai berbunyi.
+Dialogue: 0,0:00:37.24,0:00:39.00,Sub,,0,0,0,,Jax berteriak dan berlari\Nberputar-putar.
+Dialogue: 0,0:00:39.00,0:00:40.76,Sub,,0,0,0,,Dia menarik Nora dan\Nmendorongnya ke belakang.
+Dialogue: 0,0:00:40.76,0:00:43.38,Sub,,0,0,0,,Nora jadi yang terakhir. Dia\Njuga berbalik.
+Dialogue: 0,0:00:43.38,0:00:45.04,Sub,,0,0,0,,Seluruh antrean ikut\Nberbalik.
+Dialogue: 0,0:00:45.04,0:00:46.64,Sub,,0,0,0,,Semua menghadap arah\Nsebaliknya.
+Dialogue: 0,0:00:46.64,0:00:48.40,Sub,,0,0,0,,Guru kami menatap bingung.
+Dialogue: 0,0:00:48.40,0:00:50.10,Sub,,0,0,0,,Bel makin keras.
+Dialogue: 0,0:00:50.10,0:00:52.54,Sub,,0,0,0,,Tak ada yang hilang. Tak ada\Nyang terakhir.
+Dialogue: 0,0:00:52.54,0:00:54.54,Sub,,0,0,0,,Kami semua paling depan,\Nmenghadap ke belakang.
+Dialogue: 0,0:00:54.54,0:00:56.46,Sub,,0,0,0,,Hari itu kepala sekolah\Nmengubah aturan.
+Dialogue: 0,0:00:56.46,0:00:57.96,Sub,,0,0,0,,Sekarang dilarang mengantre\Ndi kota kami.
+Dialogue: 0,0:00:57.96,0:00:59.66,Sub,,0,0,0,,Kami berjalan melingkar.
+Dialogue: 0,0:00:59.66,0:01:01.22,Sub,,0,0,0,,Jax masih ingin jadi yang\Npertama.
+Dialogue: 0,0:01:01.22,0:01:04.04,Sub,,0,0,0,,Tapi lingkaran tak punya awal\Natau akhir.
+Dialogue: 0,0:01:04.04,0:01:05.72,Sub,,0,0,0,,Oh iya, kemarin Ben kembali.
+Dialogue: 0,0:01:05.72,0:01:07.00,Sub,,0,0,0,,Nampannya masih dia pegang.

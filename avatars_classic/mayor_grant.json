@@ -1,0 +1,19 @@
+{
+  "name": "mayor_grant",
+  "role": "the mayor",
+  "height": 1.16,
+  "body_colors": {
+    "head": "#e8b995",
+    "torso": "#e8b995",
+    "left_arm": "#e8b995",
+    "right_arm": "#e8b995",
+    "left_leg": "#e8b995",
+    "right_leg": "#e8b995"
+  },
+  "face": 616380929,
+  "accessories": [
+    117536450999924
+  ],
+  "shirt": 100398773041743,
+  "pants": 14799679499
+}

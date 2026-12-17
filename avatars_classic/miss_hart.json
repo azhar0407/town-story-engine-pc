@@ -1,0 +1,19 @@
+{
+  "name": "miss_hart",
+  "role": "the teacher",
+  "height": 1.15,
+  "body_colors": {
+    "head": "#e8b995",
+    "torso": "#e8b995",
+    "left_arm": "#e8b995",
+    "right_arm": "#e8b995",
+    "left_leg": "#e8b995",
+    "right_leg": "#e8b995"
+  },
+  "face": 86487766,
+  "accessories": [
+    16332168569
+  ],
+  "shirt": 14003485661,
+  "pants": 16885967316
+}

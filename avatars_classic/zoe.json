@@ -1,0 +1,19 @@
+{
+  "name": "zoe",
+  "role": "the smartest girl in class",
+  "height": 1.0,
+  "body_colors": {
+    "head": "#e8b995",
+    "torso": "#e8b995",
+    "left_arm": "#e8b995",
+    "right_arm": "#e8b995",
+    "left_leg": "#e8b995",
+    "right_leg": "#e8b995"
+  },
+  "face": 4018627046,
+  "accessories": [
+    125802607993568
+  ],
+  "shirt": 133249843,
+  "pants": 5960933158
+}

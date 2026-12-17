@@ -1,0 +1,43 @@
+[Script Info]
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Arial,59,&H00FFFFFF,&H000000FF,&H201F100E,&H201F100E,-1,0,0,0,100,100,0,0,3,10,0,2,30,30,330,1
+Style: Title,Arial,43,&H005EEEFF,&H000000FF,&H001A1010,&H001A1010,-1,0,0,0,100,100,2,0,3,8,0,8,20,20,140,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:03.00,Title,,0,0,0,,{\fad(100,300)}05 TAMU MIMPI
+Dialogue: 0,0:00:00.00,0:00:02.55,Sub,,0,0,0,,Nama terakhir yang kamu sebut\Nsebelum tidur akan masuk ke\Nmimpimu.
+Dialogue: 0,0:00:02.55,0:00:04.41,Sub,,0,0,0,,Besoknya, dia ingat setiap\Nkata.
+Dialogue: 0,0:00:04.41,0:00:06.03,Sub,,0,0,0,,Aku Noir. Aku pernah kena\Nbatunya.
+Dialogue: 0,0:00:06.03,0:00:07.78,Sub,,0,0,0,,Pesan Ibu, 'Sebut namamu\Nsendiri sebelum tidur.'
+Dialogue: 0,0:00:07.78,0:00:09.95,Sub,,0,0,0,,'Mimpimu akan terkunci dan\Njadi milikmu sendiri.'
+Dialogue: 0,0:00:09.95,0:00:11.88,Sub,,0,0,0,,Malam itu aku malah berbisik,\N'Rex.'
+Dialogue: 0,0:00:11.88,0:00:14.16,Sub,,0,0,0,,Rex menyerbu mimpiku sambil\Nmembawa PR.
+Dialogue: 0,0:00:14.16,0:00:15.79,Sub,,0,0,0,,'Noir! Beri aku semua\Njawabannya sebelum pagi!'
+Dialogue: 0,0:00:15.79,0:00:17.99,Sub,,0,0,0,,Aku panik dan mengarang\Njawaban sekonyol mungkin.
+Dialogue: 0,0:00:17.99,0:00:20.01,Sub,,0,0,0,,'Bulan terbuat dari keju.\NGravitasi itu pilihan.'
+Dialogue: 0,0:00:20.01,0:00:22.33,Sub,,0,0,0,,Besoknya di kelas, Rex\Nmengulang jawabanku persis.
+Dialogue: 0,0:00:22.33,0:00:24.27,Sub,,0,0,0,,Bu Hart menatapnya. 'Rex.\NKeju?'
+Dialogue: 0,0:00:24.27,0:00:26.64,Sub,,0,0,0,,Semua tertawa kecuali Rex.\NDia baru sadar.
+Dialogue: 0,0:00:26.64,0:00:29.00,Sub,,0,0,0,,Malam itu Polly menyebut nama\Nlain. 'Noir.'
+Dialogue: 0,0:00:29.00,0:00:31.45,Sub,,0,0,0,,Polly muncul di mimpiku,\Ntersenyum malu.
+Dialogue: 0,0:00:31.45,0:00:33.87,Sub,,0,0,0,,'Noir, aku suka kamu. Makanya\Ntiap hari kubawakan kue\Nekstra.'
+Dialogue: 0,0:00:33.87,0:00:35.70,Sub,,0,0,0,,Aku bangun dengan jantung\Nberdebar. Aku ingat semuanya.
+Dialogue: 0,0:00:35.70,0:00:37.90,Sub,,0,0,0,,Saat makan siang Polly duduk\Ndi sebelahku. Pipinya merah.
+Dialogue: 0,0:00:37.90,0:00:39.61,Sub,,0,0,0,,'Kamu ingat, kan?' bisiknya.
+Dialogue: 0,0:00:39.61,0:00:41.52,Sub,,0,0,0,,Aku mengangguk. 'Semuanya.\NAku juga suka kamu.'
+Dialogue: 0,0:00:41.52,0:00:43.64,Sub,,0,0,0,,Celaka. Rex mendengarnya dari\Nbelakang.
+Dialogue: 0,0:00:43.64,0:00:46.24,Sub,,0,0,0,,'Nanti malam kusebut nama\NPolly. Dia pasti cerita\Nsemuanya!'
+Dialogue: 0,0:00:46.24,0:00:47.76,Sub,,0,0,0,,Aku berlari memperingatkan\NPolly.
+Dialogue: 0,0:00:47.76,0:00:49.43,Sub,,0,0,0,,'Sebut namamu sendiri. Kunci\Nmimpimu.'
+Dialogue: 0,0:00:49.43,0:00:51.71,Sub,,0,0,0,,Malam itu Rex nyengir sambil\Nberbisik, 'Polly.'
+Dialogue: 0,0:00:51.71,0:00:53.50,Sub,,0,0,0,,Polly juga berbisik, 'Polly.'
+Dialogue: 0,0:00:53.50,0:00:55.63,Sub,,0,0,0,,Rex berteriak di dalam mimpi\Nkosong.
+Dialogue: 0,0:00:55.63,0:00:57.96,Sub,,0,0,0,,Tak ada Polly. Tak ada\Nrahasia. Tak ada yang\Ndiingat.
+Dialogue: 0,0:00:57.96,0:00:59.82,Sub,,0,0,0,,Paginya Rex memohon, 'Aku\Nketinggalan apa?'
+Dialogue: 0,0:00:59.82,0:01:02.10,Sub,,0,0,0,,Polly tersenyum. 'Tak ada.\NMimpiku tetap milikku.'
+Dialogue: 0,0:01:02.10,0:01:03.75,Sub,,0,0,0,,'Malam ini kamu mau sebut\Nnama siapa?'
+Dialogue: 0,0:01:03.75,0:01:05.29,Sub,,0,0,0,,Aku nyengir. 'Polly. Kali ini\Nsengaja.'

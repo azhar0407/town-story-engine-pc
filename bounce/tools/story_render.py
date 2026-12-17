@@ -1,0 +1,213 @@
+"""Render a segmented story clip end to end.
+
+    python bounce/tools/story_render.py <clip_dir> [--res 540x960] [--samples 6] [--quality preview|final]
+                                        [--segs 0,3,5] [--only-post] [--force] [--music-mood playful|tense|triumphant]
+                                        [--no-caption-highlight]
+
+Segment resume (upgrade 2a): a segment whose segs/<i>/frames already holds the complete
+expected frame count (and bake.json) is skipped, so a failed/interrupted render only
+re-renders what is missing. A render_stamp.json written after each successful segment
+records res/samples/quality/dof/anim_style (env TOWN_ANIM_STYLE overrides plan
+"anim_style", default expressive for new clips - so legacy vs natural never reuse each other's frames);
+if the stamp disagrees with this run the segment is
+re-rendered. Segments rendered before stamps existed are trusted when complete.
+--force re-renders everything. NOTE: editing plan.json/staging does NOT invalidate
+complete frames by itself - use --force after restaging a beat.
+Caption keywords (upgrade 4a) are accent-coloured by default; --no-caption-highlight
+(or "caption_highlight": false in plan.json) turns that off.
+Music mood (upgrade 4c): --music-mood, or "music_mood" in plan.json; default playful
+(the original synth bed). Ignored when the clip has its own audio/music.* file.
+
+<clip_dir>/story.py defines SEGMENTS and build(index); timings.json holds word times; audio/vo.wav the voice.
+Steps: each segment -> run.py (frames in <clip>/segs/<i>/frames) -> joined into <clip>/frames (absolute numbering)
+-> word captions (1-2 words, just below the middle) -> sfx.json from the segments' "sfx" effects + impacts
+-> audio mix (audio_tools/mix.py) -> <clip>/out.mp4.
+"""
+import argparse
+import glob
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+B = os.path.dirname(HERE)
+ROOT = os.path.dirname(B)
+sys.path.insert(0, HERE)
+import hashlib
+import post  # noqa: E402
+
+ap = argparse.ArgumentParser()
+ap.add_argument("clip")
+ap.add_argument("--res", default="540x960")
+ap.add_argument("--samples", type=int, default=6)
+ap.add_argument("--quality", default=None)
+ap.add_argument("--segs", default=None)
+ap.add_argument("--only-post", action="store_true")
+ap.add_argument("--ambience", action="store_true", help="add per-set ambience beds (off by default: user 2026-11-18)")
+ap.add_argument("--jobs", type=int, default=2, help="segments rendered at the same time")
+ap.add_argument("--dof", type=float, default=0, help="0 auto, <0 off (much faster on CPU-only machines)")
+ap.add_argument("--grade", default="vivid", help="colour grade preset from grade.py, or none")
+ap.add_argument("--music-db", default="21", help="music bed level under the voice, dB")
+ap.add_argument("--force", action="store_true", help="re-render segments even if their frames are complete")
+ap.add_argument("--music-mood", default=None, choices=["playful", "tense", "triumphant"],
+                help="synth music bed mood (default: plan.json music_mood, else playful)")
+ap.add_argument("--no-caption-highlight", action="store_true", help="plain white captions, no keyword colour")
+args = ap.parse_args()
+clip = os.path.abspath(args.clip)
+_plan = {}
+_pp = os.path.join(clip, "plan.json")
+if os.path.exists(_pp):
+    try:
+        _plan = json.load(open(_pp, encoding="utf8"))
+    except Exception:
+        _plan = {}
+MUSIC_MOOD = args.music_mood or _plan.get("music_mood") or "playful"
+from video_defaults import resolve,style,dialogue_file
+_plan=resolve(_plan,clip)
+ANIM_STYLE=style(_plan)
+# Expressive clips depend on dialogue samples and inherited faces from prior beats.
+PERF_STAMP = {}
+if ANIM_STYLE == "expressive":
+    inputs = {_pp,os.path.join(clip,"timings.json")}
+    if _plan.get("auto_lip_sync"):
+        inputs.add(str(dialogue_file(clip)))
+    for beat in _plan.get("beats",[]):
+        for action in beat.get("do",[]):
+            if action["do"]=="speak":
+                inputs.add(os.path.join(clip,action["audio"]) if "audio" in action else str(dialogue_file(clip)))
+    digest = hashlib.sha256(b"expressive-4")
+    digest.update(json.dumps(_plan,sort_keys=True).encode())
+    for path in sorted(inputs):
+        if os.path.isfile(path):
+            with open(path,"rb") as fh:
+                digest.update(fh.read())
+    PERF_STAMP["performance"] = digest.hexdigest()
+CAPTION_HIGHLIGHT = (not args.no_caption_highlight) and bool(_plan.get("caption_highlight", True))
+
+spec = importlib.util.spec_from_file_location("story", os.path.join(clip, "story.py"))
+story = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(story)
+FPS = story.FPS
+segs = list(range(len(story.SEGMENTS))) if not args.segs else [int(s) for s in args.segs.split(",")]
+
+# ------------------------------------------------------------------ 1. render segments
+if not args.only_post:
+    from concurrent.futures import ThreadPoolExecutor
+
+    def seg_complete(i):
+        """(complete, note): frames on disk match the expected count and the render stamp."""
+        out = os.path.join(clip, "segs", str(i))
+        f0, f1 = story.frames_of(story.SEGMENTS[i][1], story.SEGMENTS[i][2])
+        want = f1 - f0
+        frames = [f for f in glob.glob(os.path.join(out, "frames", "*.png")) if os.path.getsize(f) > 0]
+        if len(frames) != want or not os.path.exists(os.path.join(out, "bake.json")):
+            return False, "%d/%d frames" % (len(frames), want)
+        stamp_p = os.path.join(out, "render_stamp.json")
+        if os.path.exists(stamp_p):
+            try:
+                st = json.load(open(stamp_p))
+            except Exception:
+                st = {}
+            now = dict(res=args.res, samples=args.samples, quality=args.quality, dof=args.dof,
+                       anim_style=ANIM_STYLE, **PERF_STAMP)
+            if any(st.get(k) != v for k, v in now.items()):
+                return False, "settings changed (%s)" % ", ".join(
+                    "%s %s->%s" % (k, st.get(k), v) for k, v in now.items() if st.get(k) != v)
+            return True, "cached, stamp ok"
+        if PERF_STAMP:
+            return False, "missing expressive stamp"
+        return True, "cached, no stamp (pre-upgrade render)"
+
+    def render_seg(i):
+        out = os.path.join(clip, "segs", str(i))
+        if not args.force:
+            done, note = seg_complete(i)
+            if done:
+                print("segment %d %s skipped (%s)" % (i, story.SEGMENTS[i][0], note), flush=True)
+                return True
+        cmd = [sys.executable, os.path.join(B, "run.py"), os.path.join(clip, "story.py"), "--fps", str(FPS),
+               "--res", args.res, "--samples", str(args.samples), "--dof", str(args.dof), "--sheet-only", "--out", out]
+        if args.quality:
+            cmd += ["--quality", args.quality]
+        env = dict(os.environ, SEG=str(i))
+        r = subprocess.run(cmd, env=env, capture_output=True, text=True)
+        ok = "done ->" in r.stdout
+        if ok:
+            json.dump(dict(res=args.res, samples=args.samples, quality=args.quality, dof=args.dof,
+                           anim_style=ANIM_STYLE, **PERF_STAMP),
+                      open(os.path.join(out, "render_stamp.json"), "w"))
+        print("segment %d %s %s" % (i, story.SEGMENTS[i][0], "ok" if ok else "FAILED"), flush=True)
+        if not ok:
+            print(r.stdout[-2000:], r.stderr[-2000:], flush=True)
+        return ok
+
+    with ThreadPoolExecutor(max(1, args.jobs)) as ex:
+        results = list(ex.map(render_seg, segs))
+    if not all(results):
+        sys.exit(1)
+
+# ------------------------------------------------------------------ 2. join frames
+fdir = os.path.join(clip, "frames")
+os.makedirs(fdir, exist_ok=True)
+for f in glob.glob(os.path.join(fdir, "*.png")):
+    os.remove(f)
+import foley  # noqa: E402
+sfx, pairs, amb = [], [], []
+prev_set = None
+for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
+    f0, f1 = story.frames_of(t0, t1)
+    src = sorted(glob.glob(os.path.join(clip, "segs", str(i), "frames", "*.png")))
+    if len(src) != f1 - f0:
+        print("segment %d has %d frames, expected %d" % (i, len(src), f1 - f0))
+    for k, s in enumerate(src[: f1 - f0]):
+        pairs.append((s, os.path.join(fdir, "%04d.png" % (f0 + k + 1))))
+    bake = json.load(open(os.path.join(clip, "segs", str(i), "bake.json")))
+    base = f0 / FPS
+    fx, bed = foley.segment(bake, base, set_name, prev_set)
+    sfx += fx
+    if bed and args.ambience:          # ambience beds read as hiss/noise to the user: off unless asked for
+        amb.append(bed)
+    prev_set = set_name
+    for e in bake.get("effects", []):
+        if e["kind"] == "sfx":
+            sfx.append([round(base + e["t"], 3), e["name"], e.get("gain", 1.0), e.get("dur")])
+if args.grade != "none":
+    import grade
+    grade.grade_files(pairs, args.grade)
+else:
+    for s, d in pairs:
+        shutil.copyfile(s, d)
+sfx.sort(key=lambda e: e[0])
+json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
+json.dump(amb, open(os.path.join(clip, "amb.json"), "w"))
+
+# ------------------------------------------------------------------ 3. word captions (one word at a time, lowercase)
+tm = json.load(open(os.path.join(clip, "timings.json")))
+words, times = tm["words"], tm["times"]
+cp = os.path.join(clip, "captions.json")       # a dub (tools/dub.py): staging keeps the source words, captions
+if os.path.exists(cp):                         # show the spoken language
+    c = json.load(open(cp, encoding="utf8"))
+    words, times = c["words"], c["times"]
+caps = []
+for k, w in enumerate(words):
+    t0 = times[k][0]
+    t1 = times[k + 1][0] if k + 1 < len(words) else tm["duration"]
+    text = w.strip('".,!?;:¿¡').lower()
+    if text:
+        caps.append([t0, t1, text, post.caption_style(w, CAPTION_HIGHLIGHT)])
+data = dict(fps=FPS, captions=caps, effects=[])
+post.captions(fdir, data)
+
+# ------------------------------------------------------------------ 4. audio + encode
+subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
+               check=True, env=dict(os.environ, MUSIC_DB=args.music_db, MUSIC_MOOD=MUSIC_MOOD))
+post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
+silent = os.path.join(clip, "silent.mp4")
+post.encode(fdir, silent, FPS)
+out = os.path.join(clip, "out.mp4")
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
+print("done ->", out)

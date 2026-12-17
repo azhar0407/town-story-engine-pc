@@ -1,0 +1,20 @@
+{
+  "name": "principal_cole",
+  "role": "the strict principal",
+  "height": 1.18,
+  "body_colors": {
+    "head": "#e8b995",
+    "torso": "#e8b995",
+    "left_arm": "#e8b995",
+    "right_arm": "#e8b995",
+    "left_leg": "#e8b995",
+    "right_leg": "#e8b995"
+  },
+  "face": 86487700,
+  "accessories": [
+    81053574391534,
+    12682701306
+  ],
+  "shirt": 102352485206251,
+  "pants": 14774995304
+}

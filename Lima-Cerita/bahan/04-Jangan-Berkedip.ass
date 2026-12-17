@@ -1,0 +1,42 @@
+[Script Info]
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Arial,59,&H00FFFFFF,&H000000FF,&H201F100E,&H201F100E,-1,0,0,0,100,100,0,0,3,10,0,2,30,30,330,1
+Style: Title,Arial,43,&H005EEEFF,&H000000FF,&H001A1010,&H001A1010,-1,0,0,0,100,100,2,0,3,8,0,8,20,20,140,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:03.00,Title,,0,0,0,,{\fad(100,300)}04 JANGAN BERKEDIP
+Dialogue: 0,0:00:00.00,0:00:02.26,Sub,,0,0,0,,Di sini, sekali berkedip kamu\Nbertukar tempat dengan orang\Nyang kamu pikirkan.
+Dialogue: 0,0:00:02.26,0:00:04.85,Sub,,0,0,0,,Aku Noir. Saat ujian, Bu Hart\Nmengawasi kami.
+Dialogue: 0,0:00:04.85,0:00:07.57,Sub,,0,0,0,,Berkedip saat dia melihatmu,\Nkursimu langsung tertukar.
+Dialogue: 0,0:00:07.57,0:00:09.77,Sub,,0,0,0,,Rex di belakangku yang\Npertama tahu.
+Dialogue: 0,0:00:09.77,0:00:11.11,Sub,,0,0,0,,Dia menatap belakang\Nkepalaku,
+Dialogue: 0,0:00:11.11,0:00:13.33,Sub,,0,0,0,,membayangkan kursiku di\Nsebelah Polly, lalu berkedip.
+Dialogue: 0,0:00:13.33,0:00:15.30,Sub,,0,0,0,,Pop! Kami bertukar kursi.
+Dialogue: 0,0:00:15.30,0:00:17.23,Sub,,0,0,0,,Polly tak sadar. Dia mendekat\Ndan berbisik,
+Dialogue: 0,0:00:17.23,0:00:19.54,Sub,,0,0,0,,'Noir, aku bawakan bekal\Nlagi.'
+Dialogue: 0,0:00:19.54,0:00:22.15,Sub,,0,0,0,,'Siapa tahu kamu lapar.\NSeperti kemarin dan\Nkemarinnya lagi.'
+Dialogue: 0,0:00:22.15,0:00:25.06,Sub,,0,0,0,,'Makasih, Polly. Kamu orang\Nfavoritku di kota ini.'
+Dialogue: 0,0:00:25.06,0:00:27.82,Sub,,0,0,0,,Polly tersipu. 'Serius? Boleh\Naku cerita rahasia?'
+Dialogue: 0,0:00:27.82,0:00:30.06,Sub,,0,0,0,,Aku melambai dari kursi Rex.\N'Polly, jangan...'
+Dialogue: 0,0:00:30.06,0:00:31.72,Sub,,0,0,0,,Bu Hart sedang melihatku. Aku\Nberkedip.
+Dialogue: 0,0:00:31.72,0:00:34.14,Sub,,0,0,0,,Pop! Aku bertukar dengan Finn\Nyang sedang memikirkan\Ntoilet.
+Dialogue: 0,0:00:34.14,0:00:36.68,Sub,,0,0,0,,Polly berbisik di telinga\NRex. Aku tak dengar apa pun.
+Dialogue: 0,0:00:36.68,0:00:39.30,Sub,,0,0,0,,Rex dengar semuanya.\NSenyumnya makin lebar.
+Dialogue: 0,0:00:39.30,0:00:40.87,Sub,,0,0,0,,Saat makan siang Rex naik ke\Nmeja.
+Dialogue: 0,0:00:40.87,0:00:42.67,Sub,,0,0,0,,'Semuanya! Polly diam-diam\Nsuka sama...'
+Dialogue: 0,0:00:42.67,0:00:45.32,Sub,,0,0,0,,Polly berkedip sambil\Nmembayangkan Rex jauh sekali.
+Dialogue: 0,0:00:45.32,0:00:48.03,Sub,,0,0,0,,Pop! Rex bertukar dengan Pak\NCole yang sedang piket\Nkantin.
+Dialogue: 0,0:00:48.03,0:00:49.48,Sub,,0,0,0,,Pak Cole mendarat di meja.
+Dialogue: 0,0:00:49.48,0:00:52.25,Sub,,0,0,0,,Rex sendirian di kantor\Nkepala sekolah. Mau cerita ke\Nsiapa?
+Dialogue: 0,0:00:52.25,0:00:53.89,Sub,,0,0,0,,Polly duduk di sampingku,\Nmasih tersipu.
+Dialogue: 0,0:00:53.89,0:00:55.27,Sub,,0,0,0,,'Noir, kamu dengar\Nbisikanku?'
+Dialogue: 0,0:00:55.27,0:00:56.68,Sub,,0,0,0,,Aku menggeleng. 'Sepatah kata\Npun tidak.'
+Dialogue: 0,0:00:56.68,0:00:59.18,Sub,,0,0,0,,'Bagus. Nanti aku sendiri\Nyang cerita.'
+Dialogue: 0,0:00:59.18,0:01:01.01,Sub,,0,0,0,,Kini Rex berkedip terus\Nsetiap hari,
+Dialogue: 0,0:01:01.01,0:01:02.23,Sub,,0,0,0,,berharap bisa merebut kursiku\Nlagi.
+Dialogue: 0,0:01:02.23,0:01:04.26,Sub,,0,0,0,,Tapi Polly hanya membawa\Nbekal ekstra untuk satu\Norang.
+Dialogue: 0,0:01:04.26,0:01:05.00,Sub,,0,0,0,,Dan orang itu jelas bukan\NRex.

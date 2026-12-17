@@ -1,0 +1,29 @@
+{
+  "name": "noir_rebellious",
+  "role": "Noir Rebellious Face w/ Black Eyes dynamic head bundle 156409617693552",
+  "height": 1.0,
+  "body_colors": {
+    "head": "#e8b995",
+    "torso": "#e8b995",
+    "left_arm": "#e8b995",
+    "right_arm": "#e8b995",
+    "left_leg": "#e8b995",
+    "right_leg": "#e8b995"
+  },
+  "face": 7074764,
+  "accessories": [
+    12912004618,
+    13206213234,
+    16770389930,
+    95568809105723
+  ],
+  "shirt": 136177393635359,
+  "pants": 85694144227140,
+  "dynamic_head": {
+    "bundle": 156409617693552,
+    "asset": 80648648443906,
+    "name": "Rebellious Face w/ Black Eyes",
+    "creator": "Chaotiq",
+    "price_robux": 75
+  }
+}

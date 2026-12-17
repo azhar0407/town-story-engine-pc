@@ -1,0 +1,47 @@
+[Script Info]
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Arial,59,&H00FFFFFF,&H000000FF,&H201F100E,&H201F100E,-1,0,0,0,100,100,0,0,3,10,0,2,30,30,330,1
+Style: Title,Arial,43,&H005EEEFF,&H000000FF,&H001A1010,&H001A1010,-1,0,0,0,100,100,2,0,3,8,0,8,20,20,140,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:03.00,Title,,0,0,0,,{\fad(100,300)}03 BAYANGAN REX
+Dialogue: 0,0:00:00.00,0:00:01.65,Sub,,0,0,0,,Jangan injak bayangan orang\Ndi kota ini.
+Dialogue: 0,0:00:01.65,0:00:03.80,Sub,,0,0,0,,Kalau terinjak, kamu meniru\Ngerakannya selama satu jam.
+Dialogue: 0,0:00:03.80,0:00:05.04,Sub,,0,0,0,,Aku Noir. Ini Polly.
+Dialogue: 0,0:00:05.04,0:00:07.69,Sub,,0,0,0,,Kata Nenek Rose, injak\Nbayanganmu sendiri agar\Nbebas.
+Dialogue: 0,0:00:07.69,0:00:09.50,Sub,,0,0,0,,Tapi bagaimana kalau kakimu\Ndikendalikan orang lain?
+Dialogue: 0,0:00:09.50,0:00:11.22,Sub,,0,0,0,,Pagi itu Rex mau menyontek\Njawabanku.
+Dialogue: 0,0:00:11.22,0:00:12.64,Sub,,0,0,0,,Dia menginjak bayanganku.
+Dialogue: 0,0:00:12.64,0:00:14.09,Sub,,0,0,0,,Mendadak dia meniru semua\Ngerakanku.
+Dialogue: 0,0:00:14.09,0:00:15.90,Sub,,0,0,0,,Aku angkat tangan. Dia juga.
+Dialogue: 0,0:00:15.90,0:00:17.81,Sub,,0,0,0,,Aku lompat. Dia ikut lompat.
+Dialogue: 0,0:00:17.81,0:00:19.76,Sub,,0,0,0,,Finn bersorak, 'Tari ayam!'\NKami pun menari.
+Dialogue: 0,0:00:19.76,0:00:21.73,Sub,,0,0,0,,Polly tertawa. 'Noir, suruh\Ndia berbuat baik!'
+Dialogue: 0,0:00:21.73,0:00:23.54,Sub,,0,0,0,,Aku melambai ke Polly. Rex\Nikut melambai.
+Dialogue: 0,0:00:23.54,0:00:25.13,Sub,,0,0,0,,Aku membungkuk ke Bu Hart.\NRex lebih rendah lagi.
+Dialogue: 0,0:00:25.13,0:00:27.71,Sub,,0,0,0,,Kutunjuk Rex. Dia bilang,\N'Aku menyontek PR Noir.'
+Dialogue: 0,0:00:27.71,0:00:30.08,Sub,,0,0,0,,Bu Hart tersenyum. 'Terima\Nkasih sudah jujur, Rex.'
+Dialogue: 0,0:00:30.08,0:00:32.19,Sub,,0,0,0,,'Noir, berhenti! Aku pusing!'
+Dialogue: 0,0:00:32.19,0:00:34.11,Sub,,0,0,0,,Aku melompat. Rex mendarat di\Nbayangannya sendiri.
+Dialogue: 0,0:00:34.11,0:00:36.09,Sub,,0,0,0,,Pop! Rex bebas.
+Dialogue: 0,0:00:36.09,0:00:37.64,Sub,,0,0,0,,'Giliranku, Noir.'
+Dialogue: 0,0:00:37.64,0:00:38.80,Sub,,0,0,0,,Dia menjebakku agar menginjak\Nbayangannya.
+Dialogue: 0,0:00:38.80,0:00:40.17,Sub,,0,0,0,,Sekarang aku yang meniru Rex.
+Dialogue: 0,0:00:40.17,0:00:42.65,Sub,,0,0,0,,Rex pamer otot dan berpose.\NAku juga.
+Dialogue: 0,0:00:42.65,0:00:45.16,Sub,,0,0,0,,Dia menertawakan Finn. Aku\Nikut. Maaf, Finn.
+Dialogue: 0,0:00:45.16,0:00:46.67,Sub,,0,0,0,,Pak Cole melihat semuanya.
+Dialogue: 0,0:00:46.67,0:00:48.94,Sub,,0,0,0,,Rex menunjuk Polly. 'Noir\Ndiam-diam suka sama...'
+Dialogue: 0,0:00:48.94,0:00:51.38,Sub,,0,0,0,,'Noir, tolong jangan begini,'\Nbisik Polly.
+Dialogue: 0,0:00:51.38,0:00:53.04,Sub,,0,0,0,,Rex melompat girang, siap\Nberteriak.
+Dialogue: 0,0:00:53.04,0:00:54.47,Sub,,0,0,0,,Aku mendarat di bayanganku\Nsendiri!
+Dialogue: 0,0:00:54.47,0:00:56.81,Sub,,0,0,0,,Aku bebas! '...suka berbuat\Nbaik!' sambungku.
+Dialogue: 0,0:00:56.81,0:00:59.33,Sub,,0,0,0,,Polly tersipu. 'Terutama\Npadaku?'
+Dialogue: 0,0:00:59.33,0:01:01.44,Sub,,0,0,0,,'Terutama kamu, Polly. Setiap\Nhari.'
+Dialogue: 0,0:01:01.44,0:01:04.53,Sub,,0,0,0,,'Bagus sekali. Rex, ke kantor\Nsaya.'
+Dialogue: 0,0:01:04.53,0:01:06.20,Sub,,0,0,0,,Kini Rex selalu melihat ke\Nbawah sebelum melangkah.
+Dialogue: 0,0:01:06.20,0:01:08.28,Sub,,0,0,0,,Tapi bayangan bergerak... Rex\Nbaru saja menginjak punya\NFinn.
+Dialogue: 0,0:01:08.28,0:01:10.35,Sub,,0,0,0,,Jangan injak bayangan orang.\NApalagi punya Rex.
