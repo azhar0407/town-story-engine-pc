@@ -139,6 +139,38 @@ choreography and its camera. Both remain subject to direction checks. Review DIR
 in check and preview, then correct the staging before final export. Inspect the preview for emotion
 and sight lines since automatic word cues cannot infer every story twist.
 
+### Acting version 2
+
+New expressive plans inherit `acting_version: 2` through the shared defaults. Keep dialogue
+with its attribution in the same beat. Use `speaker` for a beat containing only direct speech.
+For mixed narration and dialogue, mark the exact interval, with an exclusive end word.
+
+```json
+{
+  "text": "She smiled. Nope.",
+  "place": {"hero": [2.4, 0, 14], "polly": [-2.4, 0, -14]},
+  "dialogue": [{"who": "polly", "at": "w2", "until": "w3"}]
+}
+```
+
+1. Automatic coverage varies angles and push-ins, follows jumps from below and uses
+   over-the-shoulder shots for selected conversations when spacing permits.
+2. Explicit speak actions take priority. Otherwise attributed quotes or dialogue windows
+   use the existing narration audio for mouth motion. Identify ambiguous speakers manually.
+3. Emotional reactions can start with a brief intermediate face and timed blinks.
+4. Automatic gestures favor context-appropriate choices outside each actor's recent history.
+5. Eyes lead tracked head turns. Nervous characters can briefly look away.
+6. Listener responses follow the speaker with staggered timing.
+7. Jumps vary arm lead, airborne balance and landing compression with a damped recovery.
+8. A listener can follow an offered item and look back at the giver. Stage actual transfers
+   with give rather than relying on an inferred exchange.
+9. The caption baseline minimizes overlap with projected heads across each cut.
+10. Check and final export flag missed dialogue cues, repetitive angles or gestures and
+    incomplete jumps alongside the existing staging checks.
+
+Explicit choreography stays under author control with `manual_direction: true`.
+Use the preview to inspect caption clearance, emotional intent, hand contact and dialogue.
+
 ### Segments on sets
 
 `SEGMENTS = [(name, t0, t1, set_name, builder), ...]`. Each segment is one place and one beat group (0.9-8 s),

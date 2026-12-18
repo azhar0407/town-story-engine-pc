@@ -162,6 +162,7 @@ for f in glob.glob(os.path.join(fdir, "*.png")):
     os.remove(f)
 import foley  # noqa: E402
 sfx, pairs, amb = [], [], []
+caption_rows = {}
 prev_set = None
 for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     f0, f1 = story.frames_of(t0, t1)
@@ -171,6 +172,8 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     for k, s in enumerate(src[: f1 - f0]):
         pairs.append((s, os.path.join(fdir, "%04d.png" % (f0 + k + 1))))
     bake = json.load(open(os.path.join(clip, "segs", str(i), "bake.json")))
+    for k,row in enumerate(bake.get("performance",{}).get("caption_rows",[])):
+        caption_rows[f0+k] = row
     base = f0 / FPS
     fx, bed = foley.segment(bake, base, set_name, prev_set)
     sfx += fx
@@ -204,7 +207,7 @@ for k, w in enumerate(words):
     text = w.strip('".,!?;:¿¡').lower()
     if text:
         caps.append([t0, t1, text, post.caption_style(w, CAPTION_HIGHLIGHT)])
-data = dict(fps=FPS, captions=caps, effects=[])
+data = dict(fps=FPS, captions=caps, effects=[], caption_rows=caption_rows)
 post.captions(fdir, data)
 
 # ------------------------------------------------------------------ 4. audio + encode

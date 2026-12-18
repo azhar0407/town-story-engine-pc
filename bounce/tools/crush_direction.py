@@ -4,6 +4,9 @@ import re
 
 
 def split_line(text):
+    if '"' in text or '“' in text:
+        yield text
+        return
     words = text.split()
     while len(words) > 7:
         end = next((i for i in range(6, 2, -1) if words[i-1].endswith((",", ":", ";"))), 5)
@@ -38,7 +41,10 @@ def cue(beat, start, end, index):
     return FALLBACK[index % len(FALLBACK)]
 
 
-def stage(beats, at, leads=()):
+def stage(beats, at, leads=(), settings=None):
+    if settings:
+        from acting_director import Director
+        director = Director(settings, at)
     issues = []
     gestures = expressions = reactions = groups = slot = 0
     sizes = set()
@@ -76,6 +82,7 @@ def stage(beats, at, leads=()):
         count = max(1, round(duration / 1.55), math.ceil(duration / 2))
         step = duration / count
         generated = []
+        original = list(actions)
         for j in range(count):
             t = j * step
             index = slot + j
@@ -101,7 +108,8 @@ def stage(beats, at, leads=()):
                 if name in locked or length < .35:
                     continue
                 nearby = [a for a in actions if a["do"] not in ("speak", "blink", "look", "sfx")
-                          and name in (a.get("who"), a.get("target"))
+                          and (name in (a.get("who"), a.get("target")) or
+                               (settings and a["do"]=="give" and name==a.get("to")))
                           and at(b, a.get("at", 0), b["_t0"]) < when + length
                           and at(b, a.get("at", 0), b["_t0"]) +
                           float(a.get("duration", a.get("dur", 1.05))) > when]
@@ -119,6 +127,8 @@ def stage(beats, at, leads=()):
                     if name != lead:
                         event["target"] = lead
                 actions.append(event)
+        if settings and not b.get("manual_direction"):
+            director.direct(b, i, names, locked, moving, original, generated, auto)
         if auto and not b.get("manual_direction"):
             b["shots"] = generated
         slot += count
@@ -130,7 +140,7 @@ def stage(beats, at, leads=()):
         reactions += any(a.get("who") in listeners and a["do"] in ("face","gesture","react")
                          for a in actions)
         times = sorted({0, duration, *(at(b, a.get("at", 0), b["_t0"]) for a in actions
-                                       if a["do"] not in ("blink", "sfx"))})
+                                       if a["do"] not in ("blink", "sfx") and not a.get("_detail"))})
         cuts = sorted({0, duration, *(at(b, s.get("at", 0), b["_t0"]) for s in b.get("shots", []))})
         if any(y-x > 3.05 for x,y in zip(cuts, cuts[1:]) if y <= duration):
             issues.append(f"beat {i}: add a reaction cut or an insert")
@@ -148,4 +158,6 @@ def stage(beats, at, leads=()):
             issues.append("Include medium, close and extreme close shots")
         if groups and reactions < groups * .5:
             issues.append("Stage more listener reactions")
+    if settings:
+        issues.extend(director.review(beats))
     return issues

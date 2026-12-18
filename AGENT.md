@@ -1,5 +1,7 @@
 # Aturan cast Town Story
 
+Setelah setiap upgrade mesin, ikuti [prosedur verifikasi dan push otomatis](AGENTS.md).
+
 Ikuti [README-FINAL.md](README-FINAL.md) untuk semua video baru. Noir selalu pemeran utama
 dan narator. Hanya Noir, Polly, Rex, Finn, Zoe baru, Miss Hart, Principal Cole, Mom,
 Grandma Rose dan Mayor Grant yang boleh tampil, termasuk di latar. Pertahankan kumis

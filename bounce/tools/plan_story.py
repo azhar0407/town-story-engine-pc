@@ -134,10 +134,12 @@ class Plan:
             b["_t0"], b["_t1"] = t0, t1
         self.duration = dur
         self.direction_issues = []
+        self.enhanced = (self.style == "expressive" and self.p.get("direction") == "crush_jumps"
+                         and self.p.get("acting_version") == 2)
         leads = lead_roles(self.p, self.clip)
         if self.style == "expressive" and self.p.get("direction") == "crush_jumps":
             import crush_direction
-            self.direction_issues = crush_direction.stage(beats, _at, leads)
+            self.direction_issues = crush_direction.stage(beats, _at, leads, self.p if self.enhanced else None)
         if leads and beats:
             screen_time = {}
             for b in beats:
@@ -645,7 +647,12 @@ def build_beat(plan, i):
             S.effect(t + 0.7, "sfx", name="boing", gain=0.4)
         elif verb == "jump":
             ACT.squash(a, t, 0.85, 0.18)
-            J.jump(a, t, dx=d.get("dx", 0.0), dy=d.get("dy", 0.0), height=d.get("height"), scene=S)
+            lively = plan.enhanced and not b.get("manual_direction")
+            height = d.get("height")
+            if lively and height is None:
+                height = (.85, 1.15, .72, 1.35)[i % 4]
+            J.jump(a, t, dx=d.get("dx", 0.0), dy=d.get("dy", 0.0), height=height, scene=S,
+                   expressive=lively, lead=("r" if lively and i%2 and not (d.get("dx") or d.get("dy")) else None))
         elif verb == "hop":
             J.hop(a, t, scene=S)
         elif verb == "pose":
@@ -900,6 +907,8 @@ def build_beat(plan, i):
             ACT.squash(a, t, d.get("amount", 0.82), d.get("dur", 0.2))
         elif verb == "look_at" and d.get("track", plan.p.get("dynamic_gaze", plan.style == "expressive")):
             performance.track(a, actors.get(d.get("target")), d, t, dur)
+            if d.get("avert"):
+                a.eye_cues = sorted(getattr(a,"eye_cues",[]) + [(t, d["avert"], -.6), (t+.19,0,0)])
             if d.get("face"):
                 a.face(t, d["face"])
         elif verb == "look_at":
@@ -960,6 +969,8 @@ def build_beat(plan, i):
                 hold_item(a,d.get("item","marker"),t,t+length)
             performance.perform(a, d, t)
         elif verb == "speak":
+            if d.get("_directed") and not dialogue_file(plan.clip).is_file():
+                continue
             speech=dict(auto_phonemes=plan.p.get("auto_phonemes",False))
             speech.update(d)
             if "audio" not in d and "dur" not in d and "duration" not in d:
@@ -1103,6 +1114,16 @@ def build_beat(plan, i):
                 subj = [_res(n) for n in on] if isinstance(on, list) else (_res(on) if on else group)
             t = at(sh.get("at", 0.0))
             t = 0.0 if t < 0.06 else t
+            if sh.get("over") in actors and isinstance(on, str) and on in actors:
+                C.prepare(S)
+                over = actors[sh["over"]]
+                gap = math.dist(subj.bounds(t)["head"], over.bounds(t)["head"])
+                if 3.5 < gap < 9:
+                    C.ots(S, t, subj, over, size=5.38/(gap+2.2), amount=.08,
+                          side=sh.get("side", "right"))
+                    if not _blocked(S, t, [over]):
+                        continue
+                    S.cuts.pop()
             subj_list = subj if isinstance(subj, list) else [subj]
             others = [x for x in actors.values() if x not in subj_list]
             c = None
@@ -1126,6 +1147,9 @@ def build_beat(plan, i):
                 C.punch(c, at(sh["punch"]), sh.get("punch_amount", 0.13))
     else:
         _auto_shots(S, i, group, falls, walkers, reactions, dur, natural=(plan.style != "legacy"))
+    if plan.enhanced:
+        from acting_director import caption_rows
+        S.performance["caption_rows"] = caption_rows(S, actors.values(), C, FPS)
     return S
 
 

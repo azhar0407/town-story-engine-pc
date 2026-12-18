@@ -205,7 +205,8 @@ def _face(a, t, name):
 
 # ------------------------------------------------------------------ moves
 
-def jump(a, t, dx=0.0, dy=0.0, height=None, scene=None, crouch=True, recover=True, lead=None):
+def jump(a, t, dx=0.0, dy=0.0, height=None, scene=None, crouch=True, recover=True, lead=None,
+         expressive=False):
     """Big jump: crouch anticipation, takeoff with the arms leading, air pose (V arms or split leap, scissor
     legs, lean back), apex hang, landing sink, spring recovery. dx/dy = world travel (studs).
 
@@ -284,7 +285,24 @@ def jump(a, t, dx=0.0, dy=0.0, height=None, scene=None, crouch=True, recover=Tru
     # legs reach down for the catch ~1.5 fr before contact
     a.move(t_land - 2.0 * F, 1.5 * F, dict(_legs(lean_pitch * 0.5, 25.0, -12.0, lead),
                                           **{"lleg.raise": 6.0, "rleg.raise": 6.0}), ease="smooth")
-    return land(a, t_land, scene=scene, recover=recover, lead=lead, side=side)
+    heavy = 1.0
+    if expressive:
+        # Impact speed scales with sqrt(height). Leave the planted root to land().
+        heavy = min(1.32, .88 + .22 * math.sqrt(max(.15,h)))
+        sign = 1 if lead == "l" else -1
+        @a.layer
+        def momentum(actor, now):
+            if tu <= now < t_land:
+                u = math.sin(math.pi*(now-tu)/air)
+                return {"torso.roll":sign*4*u, "head.tilt":-sign*5*u,
+                        "larm.raise":sign*9*u, "rarm.raise":-sign*9*u}
+            elapsed = now-t_land
+            if recover and 0 <= elapsed < .48:
+                echo = math.sin(14*elapsed)*(1-elapsed/.48)**2*heavy
+                return {"head.nod":7*echo, "torso.roll":-sign*4*echo,
+                        "arms.swing":-8*echo}
+            return {}
+    return land(a, t_land, scene=scene, recover=recover, lead=lead, side=side, heavy=heavy)
 
 
 def land(a, t, scene=None, sink=None, recover=True, lead="l", side=0.0, heavy=1.0):  # noqa: C901

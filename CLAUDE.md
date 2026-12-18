@@ -1,5 +1,8 @@
 # Town Story Engine: read this first
 
+Follow [AGENTS.md](AGENTS.md) for automatic verification, documentation and private
+GitHub publication after every engine upgrade, and [AGENT.md](AGENT.md) for cast rules.
+
 This folder makes vertical "In this town..." Roblox-style story Shorts (usually 90-150 s for new episodes): blocky characters in real
 Roblox clothing, bouncy animation, a cut every second or two, one-word captions and a narrator. Blender draws the
 pictures; Python does everything else. It all runs on the user's own computer, free, except Claude itself.

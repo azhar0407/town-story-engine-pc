@@ -107,6 +107,8 @@ def resolve(plan,clip=None):
     if not archived_clip(clip):
         if expressive:
             settings.setdefault("direction", "crush_jumps")
+            if clip is None or path != CLIPS / "lunch_lie":
+                settings.setdefault("acting_version", 2)
         if "beats" in plan:
             settings["cast"] = {"hero": "noir", **plan.get("cast", {})}
             settings.setdefault("narrator", "noir")

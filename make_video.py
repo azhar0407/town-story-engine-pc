@@ -76,7 +76,8 @@ def cmd_new(a):
             create = resolve(previous) == starter
     if create:
         # Short staging units. Actual voice timings drive the reaction cuts.
-        sents = re.findall(r"[^.!?]+[.!?\"]*", text)
+        from bounce.tools.acting_director import sentences
+        sents = sentences(text)
         beats = [dict(text=s.strip(), set="baseplate", place={}, do=[]) for s in sents if s.strip()]
         from bounce.tools.crush_direction import split_line
         starter["beats"] = [dict(beat, text=line) for beat in beats for line in split_line(beat["text"])]

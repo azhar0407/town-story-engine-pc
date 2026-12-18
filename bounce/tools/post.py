@@ -174,7 +174,7 @@ def _render(img, items, color, shadow=True):
                     d.text((x + cx, y), ch, font=font, anchor="ls", fill=color + (255,))
 
 
-def _draw_caps(img, live, t, fps):
+def _draw_caps(img, live, t, fps, row=None):
     """live: [(t0, t1, text, style)] -> draws title(s) first, then subs under the last title line."""
     last_title_base = None
     order = {"title": 0, "big": 1, "voice": 2, "scream": 2, "sub": 3}
@@ -188,6 +188,8 @@ def _draw_caps(img, live, t, fps):
                 u = min(1.0, max(0.0, k / 3.0))
                 scale = 0.78 + 0.22 * (1 - (1 - u) ** 2)
         base = None
+        if row is not None and style in ("word", "word_key"):
+            base = row * img.size[1]
         if style == "sub" and last_title_base is not None:
             base = last_title_base + st["below"] * img.size[1]
         items, lb = _layout(img, text, style, base, scale)
@@ -230,7 +232,7 @@ def captions(fdir, data):
         if fa > 0:
             img = Image.blend(img, Image.new("RGBA", img.size, fcol + (255,)), min(1.0, fa))
         if live:
-            _draw_caps(img, live, t, fps)
+            _draw_caps(img, live, t, fps, data.get("caption_rows",{}).get(round(t*fps)))
         img.convert("RGB").save(f)
 
 

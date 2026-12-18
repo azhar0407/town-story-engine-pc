@@ -52,6 +52,16 @@ clip creates a draft; Claude completes the upload copy before handing the video 
 
 ## Current production defaults
 
+New expressive plans use [acting version 2](bounce/STORY_PIPELINE.md#acting-version-2).
+Dialogue cues guide lip sync, listener reactions and camera cuts. Captions use a stable
+position per shot based on projected head positions. Run `make_video.py check` before preview.
+
+Version 2 varies camera angles, uses speaker cues for lip sync, adds brief facial reactions
+and tracks recent gestures. Eyes lead head turns, listeners respond at different times,
+and landings adapt to jump height. Characters follow offered items with their gaze.
+Caption placement and pre-render checks complete the ten changes. Dialogue attribution
+can be ambiguous. Mark the speaker explicitly and review the preview before export.
+
 - **Permanent protagonist and narrator** — Noir plays `hero` and narrates every new episode.
   All other official characters are supporting roles. Bundled legacy characters are retired.
   Stage Noir in the opening, ending and every beat marked `key_beat: true`. Give Noir at least
@@ -76,6 +86,16 @@ clip creates a draft; Claude completes the upload copy before handing the video 
 - **Final render:** vertical 1080x1920, 6 samples, and 2 render jobs by default.
 - **Upload copy:** `make_video.py new` creates a draft at `upload-packages/<slug>-upload-package.md`. Complete the
   title, description, and comma-separated tags before delivery.
+
+## Publishing engine upgrades
+
+After each engine upgrade, the project agent follows [AGENTS.md](AGENTS.md), verifies the
+change and updates this README and the relevant guides. The agent runs
+[finish_upgrade.py](tools/finish_upgrade.py) with reviewed paths to commit and push to
+private `azhar0407/town-story-engine-pc` on `main`. The script checks the GitHub commit
+and README file hashes after publication. It requires Git, authenticated GitHub CLI and
+the project Python environment. Saving a file or rendering an episode does not trigger a push.
+Credentials, machine settings, episode outputs and caches stay local.
 
 ## Free options
 
