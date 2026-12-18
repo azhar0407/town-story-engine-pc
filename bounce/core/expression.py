@@ -89,7 +89,7 @@ def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None):
             for x in (235,765):
                 patch = im.crop((x-219,512,x+219,666))
                 draw.rectangle((x-222,512,x+222,666),skin)
-                im.paste(patch,(x-219+gaze*13,512-vertical*18))
+                im.paste(patch,(round(x-219+gaze*13),round(512-vertical*18)))
         if lid:
             for side,x in (("left",235),("right",765)):
                 if lid in ("both",side):
@@ -116,7 +116,7 @@ def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None):
         elif gaze or vertical:
             band=im.crop((0,248,1000,485))
             draw.rectangle((0,248,999,485),clear)
-            im.paste(band,(gaze*21,248-vertical*19))
+            im.paste(band,(round(gaze*21),round(248-vertical*19)))
         if lid:
             for side,x in (("left",345),("right",655)):
                 if lid in ("both",side):

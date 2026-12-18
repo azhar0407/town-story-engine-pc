@@ -59,6 +59,8 @@ position per shot based on projected head positions. Run `make_video.py check` b
 Version 2 varies camera angles, uses speaker cues for lip sync, adds brief facial reactions
 and tracks recent gestures. Eyes lead head turns, listeners respond at different times,
 and landings adapt to jump height. Characters follow offered items with their gaze.
+Subtle gaze changes retain fractional timing and direction until eye textures are
+placed at whole-pixel coordinates.
 Caption placement and pre-render checks complete the ten changes. Dialogue attribution
 can be ambiguous. Mark the speaker explicitly and review the preview before export.
 
