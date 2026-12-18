@@ -187,6 +187,7 @@ def cmd_check(a):
             raise SystemExit(str(exc))
     st = _story(d)
     bad = 0
+    review = None
     for issue in getattr(st.build, "direction_issues", []):
         print("DIRECTION", issue)
         bad += 1
@@ -210,7 +211,13 @@ def cmd_check(a):
         msgs = []
         if getattr(S,"performance",{}).get("v3"):
             from acting_v3 import check_frames
-            msgs.extend(check_frames(S.bake(st.FPS)))
+            data = S.bake(st.FPS)
+            msgs.extend(check_frames(data))
+            if S.performance.get("v4"):
+                from visual_review import Review
+                if review is None:
+                    review = Review()
+                review.add(data,i)
         if not archived_clip(d):
             for actor in S.actors:
                 if actor.avatar not in OFFICIAL:
@@ -238,6 +245,12 @@ def cmd_check(a):
         for m in msgs:
             print("    - " + m)
         bad += len(msgs)
+    if review is not None:
+        result = review.report()
+        print("V4", json.dumps(result["texture_bases"]))
+        print("V4 shots",result["shots"])
+        for warning in result["warnings"]:
+            print("V4 REVIEW",warning)
     print("\n%d problem(s)" % bad)
 
 

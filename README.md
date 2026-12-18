@@ -52,11 +52,17 @@ clip creates a draft; Claude completes the upload copy before handing the video 
 
 ## Current production defaults
 
-New expressive plans use [acting version 3](bounce/STORY_PIPELINE.md#acting-version-3).
+New expressive plans use [acting version 4](bounce/STORY_PIPELINE.md#acting-version-4).
+V4 adds emotion history, gesture recovery, paired reactions and timed camera coverage
+to the Lie Once direction style. It estimates speaker visibility and reports dominant
+face textures. Preview and final renders write `visual_review.json` inside the clip folder.
+Run `python tools/check_acting_v4.py` for the offline regression test.
+
+V4 retains the [V3 controls](bounce/STORY_PIPELINE.md#acting-version-3).
 Story cues protect key expressions. All ten cast members have gesture preferences,
 reaction timing and distinct movement rhythms. Camera framing follows dialogue and action.
 Captions avoid faces, hands and props when possible. Run `make_video.py check` before
-preview to inspect baked expressions. Run `python tools/check_acting_v3.py` for an offline regression test.
+preview to inspect baked expressions. Run `python tools/check_acting_v3.py` for V3 compatibility checks.
 
 Version 2 varies camera angles, uses speaker cues for lip sync, adds brief facial reactions
 and tracks recent gestures. Eyes lead head turns, listeners respond at different times,

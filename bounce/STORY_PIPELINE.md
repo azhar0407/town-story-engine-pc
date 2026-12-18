@@ -139,9 +139,40 @@ choreography and its camera. Both remain subject to direction checks. Review DIR
 in check and preview, then correct the staging before final export. Inspect the preview for emotion
 and sight lines since automatic word cues cannot infer every story twist.
 
+### Acting version 4
+
+New expressive videos use `acting_version: 4` and `direction: "crush_jumps"`.
+Explicit V2 and V3 plans retain their versions. Use `manual_direction: true` on beats
+that need full manual control. Custom camera shots retain their framing.
+
+1. The director tracks expression time per role and reduces reuse of dominant base textures.
+2. Prior emotion, English story cues and pauses guide transitions back to neutral. V3 protected cues win.
+3. Check estimates speaker visibility from head projection, facing and nearer heads. Review dialogue below 65%.
+4. Free arms settle over 0.34 seconds after a gesture. Keep an intentional held gesture with `keep: true`.
+5. Free actors limit body and head rotation during dialogue. Explicit looks, physical contact and travel retain priority.
+6. Automatic edits alternate group framing, close reactions and tighter emphasis shots.
+7. Target intervals vary from about 0.78 s for the hook to 1.42 s for romantic exchanges.
+8. A listener cut can follow a line when there is enough time. Physical actions keep V3 coverage.
+9. Shoulder, torso, leg and arm motion accompany dialogue and short glances follow landings or stops.
+10. A small weight shift uses the story clock to carry motion across cuts.
+11. Two-person conversations add delayed eye contact and partner-directed torso turns.
+12. Noir and Polly have paired romantic acting when the text suggests it. Use `romance` (boolean)
+    per plan or beat, and optionally `romantic_pair` with two official avatar IDs at plan level.
+13. Mark a reveal with `climax: true`. Key beats with signs also trigger a response timed to the sign.
+14. Short eyelid, gaze, brow and mouth changes depend on the available face layout and preserve speech.
+15. Check prints advisory V4 findings separately from blocking staging issues. After segment rendering,
+    `visual_review.json` reports projected expressions, base textures, repetitive shots and held poses.
+    Pixel sampling checks for static images, low contrast and low detail around projected speaker faces
+    before captions. These heuristics cannot guarantee unobstructed eyes or convincing acting.
+
+Review any non-neutral base above 35% of at least 24 readable frames per character.
+For example, `thinking` and `confused` share the `sus` base. Use `"allow_dominant": ["hero"]`
+on an intentionally sustained beat to exclude that role's beat from distribution totals.
+Keep the speaker in view for longer or adjust a manual cut if a line is hard to read.
+
 ### Acting version 3
 
-New expressive plans inherit `acting_version: 3` with `direction: "crush_jumps"`.
+These controls apply to both V3 and V4 with `direction: "crush_jumps"`.
 Keep manual choreography with `manual_direction: true`. Explicit V2 plans stay on V2.
 
 1. Story cues take priority over important actions, scripted faces and inferred reactions.

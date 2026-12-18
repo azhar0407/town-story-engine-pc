@@ -155,6 +155,10 @@ if not args.only_post:
     if not all(results):
         sys.exit(1)
 
+if _plan.get("acting_version")==4 and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps":
+    from visual_review import rendered
+    rendered(clip,story.SEGMENTS)
+
 # ------------------------------------------------------------------ 2. join frames
 fdir = os.path.join(clip, "frames")
 os.makedirs(fdir, exist_ok=True)

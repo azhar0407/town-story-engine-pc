@@ -30,12 +30,12 @@ CUES={
  "forced_smile":(-26,10,10,40,0,45,12,"sweat"),
  "holding_tears":(-35,20,20,57,0,-31,0,"tears")}
 
-def classic_cues(draw,raw,dx,dy):
+def classic_cues(draw,raw,dx,dy,micro=0):
     slope,lh,rh,height,glance,curve,skew,detail=CUES[raw]
     black="#211827"
     draw.rectangle((0,0,999,999),(0,0,0,0))
     for sign,x,lift in [(-1,335,lh),(1,665,rh)]:
-        y=220-lift
+        y=220-lift-6*micro
         draw.line((x-87,y+sign*slope,x+87,y-sign*slope),black,21)
         if height:
             px=x+33*(dx or glance)
@@ -56,7 +56,7 @@ def classic_cues(draw,raw,dx,dy):
     else:
         draw.line([(500+v,652+int(curve*(1-(v/139)**2)+skew*v/139)) for v in range(-139,140)],black,20)
 
-def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None):
+def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None, micro=0):
     # Coordinates in 1/1000 UV units. Polly shares one eye island between both sides.
     im = Image.open(src).convert("RGBA").resize((1000,1000))
     draw = ImageDraw.Draw(im)
@@ -66,6 +66,8 @@ def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None):
     sad = face in ("cry","sad","sob","worried","terror","angry","furious","teary","pain")
     if layout=="noir":
         cx,cy = 500,830
+        if not mouth:
+            cy -= 3*micro
         if face!="neutral":
             draw.rectangle((40,415,960,508),skin)
             slope = 43 if face in ("angry","furious","evil") else -38 if sad else 0
@@ -74,6 +76,7 @@ def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None):
                 y = 440 if face in ("shock","joy","terror","scream") else 466
                 if face=="sus" and not i:
                     y -= 39
+                y -= 5*micro
                 draw.line((x-136,y-s/2,x+136,y+s/2),ink,13)
             if face in ("blushing","love","teary","cry","sob"):
                 for x in (212,788):
@@ -83,6 +86,7 @@ def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None):
             gaze=gaze or glance
             draw.rectangle((40,364,960,508),skin)
             for sign,x,dy in ((-1,265,lh),(1,735,rh)):
+                dy += 5*micro
                 draw.line((x-130,452-dy+sign*slope,x+130,452-dy-sign*slope),ink,14)
         if (gaze or vertical) and not lid:
             # Move each complete eye island horizontally within its skin margin.
@@ -112,7 +116,7 @@ def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None):
     else:
         cx,cy = 500,708
         if raw in CUES:
-            classic_cues(draw,raw,gaze,vertical)
+            classic_cues(draw,raw,gaze,vertical,micro)
         elif gaze or vertical:
             band=im.crop((0,248,1000,485))
             draw.rectangle((0,248,999,485),clear)
@@ -217,11 +221,12 @@ def compile_layers(data,out):
             if avatar!="finn" and layout!="noir" and raw not in CUES and not (mouth or lid or half or gaze or vertical):
                 st["texture"] = str(src)
                 continue
-            key = (avatar,raw,lid,half,mouth,gaze,vertical)
+            micro = st.get("micro",0)
+            key = (avatar,raw,lid,half,mouth,gaze,vertical,micro)
             if key not in cache:
                 path = Path(out).resolve()/"materials"/f"layer_{len(cache):04}.png"
                 path.parent.mkdir(exist_ok=True)
-                tile=compose(src,layout,face,lid,mouth,gaze,vertical,raw)
+                tile=compose(src,layout,face,lid,mouth,gaze,vertical,raw,micro)
                 if half:
                     # One in-between cel on either side of the blink. Preserve brows and mouth.
                     top,bottom=(261,343) if layout=="noir" else (127,257)

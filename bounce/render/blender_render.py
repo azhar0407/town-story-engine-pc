@@ -730,6 +730,8 @@ for name, rig in rigs.items():
             neighbours=[frames[max(0,min(len(frames)-1,f-1+k))]["actors"][name].get("mouth") for k in (-1,1)]
             keys["open"].value=.74*keys["open"].value+.13*sum(poses.get(v,0) for v in neighbours)
         keys["smile"].value = float(not mouth and st.get("face") in ("happy","grin","joy","blushing","smug"))
+        if "micro" in st and not mouth:
+            keys["smile"].value *= .76+.12*st["micro"]
         dx,dy=st.get("eyes",(max(-1,min(1,(st.get("gaze") or (0,0))[0]/40)),0))
         keys["iris_x"].value=0 if lid else dx
         keys["iris_z"].value=0 if lid else dy

@@ -22,7 +22,7 @@ def main():
     ]
     with TemporaryDirectory() as folder:
         path = Path(folder) / "plan.json"
-        path.write_text(json.dumps(dict(beats=beats)))
+        path.write_text(json.dumps(dict(beats=beats, acting_version=3)))
         plan = plan_story.Plan(folder)
         assert plan.v3 and plan.p["narrator"] == "noir"
         assert not plan.direction_issues, plan.direction_issues

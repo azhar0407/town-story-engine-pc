@@ -327,6 +327,8 @@ class Actor:
             for c, v in (fn(self, t) or {}).items():
                 for cc, vv in _expand({c: v}).items():
                     out[cc] = out.get(cc, 0.0) + vv
+        if hasattr(self, "pose_filter"):
+            self.pose_filter(out, t)
         return out
 
     def world(self, t):
@@ -690,6 +692,10 @@ class Scene:
                     face=a.face_at(t), vis=a.visible_at(t), squash=round(w["squash"], 4),
                     blink=a.blink_at(t), gaze=a.gaze_at(t))
                 state = fr["actors"][a.name]
+                if hasattr(a,"pose_filter"):
+                    for start,end,face in a.protected_faces:
+                        if start<=t<end and face not in ("neutral","sleep"):
+                            state["micro"] = round(2*math.sin(math.pi*(t-start)/(end-start))**2)
                 for start, end, side in a.blink_windows:
                     if start <= t < end:
                         state["lid"] = side

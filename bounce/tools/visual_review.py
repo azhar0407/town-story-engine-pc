@@ -1,0 +1,158 @@
+"""Camera-aware performance diagnostics for staged and rendered V4 episodes."""
+from collections import Counter, defaultdict
+import math
+from pathlib import Path
+
+import anim
+import expression
+import shots
+
+
+def heads(frame):
+    cam = frame["cam"]
+    for n,s in frame["actors"].items():
+        if not s["vis"]:
+            continue
+        yaw = s["yaw"]
+        c,sn = math.cos(yaw),math.sin(yaw)
+        x,y,z = s["loc"]
+        hx,hy,hz = anim.body_points(s["joints"])[1]
+        pos = (x+c*hx-sn*hy,y+sn*hx+c*hy,z+hz*s["squash"])
+        u,v,d = shots.project(cam,pos)
+        if d<=.1 or not (0<u<1 and 0<v<1):
+            continue
+        r = abs(v-shots.project(cam,(*pos[:2],pos[2]+.52))[1])
+        direction = yaw+s["joints"]["Torso"][2]+s["joints"]["Head"][2]
+        bearing = math.atan2(pos[0]-cam["pos"][0],cam["pos"][1]-pos[1])
+        angle = math.degrees(math.acos(max(-1,min(1,math.cos(direction-bearing)))))
+        yield n,(u,v,d,r,angle)
+
+
+def readable(n,view):
+    if n not in view:
+        return False
+    u,v,d,r,angle = view[n]
+    if angle>60 or r<.025 or min(v,1-v)<r or min(u,1-u)<r*1.3:
+        return False
+    return not any(depth<d-.1 and abs(u-x)<radius*1.55 and abs(v-y)<radius
+                   for x,y,depth,radius,_ in view.values())
+
+
+class Review:
+    def __init__(self):
+        self.faces = defaultdict(Counter)
+        self.bases = defaultdict(Counter)
+        self.notes = []
+        self.shots = 0
+        self.seconds = 0
+        self.composition = None
+        self.repeats = 0
+
+    def add(self,data,beat,folder=None):
+        perf = data["performance"]
+        fps = data["fps"]
+        lines = perf.get("lines",[])
+        visible = Counter()
+        total = Counter()
+        previous = None
+        still = 0
+        face_regions = {}
+        pose = {}
+        for j,f in enumerate(data["frames"]):
+            view = dict(heads(f))
+            t = f["t"]
+            self.seconds += 1/fps
+            if j==0 or f["cut"]!=previous["cut"]:
+                self.shots += 1
+                pose.clear()
+                composition = tuple(sorted((n,round(u*3),round(r*12))
+                                           for n,(u,v,d,r,angle) in view.items()))
+                self.repeats = self.repeats+1 if self.composition==composition else 1
+                self.composition = composition
+                if self.repeats==4 and composition:
+                    self.notes.append(f"beat {beat}: four similar camera compositions")
+            for k,(start,end,n) in enumerate(lines):
+                if start<=t<end:
+                    total[k] += 1
+                    visible[k] += readable(n,view)
+                    if readable(n,view):
+                        face_regions[j] = view[n]
+            for n in perf["cast_v4"]:
+                if not readable(n,view):
+                    pose.pop(n,None)
+                    continue
+                s = f["actors"][n]
+                face = s.get("expression") or s.get("face") or "neutral"
+                avatar = data["actors"][n]
+                if n not in perf["allow_dominant"]:
+                    self.faces[avatar][face] += 1
+                    self.bases[avatar][expression.ALIASES.get(face,face)] += 1
+                joints = [v for values in s["joints"].values() for v in values]
+                if n not in pose or max(abs(a-b) for a,b in zip(joints,pose[n][0]))>.10:
+                    pose[n] = joints,t
+                if t-pose[n][1]>=1.55:
+                    still = max(still,t-pose[n][1])
+            previous = f
+        for k,count in total.items():
+            if visible[k]<.65*count:
+                self.notes.append(f"beat {beat}: {lines[k][2]} face readable {visible[k]}/{count} speaking frames")
+        if still:
+            self.notes.append(f"beat {beat}: near-static pose for {still:.2f}s")
+        if folder is not None:
+            self.pixels(folder,beat,fps,len(data["frames"]),face_regions)
+
+    def pixels(self,folder,beat,fps,count,regions):
+        from PIL import Image, ImageChops, ImageStat
+        files = sorted(Path(folder).glob("*.png"))
+        if len(files)!=count:
+            self.notes.append(f"beat {beat}: {len(files)}/{count} rendered frames")
+        previous = None
+        step = max(1,round(fps/5))
+        frozen = flat = 0
+        obscured = 0
+        for j in range(0,len(files),step):
+            path = files[j]
+            with Image.open(path) as src:
+                im = src.convert("L").resize((90,160))
+                if j in regions:
+                    u,v,_,r,_ = regions[j]
+                    x,y = u*src.width,v*src.height
+                    half = max(2,r*src.height*.7)
+                    crop = src.crop((x-half,y-half,x+half,y+half)).convert("L")
+                    obscured += ImageStat.Stat(crop).stddev[0]<8
+            flat += ImageStat.Stat(im).stddev[0]<9
+            if previous is not None:
+                diff = ImageStat.Stat(ImageChops.difference(im,previous)).mean[0]
+                frozen = frozen+step if diff<1.2 else 0
+                if frozen>=1.4*fps and frozen-step<1.4*fps:
+                    self.notes.append(f"beat {beat}: static picture near {path.name}")
+            previous = im
+        if flat:
+            self.notes.append(f"beat {beat}: {flat} low-contrast samples")
+        if obscured>=2:
+            self.notes.append(f"beat {beat}: inspect {obscured} low-detail speaker face samples")
+
+    def report(self):
+        for avatar,counts in self.bases.items():
+            total = sum(counts.values())
+            for face,count in counts.items():
+                if total>=24 and face!="neutral" and count>.35*total:
+                    self.notes.append(f"{avatar}: {face} base {count/total:.1%} of readable faces, review dominance")
+        if self.shots>=4 and self.seconds/self.shots>1.8:
+            self.notes.append(f"slow camera cadence: {self.seconds/self.shots:.2f}s per shot")
+        return dict(shots=self.shots,seconds=round(self.seconds,2),expressions=dict(self.faces),
+                    texture_bases=dict(self.bases),warnings=list(dict.fromkeys(self.notes)))
+
+
+def rendered(clip,segments):
+    import json
+    review = Review()
+    for i in range(len(segments)):
+        folder = Path(clip)/"segs"/str(i)
+        data = json.loads((folder/"bake.json").read_bytes())
+        if data.get("performance",{}).get("v4"):
+            review.add(data,i,folder/"frames")
+    result = review.report()
+    (Path(clip)/"visual_review.json").write_text(json.dumps(result,indent=2),encoding="utf8")
+    for warning in result["warnings"]:
+        print("V4 REVIEW",warning)

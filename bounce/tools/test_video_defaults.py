@@ -1,6 +1,7 @@
 """Exercise creation, plan loading and the actual animation bake in isolated folders."""
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -25,6 +26,10 @@ class Defaults(unittest.TestCase):
         self.addCleanup(env.stop)
 
     def create(self,*args):
+        slug = re.sub(r"[^a-z0-9]+","-",str(self.clip).lower()).strip("-")
+        draft = ROOT/"upload-packages"/(slug+"-upload-package.md")
+        if not draft.exists():
+            self.addCleanup(draft.unlink,missing_ok=True)
         subprocess.run([sys.executable,str(ROOT/"make_video.py"),"new",str(self.clip),*args],
                        cwd=ROOT,check=True,capture_output=True)
         return json.loads((self.clip/"plan.json").read_text())
@@ -32,6 +37,7 @@ class Defaults(unittest.TestCase):
     def test_creation(self):
         self.assertEqual(self.create()["beats"],[])
         p=self.create("--text","Hello. Goodbye.")
+        self.assertEqual(p["acting_version"],4)
         self.assertEqual(len(p["beats"]),2)
         for k,v in defaults.DEFAULTS.items():
             self.assertEqual(p[k],v)
@@ -48,8 +54,8 @@ class Defaults(unittest.TestCase):
 
     def test_hair_fit(self):
         p=self.create("--text","In this town.")
-        p["cast"]={"kid":"rex","other":"finn"}
-        p["beats"][0].update(place={"kid":[0,0,0],"other":[3,2,0]},life=[0,0])
+        p["cast"]={"kid":"rex","other":"finn","hero":"noir"}
+        p["beats"][0].update(place={"kid":[0,0,0],"other":[3,2,0],"hero":[-4,0,0]},life=[0,0])
         (self.clip/"plan.json").write_text(json.dumps(p))
         scene=plan_story.build_beat(plan_story.Plan(str(self.clip)),0)
         self.assertEqual(scene.performance["hair_lift"],{"kid":.19,"other":.23})

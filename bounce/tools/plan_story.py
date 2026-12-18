@@ -135,8 +135,9 @@ class Plan:
         self.duration = dur
         self.direction_issues = []
         self.enhanced = (self.style == "expressive" and self.p.get("direction") == "crush_jumps"
-                         and self.p.get("acting_version") in (2,3))
-        self.v3 = self.enhanced and self.p["acting_version"] == 3
+                         and self.p.get("acting_version") in (2,3,4))
+        self.v3 = self.enhanced and self.p["acting_version"] >= 3
+        self.v4 = self.v3 and self.p["acting_version"] == 4
         leads = lead_roles(self.p, self.clip)
         if self.style == "expressive" and self.p.get("direction") == "crush_jumps":
             import crush_direction
@@ -1078,6 +1079,9 @@ def build_beat(plan, i):
     if plan.v3:
         import acting_v3
         acting_v3.apply_scene(S, actors, b, at, FPS)
+        if plan.v4 and not b.get("manual_direction"):
+            import acting_v4
+            acting_v4.apply_scene(S, actors, b, at)
     # extras
     info = setinfo.get(S.set)
     life = b.get("life", [4, 2] if info.get("lanes") else [0, 0])
