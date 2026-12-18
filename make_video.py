@@ -67,16 +67,19 @@ def cmd_new(a):
         open(os.path.join(d, "story.py"), "w").write(STUB)
     pp = os.path.join(d, "plan.json")
     from bounce.tools.video_defaults import resolve
-    starter = resolve(dict(cast={},beats=[]))
+    template = dict(cast={}, beats=[])
+    starter = resolve(template)
     create = not os.path.exists(pp)
     if not create and text:
         with open(pp, encoding="utf8") as file:
-            create = json.load(file) == starter
+            previous = json.load(file)
+            create = resolve(previous) == starter
     if create:
-        # skeleton: one beat per sentence, to be staged (set, place, do) by the assistant
+        # Short staging units. Actual voice timings drive the reaction cuts.
         sents = re.findall(r"[^.!?]+[.!?\"]*", text)
         beats = [dict(text=s.strip(), set="baseplate", place={}, do=[]) for s in sents if s.strip()]
-        starter["beats"] = beats
+        from bounce.tools.crush_direction import split_line
+        starter["beats"] = [dict(beat, text=line) for beat in beats for line in split_line(beat["text"])]
         with open(pp,"w",encoding="utf8") as file:
             json.dump(starter,file,indent=2)
     upload_root = os.path.join(ROOT, "upload-packages")
@@ -173,8 +176,19 @@ def cmd_check(a):
     d = clip_dir(a.name)
     sys.path[:0] = [os.path.join(B, "core"), os.path.join(B, "moves"), os.path.join(B, "camera")]
     import setinfo
+    from bounce.tools.video_defaults import archived_clip, check_cast, OFFICIAL
+    pp = os.path.join(d, "plan.json")
+    if not archived_clip(d) and os.path.isfile(pp):
+        try:
+            with open(pp, encoding="utf8") as source:
+                check_cast(json.load(source))
+        except ValueError as exc:
+            raise SystemExit(str(exc))
     st = _story(d)
     bad = 0
+    for issue in getattr(st.build, "direction_issues", []):
+        print("DIRECTION", issue)
+        bad += 1
     sys.path.insert(0, os.path.join(B, "tools"))
     pp = os.path.join(d, "plan.json")
     if os.path.exists(pp):                  # the picture shows what the line says (user rule 2026-11-19)
@@ -193,6 +207,14 @@ def cmd_check(a):
         os.environ["SEG"] = str(i)
         S = st.build(i)
         msgs = []
+        if not archived_clip(d):
+            for actor in S.actors:
+                if actor.avatar not in OFFICIAL:
+                    raise SystemExit(f"CAST: beat {i}: retired avatar {actor.avatar}")
+            if i in (0, len(st.SEGMENTS)-1) and not any(
+                    actor.avatar == "noir" and not actor.name.startswith("_spot") and not getattr(actor,"extra",False)
+                    for actor in S.actors):
+                msgs.append("CAST: Noir absent from key beat")
         if set_name.replace("_night", "") not in setinfo.SETS and set_name not in setinfo.SETS:
             msgs.append("unknown set %r: build it (render/setlib) first" % set_name)
         for t, x, y, ov in S.collisions():
@@ -256,17 +278,10 @@ def cmd_demo(a):
 
 
 def cmd_cast():
-    """Every character you can put in a video (assets/avatars_classic/<name>)."""
-    base = os.path.join(ROOT, "assets", "avatars_classic")
-    names = sorted(n for n in os.listdir(base) if os.path.exists(os.path.join(base, n, "avatar.json")))
-    roles = {}
-    for n in names:
-        spec = os.path.join(ROOT, "avatars_classic", n + ".json")
-        if os.path.exists(spec):
-            roles[n] = json.load(open(spec, encoding="utf8")).get("role", "")
-    print("%d characters (picture of all of them: assets/cast_lineup.jpg; after adding characters: python tools/cast_picture.py):" % len(names))
-    for n in names:
-        print("  %-12s %s" % (n, roles.get(n, "")))
+    from bounce.tools.video_defaults import OFFICIAL
+    print(f"{len(OFFICIAL)} official characters for new episodes")
+    for name, role in OFFICIAL.items():
+        print(f"  {name:16} {role}")
 
 
 def main():

@@ -46,6 +46,7 @@ PROPS = {
     "tray":         dict(size=(1.8, 1.3, 0.55), hand=True),
     # cooties (2026-11-19)
     "marker":       dict(size=(0.5, 0.5, 2.7), hand=True),
+    "key":          dict(size=(1.3, 0.5, 2.3), hand=True),
     "pool_noodle":  dict(size=(0.64, 5.0, 0.64), hand=True, grip=(0.0, 0.0, -1.7)),
     "oven_mitt":    dict(size=(0.9, 0.7, 1.0), hand=True),
     "mailbag":      dict(size=(1.5, 0.6, 1.4), hand=True),

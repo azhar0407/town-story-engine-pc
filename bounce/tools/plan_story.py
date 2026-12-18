@@ -71,7 +71,8 @@ AUTO = [("medium", "chest", 20), ("wide", "chest", -35), ("close", "chest", 10),
 AUTO_NATURAL = [("medium", "chest", 20), ("close", "chest", -18), ("medium", "chest", -35),
                 ("close", "chest", 24), ("medium", "high", 45), ("close", "chest", -30)]
 
-from video_defaults import resolve, style as anim_style, dialogue_file
+from video_defaults import resolve, style as anim_style, dialogue_file, lead_roles
+from video_defaults import OFFICIAL, archived_clip, check_cast
 
 def _words(text):
     return [w for w in text.split() if w.strip()]
@@ -85,12 +86,11 @@ class Plan:
     def __init__(self, clip):
         self.clip = clip
         with open(os.path.join(clip,"plan.json"),encoding="utf8") as f:
-            self.p = resolve(json.load(f),clip)
-        for beat in self.p["beats"]:
-            for action in beat.get("do", []):
-                if (action.get("face") or action["do"]=="react") and "who" in action:
-                    name = action["who"]
-                    expression.validate(self.p["cast"].get(name,name),performance.emotion(action))
+            raw = json.load(f)
+            self.official = not archived_clip(clip)
+            if self.official:
+                check_cast(raw)
+            self.p = resolve(raw,clip)
         self.style = anim_style(self.p)
         W.set_style("natural" if self.style == "expressive" else self.style)
         tp = os.path.join(clip, "timings.json")
@@ -99,6 +99,12 @@ class Plan:
             with open(tp,encoding="utf8") as f:
                 self.tm = json.load(f)
         self._time_beats()
+        # Validate both scripted and generated reactions against the actual cast.
+        for beat in self.p["beats"]:
+            for action in beat.get("do", []):
+                if (action.get("face") or action["do"]=="react") and "who" in action:
+                    name = action["who"]
+                    expression.validate(self.p["cast"].get(name,name),performance.emotion(action))
 
     def _time_beats(self):
         beats = self.p["beats"]
@@ -127,6 +133,23 @@ class Plan:
             t1 = beats[i + 1]["_wt"][0] if i + 1 < len(beats) else dur
             b["_t0"], b["_t1"] = t0, t1
         self.duration = dur
+        self.direction_issues = []
+        leads = lead_roles(self.p, self.clip)
+        if self.style == "expressive" and self.p.get("direction") == "crush_jumps":
+            import crush_direction
+            self.direction_issues = crush_direction.stage(beats, _at, leads)
+        if leads and beats:
+            screen_time = {}
+            for b in beats:
+                names = set(b.get("place", {})) | set(b.get("wear", {}))
+                names.update(a[k] for a in b.get("do", []) for k in ("who", "target", "to")
+                             if isinstance(a.get(k), str))
+                for role in {"hero" if name in leads else name for name in names}:
+                    screen_time[role] = screen_time.get(role, 0) + b["_t1"] - b["_t0"]
+            if "hero" not in screen_time or screen_time["hero"] < max(screen_time.values()):
+                self.direction_issues.append(
+                    f"Stage {self.p['cast']['hero']} as protagonist (hero) for at least as much "
+                    "scene time as any supporting role.")
         if self.p.get("continuity", self.style != "legacy"):   # natural: continuity on unless opted out
             last_place, last_face = {}, {}
             for b in beats:
@@ -333,7 +356,7 @@ def add_turkeys(S, b, at, actors):
 
 # ------------------------------------------------------------------ follower crowds
 
-def add_followers(S, b, at, actors, cast, seed):
+def add_followers(S, b, at, actors, cast, seed, available=None):
     """beat["followers"]: [{"leader": "jax", "n": 30, "cols": 5, "gap": 2.0, "row": 2.2, "back": 3.0,
     "leave": "w12", "gait": "walk", "avatars": [...]}] -> extras in a block BEHIND the leader that walk where he
     walks (same start/end, each a beat later), stand idle when he stands, and with "leave" turn around one by one
@@ -351,7 +374,10 @@ def add_followers(S, b, at, actors, cast, seed):
         n, cols = fd.get("n", 20), fd.get("cols", 5)
         gap, row, back = fd.get("gap", 2.0), fd.get("row", 2.3), fd.get("back", 3.2)
         rng = random.Random(seed * 31 + k)
-        pool = fd.get("avatars") or [a for a in crowd.EXTRAS if a not in set(cast.values())]
+        pool = fd.get("avatars") or (available if available is not None else
+                                     [a for a in crowd.EXTRAS if a not in set(cast.values())])
+        if not pool:
+            raise ValueError("CAST: no unused official follower available")
         leave = at(fd["leave"]) if "leave" in fd else None
         for i in range(n):
             r, c = i // cols, i % cols
@@ -983,7 +1009,11 @@ def build_beat(plan, i):
         if tr < nxt - 0.3 and tr < dur - 0.4:
             A.pose(actors[d["who"]], tr, "neutral")
     add_turkeys(S, b, at, actors)
-    add_followers(S, b, at, actors, cast, i)
+    available = None
+    if plan.official:
+        reserved = set(cast.values()) | {a.avatar for a in actors.values()}
+        available = [name for name in OFFICIAL if name not in reserved]
+    add_followers(S, b, at, actors, cast, i, available)
     for (na, nb, c0, c1) in b.get("contacts", []):  # intended touching: [["kai", "red", "w8", "w12"]] (holding hands)
         _contact(S, actors[na], actors[nb], at(c0), at(c1) if c1 != "end" else dur)
     for fr in b.get("frames", []):                   # invisible framing box for "prop:<name>" shots (aerials):
@@ -1033,15 +1063,15 @@ def build_beat(plan, i):
     # extras
     info = setinfo.get(S.set)
     life = b.get("life", [4, 2] if info.get("lanes") else [0, 0])
-    if life[0] or life[1]:
+    if (life[0] or life[1]) and available != []:
         xs = [a.value("root.x", 0) for a in actors.values()] or [0]
         ys = [a.value("root.y", 0) for a in actors.values()] or [0]
         ko = (min(xs) - 8, min(ys) - 4, max(xs) + 8, max(ys) + 4)
         avoid = tuple(set(cast.values()))           # extras never look like a story character
         if life[0]:
-            crowd.walkers(S, 0.0, dur, n=life[0], seed=11 + i, keep_out=ko, avoid=avoid)
+            crowd.walkers(S, 0.0, dur, n=life[0], seed=11 + i, keep_out=ko, avoid=avoid, avatars=available)
         if life[1]:
-            crowd.groups(S, 0.0, dur, n=life[1], seed=61 + i, avoid=avoid)
+            crowd.groups(S, 0.0, dur, n=life[1], seed=61 + i, avoid=avoid, avatars=available)
     if b.get("bus") is not None:
         bus_pass(S, at(b["bus"]), direction=b.get("bus_dir", 1))
     for name, tt, g in b.get("sfx", []):
@@ -1052,7 +1082,8 @@ def build_beat(plan, i):
         for sh in b["shots"]:
             on = sh.get("on")
             if isinstance(on, dict):                 # frame a spot (e.g. a turkey): invisible stand-in actor there
-                px = S.actor("_spot%d" % len(S.actors), avatar="red", x=on["x"], y=on["y"], yaw=on.get("yaw", 0))
+                px = S.actor("_spot%d" % len(S.actors), avatar="noir" if plan.official else "red",
+                             x=on["x"], y=on["y"], yaw=on.get("yaw", 0))
                 px.visible = [(0.0, False)]
                 px.extra = False
                 SI.hold(px, 0.0, dur, kind="dead")
@@ -1173,4 +1204,5 @@ def load(clip):
         i = int(os.environ.get("SEG", "0")) if index is None else index
         return build_beat(plan, i)
 
+    build.direction_issues = plan.direction_issues
     return FPS, segs, frames_of, build

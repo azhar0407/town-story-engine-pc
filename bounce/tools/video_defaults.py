@@ -1,8 +1,73 @@
 """One configuration for new clips, hand-authored plans, dubs and render stamps."""
 import os
+import json
 from pathlib import Path
 
 CLIPS=Path(__file__).resolve().parents[1]/"clips"
+OFFICIAL = {
+    "noir": "Noir - protagonist and narrator",
+    "polly": "Polly - best friend, secretly likes Noir",
+    "rex": "Rex - arrogant rival",
+    "finn": "Finn - loyal, timid friend",
+    "zoe": "Zoe - smartest girl, lavender bob",
+    "miss_hart": "Miss Hart - teacher",
+    "principal_cole": "Principal Cole - strict principal, grey mustache",
+    "mom": "Mom - Noir's mother",
+    "grandma_rose": "Grandma Rose - wise grandmother",
+    "mayor_grant": "Mayor Grant - mayor",
+}
+
+
+def cast_issues(plan):
+    """Inspect raw roles before defaults could conceal a retired hero."""
+    cast = {"hero": "noir", **plan.get("cast", {})}
+    errors = []
+    def check(avatar, where):
+        if avatar not in OFFICIAL:
+            errors.append(f"{where}: {avatar!r} is retired or outside the official cast")
+
+    for role, avatar in cast.items():
+        check(avatar, f"cast.{role}")
+    for field in ("requested_lead", "lead", "protagonist", "narrator"):
+        role = plan.get(field, "noir")
+        if cast.get(role, role) != "noir":
+            errors.append(f"{field} must be Noir, got {role!r}")
+    if cast["hero"] != "noir" or cast.get("noir", "noir") != "noir":
+        errors.append("Noir must be the protagonist (hero)")
+    beats = plan.get("beats", [])
+    for i, b in enumerate(beats):
+        names = set(b.get("place", {})) | set(b.get("wear", {}))
+        for a in b.get("do", []):
+            names.update(a[k] for k in ("who", "target", "to", "on") if isinstance(a.get(k), str))
+        for role in sorted(names):
+            check(cast.get(role, role), f"beat {i} role {role}")
+        for shot in b.get("shots", []):
+            on = shot.get("on")
+            for role in on if isinstance(on, list) else [on]:
+                if isinstance(role, str) and not role.startswith("prop:"):
+                    check(cast.get(role, role), f"beat {i} shot")
+        for group in b.get("followers", []):
+            leader = group["leader"]
+            check(cast.get(leader, leader), f"beat {i} leader")
+            for avatar in group.get("avatars") or []:
+                check(avatar, f"beat {i} follower")
+        if "narrator" in b and cast.get(b["narrator"], b["narrator"]) != "noir":
+            errors.append(f"beat {i}: narrator must be Noir")
+        if i in (0, len(beats)-1) or b.get("key") or b.get("key_beat") or b.get("climax"):
+            if not any(cast.get(n, n) == "noir" for n in names):
+                errors.append(f"beat {i}: Noir absent from key beat")
+    return errors
+
+
+def check_cast(plan):
+    errors = cast_issues(plan)
+    for name, accessory in (("zoe", 125802607993568), ("principal_cole", 12682701306)):
+        path = CLIPS.parents[1]/"assets"/"avatars_classic"/name/"avatar.json"
+        if not path.exists() or not any(a.get("id") == accessory for a in
+                                        json.loads(path.read_text(encoding="utf8"))["accessories"]):
+            errors.append(f"{name}: required accessory {accessory} missing")
+    if errors:
+        raise ValueError("CAST: " + "\nCAST: ".join(errors))
 # Existing production folders keep their original implicit settings. No files are migrated.
 EXISTING=frozenset("""
 anim_test_10s demo dont_waste_lunch empty_chair expressive_lab gesture_lab gesture_polish
@@ -21,14 +86,43 @@ def style(plan):
         raise ValueError(f"Unknown anim_style: {value}")
     return value
 
+ARCHIVED = {"crush_jumps", "every_lie_spots", "birthday_key", "noon_bell_freeze",
+            "job_badge_messenger", "future_shadow_doctor"}
+
+
+def archived_clip(clip):
+    if clip is None:
+        return False
+    path = Path(clip).resolve()
+    return path.parent == CLIPS and path.name.lower() in EXISTING | ARCHIVED
+
+
 def resolve(plan,clip=None):
     if clip is not None:
         path=Path(clip).resolve()
         if path.parent==CLIPS and path.name.lower() in EXISTING:
             return {"anim_style":"legacy",**plan}
-    if plan.get("anim_style") in ("natural","legacy"):
-        return dict(plan)
-    return {**DEFAULTS,**plan}
+    expressive = plan.get("anim_style") not in ("natural","legacy")
+    settings = {**DEFAULTS, **plan} if expressive else dict(plan)
+    if not archived_clip(clip):
+        if expressive:
+            settings.setdefault("direction", "crush_jumps")
+        if "beats" in plan:
+            settings["cast"] = {"hero": "noir", **plan.get("cast", {})}
+            settings.setdefault("narrator", "noir")
+    return settings
+
+
+def lead_roles(plan, clip):
+    """Support plans using an actor name directly as well as the hero role."""
+    if archived_clip(clip):
+        return set()
+    avatar = "noir"
+    cast = plan.get("cast", {})
+    roles = {name for name, value in cast.items() if value == avatar}
+    if avatar not in cast:
+        roles.add(avatar)
+    return roles
 
 def dialogue_file(clip):
     standard=Path(clip)/"audio"/"vo.wav"

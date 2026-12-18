@@ -93,14 +93,9 @@ Saved sets: `north_pole` (Santa's Workshop, snow, tree, sleigh, reindeer).
 
 ## 0e. Characters
 
-`python make_video.py cast` lists every character (picture: `assets/cast_lineup.jpg`). 33 come bundled, in real
-catalogue clothing:
-- **Kids:** red (Leo), mia, jax, nora, theo, zoe, ben, kai, lily, remy, tess, skye, rosa, milo, ivy, dex.
-- **Adults:** mom, dad, dad_rain, teacher, principal, lunchlady, mayor, grandma, doctor, doctor_suit, fogg, gary,
-  pizza_guy.
-- **Christmas:** santa, mrsclaus, and the elves pip and holly.
-
-To add a character: `python new_character.py` (see CHARACTERS.md).
+`python make_video.py cast` lists the [ten official characters](../README-FINAL.md).
+All other bundled characters are retired, including for extras and followers. Historical
+examples below describe archived episodes only.
 
 ## 1. Script
 
@@ -121,6 +116,28 @@ This makes `audio/vo_raw.*` (if there is none yet), tightens pauses, targets 145
 ## 3. Staging: `plan.json` (automatic) or a hand-written `story.py`
 
 The normal path is `plan.json`: per beat, give the line, the set, the marks and the actions. `bounce/tools/plan_story.py` turns it into segments, with automatic shots, extras, a bus and sound. Its docstring is the format reference. Hand-write `story.py` only for something the verbs can't do.
+
+### Default direction for new episodes
+
+Noir is the permanent protagonist. Write the story from Noir's perspective and stage the main
+decisions, consequences and emotional payoff on `hero`. Keep other characters in supporting
+roles. A supporting character can have a solo cutaway. Noir must narrate every episode and
+appear in the opening, ending and all beats marked `key_beat: true`. The engine prioritizes
+the lead for reaction coverage. Final export checks that the lead appears in scenes totaling
+at least as much time as any supporting role. This estimates presence from staged scenes.
+
+Use *Lie Once, Your Crush Jumps* as the performance reference. Stage the premise at the first word,
+then show the consequence and the listener's response. Write specific gestures and faces at the
+spoken cues. Alternate medium action shots with close reactions and extreme close reveals.
+Aim for a visible change every 1–2 seconds, about 60 performance beats for 90 seconds.
+Keep a continuous stunt in one segment with multiple timed actions and cuts.
+
+The default `direction` is `crush_jumps`. Word timing drives supplemental gestures and reaction
+cuts in memory. Author prop inserts and special camera moves explicitly. Use beat-level
+`"no_reaction": ["name"]` for frozen actors or `"manual_direction": true` to preserve a complete
+choreography and its camera. Both remain subject to direction checks. Review DIRECTION messages
+in check and preview, then correct the staging before final export. Inspect the preview for emotion
+and sight lines since automatic word cues cannot infer every story twist.
 
 ### Segments on sets
 
@@ -170,7 +187,7 @@ bevelled, Roblox-style) and `core/propinfo.py` (sizes, which can be held, furnit
   with the classic Roblox tool hold (arm out front). `"arm": "down"` keeps the arm at the side.
 - Frame it: a shot `"on": ["leo", "prop:controller"]` or `"on": "prop:night-lights"`. `check` fails a prop the line
   names that is never clearly in frame (PROP).
-- Have: controller, mug, knife, soda, toothbrush, ticket, remote, cookie, pizza_slice, homework, tray (hand);
+- Have: controller, mug, knife, soda, toothbrush, ticket, key, remote, cookie, pizza_slice, homework, tray (hand);
   lamp, lamp_broken, mud, cookie_jar, plates_broken, plate_stack, pizza_box, nest, night_light, homework_desk,
   console (TV + game), skateboard, bike, swing_set, bleachers, stairs (placed).
 - Add one: a builder in proplib.py + a size line in propinfo.py, then check it with
@@ -335,7 +352,7 @@ Built for the "cooties" video; reusable for any creature or transformation premi
   (shrink / grow), `"hover": 0.3` (bob). Wings flap automatically.
 - **New verbs:** `hug` (`"to"`), `high_five` (`"to"`, slap + sparkle), `draw` (`"on"` a person, marker in hand,
   small circles; pair with `cure` on the target), `scoop` (`"target"`: lifts a person into his arms).
-- **New props:** marker, pool_noodle, oven_mitt, mailbag (hand); microphone, soccer_ball, cereal_bowl, wedding_arch,
+- **New props:** marker, key, pool_noodle, oven_mitt, mailbag (hand); microphone, soccer_ball, cereal_bowl, wedding_arch,
   rocking_chair, shelf_photo, sandbox, slide, jungle_gym, exam_bed, medical_cabinet (placed).
 - **New sets:** `playground` (night by default; sandbox at (0, -10) right behind the stage, slide, jungle gym,
   swings, fence, lamps; `"look": "day"` for daytime) and `doctor_office` (exam bed, cabinet, eye and height charts).

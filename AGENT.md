@@ -1,0 +1,10 @@
+# Aturan cast Town Story
+
+Ikuti [README-FINAL.md](README-FINAL.md) untuk semua video baru. Noir selalu pemeran utama
+dan narator. Hanya Noir, Polly, Rex, Finn, Zoe baru, Miss Hart, Principal Cole, Mom,
+Grandma Rose dan Mayor Grant yang boleh tampil, termasuk di latar. Pertahankan kumis
+Principal Cole dan semua identitas visual resmi. Cast lama termasuk Milo, Mia, Jax, Nora,
+Ben, Zoe lama dan semua karakter bundel lain sudah pensiun. Jangan ubah episode arsip.
+
+Tandai setiap beat kunci dengan `key_beat: true`, hadirkan Noir, tulis narasi dari sudut
+pandangnya dan jalankan `make_video.py check`. Contoh staging lama tidak mengubah aturan ini.

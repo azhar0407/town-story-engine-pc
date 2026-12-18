@@ -12,6 +12,10 @@ PROFILES = {
     "finn": (1.12,1.15,1.12,1.3,1.22,1.3,1.4),
     "miss_hart": (.95,.7,.8,1,.88,.67,.9),
     "principal_cole": (.86,.64,.75,.9,.8,.56,.8),
+    "zoe": (1.02,.78,.84,1.24,1.08,.72,.96),
+    "mom": (.96,.82,.94,1.08,1.04,.84,1.02),
+    "grandma_rose": (.76,.55,.68,.85,.92,.52,.88),
+    "mayor_grant": (.92,.73,1.12,.98,.96,.70,.86),
 }
 
 def configure(scene, actors, plan, beat, clock):
@@ -29,7 +33,9 @@ def configure(scene, actors, plan, beat, clock):
         if live:
             a.profile = dict.fromkeys(KEYS, 1.)
             if p.get("character_profiles", True):
-                a.profile.update(zip(KEYS, PROFILES.get(a.avatar, ())))
+                # Archived plans keep their original neutral movement for the four added profiles.
+                if getattr(plan, "official", True) or a.avatar not in ("zoe","mom","grandma_rose","mayor_grant"):
+                    a.profile.update(zip(KEYS, PROFILES.get(a.avatar, ())))
                 a.profile.update(p.get("profiles", {}).get(a.name, {}))
             if any(not .1 <= x <= 3 for x in a.profile.values()):
                 raise ValueError("Profile values must be 0.1..3")

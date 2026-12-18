@@ -4,7 +4,7 @@ Make **"In this town..."** story videos: the vertical Roblox-style Shorts where 
 Blocky characters in real Roblox clothing, bouncy animation, a narrator, one-word captions, fast cuts. You
 describe the idea; **Claude writes it, stages it, voices it and renders it** on your own computer.
 
-![The 33 characters that come with it](assets/cast_lineup.jpg)
+[Official cast and retired characters](README-FINAL.md) — only the ten official characters may appear in new videos.
 
 **Cost:** everything is free except Claude. You need a **Claude Pro plan** (or higher) to use Claude Code. Voices,
 music, Blender and all the tools are free.
@@ -42,7 +42,7 @@ Just talk to Claude:
 - *"Make a video: in this town, every time you lie, your nose grows."*
 - *"Give me 3 video ideas."*
 - *"Here's my script: ..."* (it uses your words exactly)
-- *"Make a new character: a gym coach with a beard."*
+- *"Show Noir discovering that Polly packed an extra lunch for him."*
 
 Your finished video appears at `bounce/clips/<name>/out.mp4` (1080x1920, ready for Shorts / TikTok / Reels).
 Every finished video also has an upload package in `upload-packages/` with its title, description, and tags. Starting a
@@ -51,6 +51,21 @@ clip creates a draft; Claude completes the upload copy before handing the video 
 ---
 
 ## Current production defaults
+
+- **Permanent protagonist and narrator** — Noir plays `hero` and narrates every new episode.
+  All other official characters are supporting roles. Bundled legacy characters are retired.
+  Stage Noir in the opening, ending and every beat marked `key_beat: true`. Give Noir at least
+  as much scene time as each supporting character.
+
+- **Official cast** includes Noir, Polly, Rex, Finn, Zoe (lavender bob), Miss Hart, Principal Cole
+  (grey mustache), Mom, Grandma Rose and Mayor Grant. All ten have expressive profiles.
+  The roster applies to extras and followers too. See the [cast guide](README-FINAL.md)
+  and [agent rules](AGENT.md). Archived episodes keep their existing cast.
+
+- **Direction** follows *Lie Once, Your Crush Jumps*. New plans use short action beats, timed facial
+  reactions and a mix of medium, close and extreme close shots. Aim for a visible action or
+  reaction every 1–2 seconds. Review the staged preview for meaning
+  and timing. The final export checks gesture density, reactions, action gaps and camera variety.
 
 - **Animation:** new clips automatically use the expressive style, with polished gestures, idle movement, blinks,
   dynamic gaze, expression continuity, lip sync, phoneme cues, and subtle hair motion and fit.
@@ -70,7 +85,7 @@ clip creates a draft; Claude completes the upload copy before handing the video 
 | voice | **Microsoft Edge TTS**: free, no account; English default is `en-US-AndrewNeural` | **Kokoro**: free, offline, runs on your PC |
 | music | a soft background bed is made for you | drop any instrumental in `audio/music.mp3` (free: YouTube Audio Library, pixabay.com/music) |
 | drawing the video | **Blender** (free) | |
-| characters | 33 included; mix and match into new ones | any Roblox item with a free Roblox API key ([CHARACTERS.md](CHARACTERS.md)) |
+| characters | [10 official characters](README-FINAL.md) | retired assets for archived episodes only |
 
 Change the voice in `settings.json` (Claude can do it for you: *"use a girl's voice"*, *"switch to Kokoro"*).
 Roblox API keys go in `keys.env`, which never leaves your computer.
@@ -92,10 +107,10 @@ Claude runs these for you, but you can too:
 
 ```
 python setup_check.py --fix                         install / check everything
-python make_video.py demo                           test video -> bounce/clips/demo/out.mp4
+python make_video.py cast                           list the ten official characters
 python make_video.py new my_video --text "In this town, ..."
-# write bounce/clips/my_video/plan.json  (format: top of bounce/tools/plan_story.py; example: examples/demo)
-python make_video.py voice my_video --target 30     narration + word timings
+# stage bounce/clips/my_video/plan.json with cast.hero and narrator set to noir
+python make_video.py voice my_video                 narration + word timings (145 s target)
 python make_video.py check my_video                 fix every problem it lists
 python make_video.py preview my_video               quick look
 python make_video.py final my_video                 full quality

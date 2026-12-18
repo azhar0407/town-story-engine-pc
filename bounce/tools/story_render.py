@@ -91,6 +91,12 @@ spec = importlib.util.spec_from_file_location("story", os.path.join(clip, "story
 story = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(story)
 FPS = story.FPS
+if not args.only_post:
+    issues = getattr(story.build, "direction_issues", [])
+    for issue in issues:
+        print("DIRECTION", issue, flush=True)
+    if issues and args.quality == "final":
+        sys.exit("Correct staging before final export.")
 segs = list(range(len(story.SEGMENTS))) if not args.segs else [int(s) for s in args.segs.split(",")]
 
 # ------------------------------------------------------------------ 1. render segments

@@ -1,9 +1,6 @@
 # Characters
 
-The easiest way: **tell Claude who you want** ("make a gym coach with a beard and a red shirt"). It runs everything
-below for you. This page is for when you're curious, or want to use your own Roblox clothes.
-
-**33 characters come ready to use.** See them all in `assets/cast_lineup.jpg`, or list them:
+**Only the [10 official characters](README-FINAL.md) may appear in new episodes.** The old bundled lineup and instructions for adding characters are archival. List the official cast with
 
 ```
 python make_video.py cast

@@ -351,6 +351,14 @@ def marker(k):
     k.cyl(0.11, 0.24, (0, 0, 2.62), "#16a34a", r2=0.04, sides=12, bevel=0.0)            # nib
 
 
+def key(k):
+    """Chunky golden story key, sized to read clearly in a medium shot."""
+    k.torus(0.42, 0.14, (0, 0, 1.78), "#fbbf24", seg=20, ring=10, rough=0.35)
+    k.box((0.24, 0.22, 1.55), (0, 0, 0.95), "#fbbf24", bevel=0.06)
+    k.box((0.58, 0.22, 0.22), (0.32, 0, 0.42), "#fbbf24", bevel=0.04)
+    k.box((0.48, 0.22, 0.22), (-0.28, 0, 0.70), "#fbbf24", bevel=0.04)
+
+
 def pool_noodle(k):
     k.cyl(0.32, 5.0, (0, 1.9, 0.32), "#f472b6", rot=(90, 0, 0), sides=10, rough=0.7, bevel=0.06)
     k.cyl(0.12, 5.02, (0, 1.9, 0.32), "#be185d", rot=(90, 0, 0), sides=10, bevel=0.0)   # hollow core
@@ -712,7 +720,7 @@ def off_switch(k, state="on"):
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie sandwich pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
-    "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
+    "swing_set bleachers stairs marker key pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
     "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon "
     "present candy_cane cage speed_dial off_switch").split()}
