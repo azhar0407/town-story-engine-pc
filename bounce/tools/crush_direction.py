@@ -72,7 +72,7 @@ def stage(beats, at, leads=(), settings=None):
         listeners = [n for n in names[1:] if n not in locked]
         groups += bool(listeners)
         moving = {a.get("who") for a in actions if a["do"] in
-                  ("run", "walk", "jump", "fall", "fly", "scurry", "carry")}
+                  ("run", "walk", "jump", "fall", "fly", "scurry", "carry", "teleport")}
         shots = b.get("shots", [])
         # Replace repetitive medium coverage only. Keep object inserts and custom choreography.
         auto = not shots or all(s.get("size", "medium") == "medium" and

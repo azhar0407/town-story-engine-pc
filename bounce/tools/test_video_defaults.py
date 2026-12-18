@@ -37,7 +37,7 @@ class Defaults(unittest.TestCase):
     def test_creation(self):
         self.assertEqual(self.create()["beats"],[])
         p=self.create("--text","Hello. Goodbye.")
-        self.assertEqual(p["acting_version"],4)
+        self.assertEqual(p["acting_version"],5)
         self.assertEqual(len(p["beats"]),2)
         for k,v in defaults.DEFAULTS.items():
             self.assertEqual(p[k],v)

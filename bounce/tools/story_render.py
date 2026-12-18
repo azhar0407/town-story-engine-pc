@@ -155,7 +155,7 @@ if not args.only_post:
     if not all(results):
         sys.exit(1)
 
-if _plan.get("acting_version")==4 and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps":
+if _plan.get("acting_version") in (4,5) and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps":
     from visual_review import rendered
     rendered(clip,story.SEGMENTS)
 

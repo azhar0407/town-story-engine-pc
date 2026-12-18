@@ -135,9 +135,13 @@ class Plan:
         self.duration = dur
         self.direction_issues = []
         self.enhanced = (self.style == "expressive" and self.p.get("direction") == "crush_jumps"
-                         and self.p.get("acting_version") in (2,3,4))
+                         and self.p.get("acting_version") in (2,3,4,5))
         self.v3 = self.enhanced and self.p["acting_version"] >= 3
-        self.v4 = self.v3 and self.p["acting_version"] == 4
+        self.v4 = self.v3 and self.p["acting_version"] >= 4
+        self.v5 = self.v4 and self.p["acting_version"] == 5
+        if self.v5:
+            import acting_v5
+            acting_v5.prepare(self.p, _at)
         leads = lead_roles(self.p, self.clip)
         if self.style == "expressive" and self.p.get("direction") == "crush_jumps":
             import crush_direction
@@ -166,7 +170,7 @@ class Plan:
                     last_place[name] = list(pl[:3])
                 b["_inherit_face"] = dict(last_face) if self.p.get("expression_continuity",True) else {}
                 for d in sorted(b.get("do", []), key=lambda d: _at(b, d.get("at", 0), b["_t0"])):
-                    if d.get("do") in ("walk", "run", "scurry", "carry") and "who" in d and d.get("to"):
+                    if d.get("do") in ("walk", "run", "scurry", "carry", "teleport") and "who" in d and d.get("to"):
                         yaw = last_place.get(d["who"], [0, 0, 0])[2]
                         last_place[d["who"]] = [d["to"][0], d["to"][1], yaw]
                     default_face = {"sleep":"sleep","shock":"shock","wave":"happy","celebrate":"joy",
@@ -650,6 +654,9 @@ def build_beat(plan, i):
             FL.get_up(tg, t + 0.6, scene=S)
             straighten(a, t + 0.8)
             S.effect(t + 0.7, "sfx", name="boing", gain=0.4)
+        elif verb == "teleport" and plan.v5:
+            import acting_v5
+            acting_v5.teleport(S,a,d,t)
         elif verb == "jump":
             ACT.squash(a, t, 0.85, 0.18)
             lively = plan.enhanced and not b.get("manual_direction")
@@ -1082,6 +1089,9 @@ def build_beat(plan, i):
         if plan.v4 and not b.get("manual_direction"):
             import acting_v4
             acting_v4.apply_scene(S, actors, b, at)
+            if plan.v5:
+                import acting_v5
+                acting_v5.perform(S, actors, b, at)
     # extras
     info = setinfo.get(S.set)
     life = b.get("life", [4, 2] if info.get("lanes") else [0, 0])

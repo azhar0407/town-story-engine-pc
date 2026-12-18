@@ -247,10 +247,17 @@ def cmd_check(a):
         bad += len(msgs)
     if review is not None:
         result = review.report()
-        print("V4", json.dumps(result["texture_bases"]))
-        print("V4 shots",result["shots"])
+        version = "V5" if "v5" in result else "V4"
+        print(version, json.dumps(result["texture_bases"]))
+        print(version,"shots",result["shots"])
+        if "v5" in result:
+            stats = result["v5"]["arms_by_actor"]
+            print("V5 seconds/shot",round(result["seconds"]/max(1,result["shots"]),2))
+            print("V5 arm angles over 30 degrees",", ".join(
+                f"{who} {row['above_30']/row['samples']:.1%}"
+                for who,row in stats.items() if row["samples"]))
         for warning in result["warnings"]:
-            print("V4 REVIEW",warning)
+            print(version,"REVIEW",warning)
     print("\n%d problem(s)" % bad)
 
 

@@ -52,13 +52,22 @@ clip creates a draft; Claude completes the upload copy before handing the video 
 
 ## Current production defaults
 
-New expressive plans use [acting version 4](bounce/STORY_PIPELINE.md#acting-version-4).
+New expressive plans use [acting version 5](bounce/STORY_PIPELINE.md#acting-version-5)
+automatically, including plans without an explicit version. V5 times action peaks to
+spoken words, holds important reactions, varies gestures for the ten official cast
+members and coordinates camera cuts with dialogue and body movement. Use `approach`,
+`retreat` and `teleport` for movement relative to another role. Check the `V5 REVIEW`
+messages before preview and `visual_review.json` after rendering.
+
+Run `python tools/check_acting_v5.py` for the offline staging and diagnostic tests.
+Explicit versions, archived productions and the original V4 episode retain their settings.
+
 V4 adds emotion history, gesture recovery, paired reactions and timed camera coverage
 to the Lie Once direction style. It estimates speaker visibility and reports dominant
 face textures. Preview and final renders write `visual_review.json` inside the clip folder.
 Run `python tools/check_acting_v4.py` for the offline regression test.
 
-V4 retains the [V3 controls](bounce/STORY_PIPELINE.md#acting-version-3).
+V4 and V5 retain the [V3 controls](bounce/STORY_PIPELINE.md#acting-version-3).
 Story cues protect key expressions. All ten cast members have gesture preferences,
 reaction timing and distinct movement rhythms. Camera framing follows dialogue and action.
 Captions avoid faces, hands and props when possible. Run `make_video.py check` before

@@ -23,6 +23,13 @@ gambar lineup bundel hanya untuk referensi arsip.
 
 ## Staging
 
+Video baru otomatis memakai [animasi V5](bounce/STORY_PIPELINE.md#acting-version-5)
+dengan gaya kamera `crush_jumps`. Gunakan `peak_at` untuk menyelaraskan aksi dengan
+kata tertentu, `story_cues` untuk ekspresi penting dan `approach`, `retreat` atau
+`teleport` untuk perpindahan terhadap karakter lain. Sisakan ruang gerak di posisi awal.
+Tinjau peringatan `V5 REVIEW` saat pemeriksaan dan periksa `visual_review.json` setelah
+preview. Pastikan ekspresi, arah pandang, kontak dan tempo lelucon terbaca di video.
+
 Gunakan `"cast": {"hero": "noir", "friend": "polly"}` dan `"narrator": "noir"`.
 Jika tidak dicantumkan, hero dan narator otomatis Noir. Jangan mengubah identitas lewat alias.
 Hadirkan Noir di pembuka, penutup, dan setiap beat penting. Tandai klimaks dan titik balik

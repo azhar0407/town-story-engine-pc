@@ -28,7 +28,7 @@ def main():
         dict(base,text="We went home.",manual_direction=True,do=[])]
     with TemporaryDirectory() as tmp:
         path = Path(tmp)/"plan.json"
-        path.write_text(json.dumps(dict(beats=beats,romance=True)))
+        path.write_text(json.dumps(dict(beats=beats,romance=True,acting_version=4)))
         plan = ps.Plan(tmp)
         assert plan.v4 and plan.p["narrator"]=="noir"
         assert not plan.direction_issues,plan.direction_issues

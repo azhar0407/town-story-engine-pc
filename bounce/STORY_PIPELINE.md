@@ -139,9 +139,66 @@ choreography and its camera. Both remain subject to direction checks. Review DIR
 in check and preview, then correct the staging before final export. Inspect the preview for emotion
 and sight lines since automatic word cues cannot infer every story twist.
 
+### Acting version 5
+
+New expressive videos default to `acting_version: 5` and `direction: "crush_jumps"`.
+The same defaults apply to hand-written plans that omit the version. The engine stages a copy
+in memory. Explicit versions and previous productions keep their original behavior. Use
+`manual_direction: true` for a fully authored beat with existing action verbs. V5 travel verbs
+need automatic direction. Keep complex choreography and prop inserts in custom shots.
+
+1. A jump can align its apex with an English jump cue such as "feet left the ground".
+   Set `peak_at` on a jump, gesture, reaction or teleport for an explicit word or beat time.
+   Use `lock_time: true` with `at` alone for an authored start. Leave room for takeoff and landing.
+2. Important emotions can hold for 1.05 seconds when the beat and next cue allow it.
+   Aim for 0.7–1.5 seconds. Use `exact_hold: true` on a story cue with `min_hold` for a short insert.
+3. Emotion and character determine automatic gesture strength. Authored intensity takes precedence.
+4. Relaxed arm positions vary by character. Held objects, contacts and fixed poses take priority.
+5. `approach` and `retreat` walk relative to `target`. Existing walks and runs can use `toward`
+   or `away_from`. A two-person walk with a clear approach phrase can infer the other role.
+   Use `lock_path: true` to preserve explicit `to` coordinates. Provide both starting marks.
+   Leave the desired `distance` plus `clearance` (default 3.7 studs, minimum 3.1) for an approach.
+6. Narrated reactions such as "Rex went quiet" can bring back a previously established actor
+   on the same set if there is a clear mark. Otherwise check reports the missing role.
+   Use `offscreen` with a list of role IDs for intentional exceptions.
+7. Automatic camera cuts follow speakers, key emotions and action. Aim for a mean shot length
+   of 0.9–1.2 seconds across an episode. Allow longer continuous stunts.
+8. Emphasis shots push toward the subject and keep the camera near frontal for named reactions.
+9. Physical comedy includes anticipation, a stronger impact pose and recovery. A timed jump
+   can keep a startled expression through landing unless a story cue takes priority.
+10. Gesture history, handedness and amplitude vary repeated actions. Teleports cycle through
+    three landing poses with a short windup, flash, sound and settling movement.
+11. Directed travel can show both actors before cutting in to the reaction. If the action
+    overlaps speech, check the framing and author a dedicated shot when necessary.
+12. Weight shifts, leg angles, torso rotation and head tilt follow arm accents at different times.
+13. Romantic pairs coordinate glances and turn toward one another. Keep the V4 `romance` controls.
+14. The last dialogue beat at the end of a plan gets punchline timing. Override `punchline`
+    per beat. Leave a pause after the last word for the listener to react.
+15. All ten official avatars have gesture preferences, resting angles, an accent hand and a
+    movement scale. These follow the avatar even when a role uses an alias.
+16. `make_video.py check <name>` inspects baked frames. Review peak errors over 0.15 seconds,
+    short visible holds, missing reactions, repeated variants, travel direction and shared framing.
+    These warnings are separate from blocking issues. The `v5` section of `visual_review.json`
+    includes event measurements in beat-local seconds, distance changes in studs and arm counts
+    across readable actor frames. A useful comparison for Noir and Polly is 32–40% of readable
+    samples with either arm above 30 degrees. Review actual footage for clipping and acting quality.
+
+Example actions for separate beats, with both roles placed in each beat
+
+```json
+[
+  {"who":"hero","do":"jump","height":1.1,"peak_at":"w3"},
+  {"who":"polly","do":"teleport","target":"hero","distance":3,"at":0.32},
+  {"who":"polly","do":"approach","target":"hero","distance":1.2,"at":"w2"}
+]
+```
+
+Run `python tools/check_acting_v5.py` for an offline check using temporary plans and
+24 fps motion samples. It does not call Blender or generate narration.
+
 ### Acting version 4
 
-New expressive videos use `acting_version: 4` and `direction: "crush_jumps"`.
+Use `acting_version: 4` and `direction: "crush_jumps"` to reproduce V4 direction.
 Explicit V2 and V3 plans retain their versions. Use `manual_direction: true` on beats
 that need full manual control. Custom camera shots retain their framing.
 
@@ -172,7 +229,7 @@ Keep the speaker in view for longer or adjust a manual cut if a line is hard to 
 
 ### Acting version 3
 
-These controls apply to both V3 and V4 with `direction: "crush_jumps"`.
+These controls apply to V3, V4 and V5 with `direction: "crush_jumps"`.
 Keep manual choreography with `manual_direction: true`. Explicit V2 plans stay on V2.
 
 1. Story cues take priority over important actions, scripted faces and inferred reactions.

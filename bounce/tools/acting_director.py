@@ -48,12 +48,16 @@ class Director:
         self.cut = 0
         self.v3 = None
         self.v4 = None
-        if settings.get("acting_version") in (3,4):
+        self.v5 = None
+        if settings.get("acting_version") in (3,4,5):
             from acting_v3 import Acting
             self.v3 = Acting(settings)
-        if settings.get("acting_version") == 4:
+        if settings.get("acting_version") in (4,5):
             from acting_v4 import Director
             self.v4 = Director(settings)
+        if settings.get("acting_version") == 5:
+            from acting_v5 import Director as V5
+            self.v5 = V5(settings)
 
     def dialogue(self, b, names, original, time, duration, i):
         windows = []
@@ -149,7 +153,7 @@ class Director:
             cuts = sorted(shots if auto else b.get("shots",[]), key=time)
             visible = [s for s in cuts if time(s) <= start+.001]
             on = visible[-1].get("on") if visible else None
-            if on and who not in (on if isinstance(on,list) else [on]):
+            if not (self.v5 and auto) and on and who not in (on if isinstance(on,list) else [on]):
                 self.issues.append(f"beat {i}: camera misses {who} at {start:.2f}s")
         for a in sorted(list(b["do"]), key=time):
             who = a.get("who")
@@ -178,6 +182,9 @@ class Director:
         if self.v4:
             self.v4.direct(b, names, locked, moving, original, windows, time, duration, i,
                            shots if auto else None)
+        if self.v5:
+            self.v5.direct(b,names,locked,original,windows,time,duration,i,
+                           shots if auto else None,CHOICES)
 
     def interact(self, b, names, locked, original, windows, time, duration, i):
         for n,who in enumerate(names):
