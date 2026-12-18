@@ -821,6 +821,10 @@ def _apply_frame(scn, *_):
                     if "_rest_pitch" not in ob:
                         ob["_rest_pitch"] = ob.rotation_euler.x
                     diff = old["joints"]["Head"][0]-st["joints"]["Head"][0]
+                    if data["performance"].get("v3") and i>=2:
+                        mid=frames[i-1]["actors"].get(name,st)
+                        accel=(st["loc"][2]-2*mid["loc"][2]+old["loc"][2])*data["fps"]**2
+                        diff+=max(-.04,min(.04,.001*accel))
                     ob.rotation_euler.x = ob["_rest_pitch"]+max(-.045,min(.045,strength*diff))
         # prop follow-through: held/worn lag behind body motion (pendulum settle)
         prev = frames[max(0, i - 2)]["actors"].get(name, st)

@@ -46,6 +46,10 @@ class Director:
         self.recent = deque(maxlen=5)
         self.issues = []
         self.cut = 0
+        self.v3 = None
+        if settings.get("acting_version") == 3:
+            from acting_v3 import Acting
+            self.v3 = Acting(settings)
 
     def dialogue(self, b, names, original, time, duration, i):
         windows = []
@@ -164,6 +168,9 @@ class Director:
                     b["do"].append(dict(who=who, do="face", at=a["at"]+.17, face=a["face"], _detail=True))
                     a["face"] = PRELUDE[a["face"]]
         self.interact(b, names, locked, original, windows, time, duration, i)
+        if self.v3:
+            self.issues.extend(self.v3.direct(b, names, locked, original, windows, time,
+                                              duration, i, shots if auto else None, CHOICES))
 
     def interact(self, b, names, locked, original, windows, time, duration, i):
         for n,who in enumerate(names):
@@ -232,16 +239,37 @@ def caption_rows(scene, actors, camera, fps):
     camera.prepare(scene)
     rows = []
     candidates = (.61,.69,.76,.81,.26,.19)
+    v3=getattr(scene,"performance",{}).get("v3")
+    if v3:
+        import contact, shot_check
+        candidates=(.61,.68,.73,.28,.21)
     cuts = [0] + sorted({round(t*fps) for t,_ in scene.cuts if 0<t<scene.duration})
     cuts.append(round(scene.duration*fps))
     for first,last in zip(cuts,cuts[1:]):
         scores = dict.fromkeys(candidates,0)
+        if v3 and rows:
+            scores[rows[-1]]=-.005*(last-first)
         for frame in range(first,last):
             t = frame/fps
             sample = scene.camera_at(t).sample(t)
+            def avoid(point,radius,weight):
+                x,y,d=camera.project(sample,point)
+                if d>.1 and .03<x<.97:
+                    for row in candidates:
+                        scores[row]+=weight*max(0,min(row+.035,y+radius)-max(row-.075,y-radius))
+            if v3:
+                for prop in scene.props:
+                    if "pos" in prop and shot_check._visible_prop(prop,t):
+                        avoid(shot_check._prop_at(prop,t)[:3],.07,.55)
             for actor in actors:
                 if not actor.visible_at(t):
                     continue
+                if v3:
+                    w=actor.world(t)
+                    held=any(start<=t<end for _,start,end in getattr(actor,"held",[]))
+                    for side,arm in ((1,"Right Arm"),(-1,"Left Arm")):
+                        hand=contact.point(dict(w,joints=w["eul"]),side,w["eul"][arm])
+                        avoid(hand,.085 if held else .04,.65 if held else .24)
                 head = actor.bounds(t)["head"]
                 u,v,depth = camera.project(sample,head)
                 if depth <= .1 or not -.2<u<1.2:

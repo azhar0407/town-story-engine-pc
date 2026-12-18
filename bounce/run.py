@@ -68,6 +68,11 @@ def main():
     out = args.out or os.path.join(HERE, "out", sc.name)
     os.makedirs(out, exist_ok=True)
     data = sc.bake(args.fps)
+    if data.get("performance",{}).get("v3"):
+        from acting_v3 import check_frames
+        issues=check_frames(data)
+        if issues:
+            raise ValueError(", ".join(issues))
     bake = os.path.join(out, "bake.json")
     from expression import compile_layers
     compile_layers(data, out)

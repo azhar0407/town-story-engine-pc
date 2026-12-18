@@ -139,7 +139,7 @@ def stage(beats, at, leads=(), settings=None):
         expressions += sum(bool(a.get("face")) or a["do"] == "react" for a in actions)
         reactions += any(a.get("who") in listeners and a["do"] in ("face","gesture","react")
                          for a in actions)
-        times = sorted({0, duration, *(at(b, a.get("at", 0), b["_t0"]) for a in actions
+        times = sorted({0, duration, *b.get("_rests", []), *(at(b, a.get("at", 0), b["_t0"]) for a in actions
                                        if a["do"] not in ("blink", "sfx") and not a.get("_detail"))})
         cuts = sorted({0, duration, *(at(b, s.get("at", 0), b["_t0"]) for s in b.get("shots", []))})
         if any(y-x > 3.05 for x,y in zip(cuts, cuts[1:]) if y <= duration):

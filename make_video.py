@@ -208,6 +208,9 @@ def cmd_check(a):
         os.environ["SEG"] = str(i)
         S = st.build(i)
         msgs = []
+        if getattr(S,"performance",{}).get("v3"):
+            from acting_v3 import check_frames
+            msgs.extend(check_frames(S.bake(st.FPS)))
         if not archived_clip(d):
             for actor in S.actors:
                 if actor.avatar not in OFFICIAL:

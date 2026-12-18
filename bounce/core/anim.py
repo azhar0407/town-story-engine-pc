@@ -373,6 +373,9 @@ class Actor:
         self.events.append(data)
 
     def face_at(self, t):
+        for start, end, face in getattr(self, "protected_faces", ()):
+            if start <= t < end:
+                return face
         cur = None
         for tt, n in self.face_keys:
             if tt <= t:

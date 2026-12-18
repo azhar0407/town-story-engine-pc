@@ -52,9 +52,11 @@ clip creates a draft; Claude completes the upload copy before handing the video 
 
 ## Current production defaults
 
-New expressive plans use [acting version 2](bounce/STORY_PIPELINE.md#acting-version-2).
-Dialogue cues guide lip sync, listener reactions and camera cuts. Captions use a stable
-position per shot based on projected head positions. Run `make_video.py check` before preview.
+New expressive plans use [acting version 3](bounce/STORY_PIPELINE.md#acting-version-3).
+Story cues protect key expressions. All ten cast members have gesture preferences,
+reaction timing and distinct movement rhythms. Camera framing follows dialogue and action.
+Captions avoid faces, hands and props when possible. Run `make_video.py check` before
+preview to inspect baked expressions. Run `python tools/check_acting_v3.py` for an offline regression test.
 
 Version 2 varies camera angles, uses speaker cues for lip sync, adds brief facial reactions
 and tracks recent gestures. Eyes lead head turns, listeners respond at different times,

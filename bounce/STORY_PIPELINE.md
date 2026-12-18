@@ -139,9 +139,29 @@ choreography and its camera. Both remain subject to direction checks. Review DIR
 in check and preview, then correct the staging before final export. Inspect the preview for emotion
 and sight lines since automatic word cues cannot infer every story twist.
 
+### Acting version 3
+
+New expressive plans inherit `acting_version: 3` with `direction: "crush_jumps"`.
+Keep manual choreography with `manual_direction: true`. Explicit V2 plans stay on V2.
+
+1. Story cues take priority over important actions, scripted faces and inferred reactions.
+2. Automatic reactions allow a short pause for inherited emotion across adjacent beats.
+3. English narration and attributed apologies can trigger timed expressions. For ambiguous
+   lines add a beat field such as `"story_cues": [{"who":"hero","face":"grin","at":"w3","min_hold":0.55}]`.
+4. Check and render preflight inspect protected expressions in baked frames. Important cues
+   require at least 0.18 seconds with the estimated face center in view. This does not test occlusion or pixels.
+5. Recent gestures influence selection and closely spaced automatic gestures become facial reactions.
+6. Automatic shots adjust framing and push speed for lines, reactions, flight and handoffs.
+7. Flight adds drift, limb swing, head compensation, a school hall height limit and hair response to acceleration.
+8. Receivers glance down, lean in and respond after a character-specific delay.
+9. Shy and worried reactions briefly avert the eyes.
+10. Speech drives nods and forward lean alongside V2 lip sync.
+11. Caption placement balances head, hand and prop overlap and favors the previous baseline across cuts.
+12. All ten official actors have individual gesture preferences, posture, response delay and rhythm.
+
 ### Acting version 2
 
-New expressive plans inherit `acting_version: 2` through the shared defaults. Keep dialogue
+The following dialogue controls also apply to V3. Keep dialogue
 with its attribution in the same beat. Use `speaker` for a beat containing only direct speech.
 For mixed narration and dialogue, mark the exact interval, with an exclusive end word.
 

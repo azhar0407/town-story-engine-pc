@@ -135,7 +135,8 @@ class Plan:
         self.duration = dur
         self.direction_issues = []
         self.enhanced = (self.style == "expressive" and self.p.get("direction") == "crush_jumps"
-                         and self.p.get("acting_version") == 2)
+                         and self.p.get("acting_version") in (2,3))
+        self.v3 = self.enhanced and self.p["acting_version"] == 3
         leads = lead_roles(self.p, self.clip)
         if self.style == "expressive" and self.p.get("direction") == "crush_jumps":
             import crush_direction
@@ -477,6 +478,9 @@ def _fly_layer(a):
                 break
         if h <= 0.01:
             return {}
+        if hasattr(actor,"flight_v3"):
+            from acting_v3 import flight
+            return flight(actor,t,h)
         return {"root.z": h + 0.25 * math.sin(t * 2 * math.pi * 1.6) * min(1.0, h / 1.5)}
 
 
@@ -1071,6 +1075,9 @@ def build_beat(plan, i):
         said = bool(nm) and any(re.search(r"\b%s" % re.escape(w), b["text"].lower()) for w in nm.lower().split())
         S.props.append(dict(kind="box", pos=tuple(pr["pos"]), size=tuple(pr["size"]), color=pr.get("color", "#a3a2a5"),
                             yaw=pr.get("yaw", 0), name=nm, said=said))
+    if plan.v3:
+        import acting_v3
+        acting_v3.apply_scene(S, actors, b, at, FPS)
     # extras
     info = setinfo.get(S.set)
     life = b.get("life", [4, 2] if info.get("lanes") else [0, 0])
