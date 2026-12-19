@@ -135,11 +135,12 @@ class Plan:
         self.duration = dur
         self.direction_issues = []
         self.enhanced = (self.style == "expressive" and self.p.get("direction") == "crush_jumps"
-                         and self.p.get("acting_version") in (2,3,4,5,6))
+                         and self.p.get("acting_version") in (2,3,4,5,6,7))
         self.v3 = self.enhanced and self.p["acting_version"] >= 3
         self.v4 = self.v3 and self.p["acting_version"] >= 4
         self.v5 = self.v4 and self.p["acting_version"] >= 5
-        self.v6 = self.v5 and self.p["acting_version"] == 6
+        self.v6 = self.v5 and self.p["acting_version"] in (6,7)
+        self.v7 = self.v6 and self.p["acting_version"] == 7
         if self.v5:
             import acting_v5
             acting_v5.prepare(self.p, _at)

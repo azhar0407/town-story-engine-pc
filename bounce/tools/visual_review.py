@@ -43,6 +43,8 @@ class Review:
         self.faces = defaultdict(Counter)
         self.bases = defaultdict(Counter)
         self.notes = []
+        self.v7 = []
+        self.pixel_stats = None
         self.shots = 0
         self.seconds = 0
         self.composition = None
@@ -108,6 +110,11 @@ class Review:
                 from motion_review import MotionReview
                 self.motion = MotionReview()
             self.motion.inspect(data,beat,views,self.notes)
+        if perf.get("v7"):
+            import review_v7
+            if self.pixel_stats is None:
+                self.pixel_stats = review_v7.Pixels()
+            self.v7.append(review_v7.inspect(data, views, beat, self.notes))
         if perf.get("v6"):
             if self.quality is None:
                 from review_v6 import Quality
@@ -163,6 +170,10 @@ class Review:
         quality = self.quality.report(self.notes) if self.quality else None
         result = dict(shots=self.shots,seconds=round(self.seconds,2),expressions=dict(self.faces),
                       texture_bases=dict(self.bases),warnings=list(dict.fromkeys(self.notes)))
+        if self.v7:
+            result["v7"] = self.v7
+            import review_v7
+            review_v7.regression(result, self.pixel_stats)
         if quality:
             result["v6"] = quality
         result["arm_percent"] = {n:round(100*self.raised[n]/total,2)
@@ -177,6 +188,7 @@ def rendered(clip,segments,production=False,expected=None):
     import json
     import production_check as policy
     review = Review()
+    pixel_notes = []
     issues = []
     if production:
         plan = json.loads((Path(clip)/"plan.json").read_bytes())
@@ -189,10 +201,12 @@ def rendered(clip,segments,production=False,expected=None):
             raise ValueError(f"beat {i}: incomplete timeline")
         review.add(data,i,folder/"frames")
         if production:
-            issues.extend(policy.scan(folder/"frames",data,i,plan["beats"][i]))
+            issues.extend(policy.scan(folder/"frames",data,i,plan["beats"][i], pixel_notes, review.pixel_stats))
     result = review.report()
     if production:
         policy.metrics(result,plan)
+        issues.extend(issue for row in result.get("v7", []) for issue in row["issues"])
+        result["warnings"].extend(pixel_notes)
         for i,b in enumerate(plan["beats"]):
             if b.get("key_beat") and i not in result["noir_visible"]:
                 issues.append((f"b{i}.noir","Noir unreadable throughout key beat"))
@@ -200,7 +214,7 @@ def rendered(clip,segments,production=False,expected=None):
                       production_errors=policy.enforce(plan,issues))
     (Path(clip)/"visual_review.json").write_text(json.dumps(result,indent=2),encoding="utf8")
     for warning in result["warnings"]:
-        print("V6 REVIEW" if "v6" in result else "V5 REVIEW" if "v5" in result else "V4 REVIEW",warning)
+        print("V7 REVIEW" if "v7" in result else "V6 REVIEW" if "v6" in result else "V5 REVIEW" if "v5" in result else "V4 REVIEW",warning)
     errors = result.get("v6",{}).get("errors",[])+result.get("production_errors",[])
     if errors:
         raise ValueError("V6 export check: " + ", ".join(errors))

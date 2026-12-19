@@ -29,7 +29,7 @@ Semua agen wajib membaca [aturan produksi](AGENTS.md) dan [aturan cast](AGENT.md
 Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bekerja.
 
 1. Jalankan `python make_video.py check <clip>` setelah alignment. Perbaiki setiap
-   PRODUCTION dan tinjau V6 REVIEW. Pemeriksaan memakai faster-whisper small secara
+   PRODUCTION dan tinjau V7 REVIEW. Pemeriksaan memakai faster-whisper small secara
    independen pada WAV PCM 16-bit asli. Model perlu tersedia lokal atau diunduh saat
    pertama dipakai. Minimal 80% kata cocok secara berurutan. Median galat absolut
    awal kata maksimal 0,20 detik dan maksimal 10% pasangan meleset lebih dari 0,5 detik.
@@ -65,8 +65,14 @@ Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bek
 
 ## Animasi
 
-Video baru otomatis memakai [animasi V6](bounce/STORY_PIPELINE.md#acting-version-6)
-dengan gaya kamera `crush_jumps`. V6 mempertahankan senyum Polly saat bicara dan saat jeda,
+V7 memeriksa perpindahan pemeran saat pembuka, kemungkinan tangan atau poni menutupi
+wajah, tempo kamera, gerak tubuh, perubahan gambar dan kontras terhadap `crush_jumps`.
+Periksa sendiri frame pada waktu yang ditandai. Perbaiki pembuka yang gagal `b0.hook7`
+sebelum final. Catat alasan spesifik dalam plan jika ada pengecualian. Uji dengan
+`python tools/check_acting_v7.py`. Episode `im_fine` tetap memakai V6.
+
+Video baru otomatis memakai [animasi V7](bounce/STORY_PIPELINE.md#acting-version-7)
+dengan gaya kamera `crush_jumps`. V7 mempertahankan senyum Polly saat bicara dan saat jeda,
 mengikuti tinggi lawan bicara, memvariasikan gerak tubuh dan mengatur efek suara sesuai aksi.
 Biarkan `shots` kosong agar kamera otomatis memilih kapan menyorot pembicara, lawan bicara
 atau keduanya. Gunakan `manual_direction: true` untuk mempertahankan koreografi manual.
@@ -76,7 +82,7 @@ kata tertentu, `story_cues` untuk ekspresi penting dan `approach`, `retreat` ata
 `teleport` untuk perpindahan terhadap karakter lain. Sisakan ruang gerak di posisi awal.
 Untuk `fly` dan `land`, `peak_at` menentukan waktu tiba di ketinggian tujuan. Gunakan
 `flight_style: "slow"` untuk gerak lambat dan `lock_time: true` untuk mengunci waktu manual.
-Tinjau peringatan `V6 REVIEW` dari `make_video.py check` dan bagian `v6` di `visual_review.json`
+Tinjau peringatan `V7 REVIEW` dari `make_video.py check` dan bagian `v6`, `v7`, `regression_v7` di `visual_review.json`
 setelah preview. Keterbacaan wajah dihitung dari proyeksi kamera. Periksa mata, senyum,
 arah pandang, kontak, volume efek suara dan tempo lelucon pada hasil preview.
 Episode terdahulu tetap memakai versi masing-masing.

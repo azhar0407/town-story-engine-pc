@@ -280,7 +280,11 @@ def cmd_check(a):
                     for issue in policy.enforce(raw,[(f"b{i}.noir","Noir unreadable throughout key beat")]):
                         print("PRODUCTION",issue)
                         bad += 1
-        version = "V6" if "v6" in result else "V5" if "v5" in result else "V4"
+        if result.get("v7"):
+            for issue in policy.enforce(raw, [p for row in result["v7"] for p in row["issues"]]):
+                print("PRODUCTION",issue)
+                bad += 1
+        version = "V7" if "v7" in result else "V6" if "v6" in result else "V5" if "v5" in result else "V4"
         print(version, json.dumps(result["texture_bases"]))
         print(version,"shots",result["shots"])
         if "v5" in result:

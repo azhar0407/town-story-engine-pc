@@ -179,6 +179,8 @@ def finish_faces(actors, beat, perf, skip):
             away = pulse(t, .47 if n == pair[0] else .71, .47) if shy else 0.
             aim = clamp((yaw-base+180)%360-180, -38, 38)
             desired = turn*.34 + aim*(.66-.92*away)
+            if beat.get("_v7") and n in pair:
+                desired = turn*.18 + aim*(.82-.92*away)
             world = (base+desired+180)%360-180
             if abs((base+180)%360-180) < 70:
                 desired += clamp(world, -38, 38)-world
@@ -214,6 +216,10 @@ class Director:
         self.last_fx = {}
         self.last_sound = -10.
         self.camera = Coverage()
+        self.v7 = None
+        if plan.get("acting_version") == 7:
+            from acting_v7 import Direction
+            self.v7 = Direction()
 
     def direct(self, b, names, locked, windows, time, duration, index, shots, choices):
         b["_gaze_v6"] = self.gaze
@@ -249,6 +255,8 @@ class Director:
                 if options:
                     kind = min(options, key=lambda g: (history.count(g),self.counts[avatar,g]))
                     a["gesture"] = kind
+            if self.v7 and not fixed and kind in FILLERS and a.get("_generated7"):
+                kind = a["gesture"] = self.v7.choose(b, kind, history, face, choices)
             a["_variant"] = self.counts[avatar,kind] % 3
             history.append(kind)
             self.counts[avatar,kind] += 1
@@ -273,6 +281,8 @@ class Director:
                     protect(b,n,c["end"],after,.37,duration)
         if shots is not None:
             self.camera.stage(b, names, locked, windows, time, duration, index, shots)
+        if self.v7:
+            self.v7.stage(b, shots, time, duration, index, windows)
         if b.get("auto_foley", self.foley):
             self.sounds(b,time,duration,windows)
 
@@ -386,3 +396,6 @@ def perform(scene, actors, b, at):
         if not any(a["do"] in PHYSICAL-{"fly","land"} for a in own):
             accents(actor, own, b, at, perf["lines"])
     scene.finish_frame = finish_faces(actors, b, perf, skip)
+    if b.get("_v7"):
+        import acting_v7
+        acting_v7.perform(scene, actors, b, at, STATIC | CONTACT, CONTACT)

@@ -49,16 +49,16 @@ class Director:
         self.v3 = None
         self.v4 = None
         self.v5 = self.v6 = None
-        if settings.get("acting_version") in (3,4,5,6):
+        if settings.get("acting_version") in (3,4,5,6,7):
             from acting_v3 import Acting
             self.v3 = Acting(settings)
-        if settings.get("acting_version") in (4,5,6):
+        if settings.get("acting_version") in (4,5,6,7):
             from acting_v4 import Director
             self.v4 = Director(settings)
-        if settings.get("acting_version") in (5,6):
+        if settings.get("acting_version") in (5,6,7):
             from acting_v5 import Director as V5
             self.v5 = V5(settings)
-        if settings.get("acting_version") == 6:
+        if settings.get("acting_version") in (6,7):
             from acting_v6 import Director as V6
             self.v6 = V6(settings)
 
@@ -189,6 +189,10 @@ class Director:
             self.v5.direct(b,names,locked,original,windows,time,duration,i,
                            shots if auto else None,CHOICES)
         if self.v6:
+            if self.v6.v7:
+                for action in b["do"]:
+                    if action not in original:
+                        action["_generated7"] = True
             self.v6.direct(b,names,locked,windows,time,duration,i,shots if auto else None,CHOICES)
 
     def interact(self, b, names, locked, original, windows, time, duration, i):

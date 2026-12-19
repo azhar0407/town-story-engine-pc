@@ -8,7 +8,7 @@ commit and acting version. Never silently downgrade or overwrite local work.
 
 ## Mandatory production rules
 
-Use the current expressive defaults (currently V6, crush_jumps). Keep continuity,
+Use the current expressive defaults (currently V7, crush_jumps). Keep continuity,
 expression continuity, 3D gaze, background actors, automatic camera (omit shots or
 use an empty list), automatic foley, visual review and frame validation enabled.
 Protect important expressions with story_cues. Record any exception with a precise
@@ -31,7 +31,7 @@ Target peak error ≤0.15 s, important holds 0.7–1.5 s, mean shots 0.9–1.2 s
 Run check and preview. Inspect frames from **every** beat including manual shots before
 final. Check foreground obstruction, slabs, head crops, duplicate faces, expression
 loss, Polly’s smile, props and literal correspondence. Record each finding following
-[the inspection procedure](README-FINAL.md#pengawasan-produksi). Report V6 REVIEW,
+[the inspection procedure](README-FINAL.md#pengawasan-produksi). Report V7 REVIEW (V6 REVIEW for older episodes),
 exceptions and unresolved findings every time. Neither zero problems nor an empty
 review certifies upload quality. Inspect the final output too. Review and finish the
 automatic upload package including both titles, hook-matched description, tags,

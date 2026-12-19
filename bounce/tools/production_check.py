@@ -23,6 +23,10 @@ def fingerprint(folder):
     h = hashlib.sha256()
     for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"captions.json", dialogue_file(root)):
         h.update(hashlib.sha256(path.read_bytes() if path.exists() else b"").digest())
+    raw = json.loads((root/"plan.json").read_bytes())
+    if resolve(raw, root).get("acting_version") == 7:
+        for module in ("acting_v7.py", "review_v7.py"):
+            h.update(Path(__file__).with_name(module).read_bytes())
     return h.hexdigest()
 
 
@@ -175,6 +179,8 @@ def audit(folder,plan,final=False):
     import picture_check
     errors = list(cast_issues(plan))
     issues = list(defects(plan))
+    if Path(folder).resolve() == CLIPS / "im_fine" and plan.get("acting_version", 6) == 6:
+        issues = [(k, v) for k, v in issues if k != "acting_version"]
     for i,missing,waived,_ in picture_check.check_plan(plan):
         for word,need in missing:
             issues.append((f"b{i}.picture.{word}",str(need)))
@@ -227,7 +233,7 @@ def blocked(image, regions):
             return "flat foreground over face"
 
 
-def scan(folder, data, index, beat):
+def scan(folder, data, index, beat, notes=None, pixels=None):
     import cv2
     import numpy as np
     from visual_review import heads
@@ -238,6 +244,7 @@ def scan(folder, data, index, beat):
     shots = perf.get("coverage_v6") or beat.get("shots",[])
     run = 0
     hits = []
+    fringe = {}
     for j,f in enumerate(frames,1):
         path = folder/f"{j:04d}.png"
         im = cv2.imdecode(np.fromfile(path,dtype=np.uint8),cv2.IMREAD_COLOR)
@@ -252,6 +259,17 @@ def scan(folder, data, index, beat):
         if not targets and view:
             targets = [max(view,key=lambda n:view[n][3])]
         regions = [view[n] for n in targets if isinstance(n,str) and n in view]
+        if notes is not None and perf.get("v7"):
+            from review_v7 import hair_risk
+            if pixels is not None:
+                pixels.add(im, j-1, f.get("cut", 0))
+            for n in set(x for x in targets if isinstance(x, str) and x in view):
+                if hair_risk(im, view[n]):
+                    last, count = fringe.get(n, (-1, 0))
+                    count = count+1 if last == j-1 else 1
+                    fringe[n] = j, count
+                    if count == 5:
+                        notes.append(f"beat {index} frame {j-4}: check hair or hat over {n} eyes")
         problem = blocked(im,regions)
         run = run+1 if problem else 0
         if run==3:

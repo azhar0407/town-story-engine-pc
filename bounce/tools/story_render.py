@@ -90,6 +90,8 @@ if ANIM_STYLE == "expressive":
             if action["do"]=="speak":
                 inputs.add(os.path.join(clip,action["audio"]) if "audio" in action else str(dialogue_file(clip)))
     digest = hashlib.sha256(b"expressive-4")
+    if _plan.get("acting_version") == 7:
+        inputs.add(os.path.join(B, "tools", "acting_v7.py"))
     digest.update(json.dumps(_plan,sort_keys=True).encode())
     for path in sorted(inputs):
         if os.path.isfile(path):
@@ -166,7 +168,7 @@ if not args.only_post:
     if not all(results):
         sys.exit(1)
 
-if production or (_plan.get("acting_version") in (4,5,6) and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps"):
+if production or (_plan.get("acting_version") in (4,5,6,7) and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps"):
     from visual_review import rendered
     rendered(clip,story.SEGMENTS,production=production,
              expected=[b-a for _,start,end,*_ in story.SEGMENTS

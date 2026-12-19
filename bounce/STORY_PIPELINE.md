@@ -139,10 +139,48 @@ choreography and its camera. Both remain subject to direction checks. Review DIR
 in check and preview, then correct the staging before final export. Inspect the preview for emotion
 and sight lines since automatic word cues cannot infer every story twist.
 
+### Acting version 7
+
+New expressive plans default to `acting_version: 7` with `direction: "crush_jumps"`.
+Omit shots or use an empty list. Manual shots retain their timing and framing.
+V7 extends the V6 controls below. Use word-aligned audio before directing actions.
+
+1. Weight shifts and torso counter-rotation support the gesture arc.
+2. Travel and gestures have preparation and recovery pulses.
+3. The secondary arm relaxes independently from the leading hand.
+4. Generated filler gestures use dialogue context and emotion.
+5. Selection penalizes recently used gestures for the same avatar.
+6. Lip curvature eases between expressions while story cues take priority.
+7. Paired actors turn more directly toward the existing 3D eye target.
+8. Opening teleports use departure and arrival coverage when available.
+   A tracked opening action with no visible displacement of at least 0.65 studs
+   in the first two seconds raises `b0.hook7`. Inspect untracked effects manually.
+9. Rise and descent drive unequal leg swing and arm spread.
+10. Landings add torso compression, head lag and recovery.
+11. Protected reactions guide camera distance and push speed.
+12. A four-shot history varies repeated singles.
+13. Romantic listening adds a lean and tilt. A silent protected deadpan stare can
+    receive a close-up with quieter arms.
+14. Listener reactions use character-specific delays.
+15. Automatic movement shots follow the subject and pull back for full-body action.
+16. Idle sway uses the episode clock across cuts.
+17. All ten official avatars have rhythm, amplitude and delay profiles.
+18. Four consecutive projected arm overlaps or five saturated crown-to-eye matches
+    flag possible obstructions. Inspect glasses, dark hair and hats manually too.
+19. Punchlines add a delayed recoil without shifting dialogue or action peaks.
+20. `regression_v7` compares against 35 shots from the local `crush_jumps` bake.
+    Measure head/torso rotation above 0.96 rad/s between cuts, seconds per shot,
+    median grayscale contrast and within-shot mean absolute pixel change at 6 Hz
+    on 54 by 96 frames. Pixel metrics require rendered images. Values outside
+    60–165% of the reference prompt review. These are diagnostics, not a quality score.
+
+Run `python tools/check_acting_v7.py` for isolated tests. Read `v7` for per-beat
+findings and `v6` for inherited checks. Review every beat and record any exceptions
+as required by README-FINAL.md. Changing the V7 modules invalidates preview approval.
+
 ### Acting version 6
 
-New expressive plans use `acting_version: 6` and `direction: "crush_jumps"`. A hand-written
-plan can omit both keys. Direction runs on an in-memory copy. Explicit versions take
+The existing `im_fine` episode retains V6 and `crush_jumps`. Direction runs on an in-memory copy. Explicit versions take
 precedence. The original `blush_flight` and `say_name_behind` folders fall back to V5.
 Use `manual_direction: true` on a beat to keep control of choreography and shots.
 Leave `shots` empty for full automatic coverage. As before, simple repeated medium shots
@@ -288,7 +326,7 @@ Keep the speaker in view for longer or adjust a manual cut if a line is hard to 
 
 ### Acting version 3
 
-These controls apply to V3 through V6 with `direction: "crush_jumps"`.
+These controls apply to V3 through V7 with `direction: "crush_jumps"`.
 Keep manual choreography with `manual_direction: true`. Explicit V2 plans stay on V2.
 
 1. Story cues take priority over important actions, scripted faces and inferred reactions.
