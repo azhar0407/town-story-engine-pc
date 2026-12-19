@@ -23,6 +23,48 @@ gambar lineup bundel hanya untuk referensi arsip.
 
 ## Staging
 
+## Pengawasan produksi
+
+Semua agen wajib membaca [aturan produksi](AGENTS.md) dan [aturan cast](AGENT.md).
+Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bekerja.
+
+1. Jalankan `python make_video.py check <clip>` setelah alignment. Perbaiki setiap
+   PRODUCTION dan tinjau V6 REVIEW. Pemeriksaan memakai faster-whisper small secara
+   independen pada WAV PCM 16-bit asli. Model perlu tersedia lokal atau diunduh saat
+   pertama dipakai. Minimal 80% kata cocok secara berurutan. Median galat absolut
+   awal kata maksimal 0,20 detik dan maksimal 10% pasangan meleset lebih dari 0,5 detik.
+   Perbedaan durasi maksimal 0,5 detik. Jika ada captions.json, timing itu juga diuji.
+   Bukti audio hilang, transkrip berbeda atau model gagal menjadi masalah produksi.
+2. Jalankan preview lengkap. Setiap PNG tiap beat, termasuk manual, diperiksa sebelum
+   assembly pada 144×256. Tiga frame berturut-turut memicu masalah bila ≥72% piksel
+   berjarak kurang dari 18 tingkat per kanal dari median, ≥72% memiliki saturasi
+   di atas 130 dan hue dalam rentang 11 bin OpenCV, atau ≥92% area wajah target
+   seragam. Target memakai pembicara, subjek shot atau wajah terbesar. Ini heuristik.
+   Objek bertekstur dan adegan sengaja monokrom memerlukan penilaian manusia.
+3. Baca visual_review.json dan periksa setiap beat sesuai AGENTS.md. Tulis
+   `inspection.json` di folder clip dengan bentuk
+   `{"source":"salin nilai source dari visual_review.json","beats":["catatan beat 0","catatan beat 1"]}`.
+   Beri satu catatan konkret per beat secara berurutan. Mesin memeriksa kelengkapan
+   catatan, bukan kebenaran penilaian. Perubahan plan, story.py, WAV, timing atau
+   caption memerlukan preview dan pemeriksaan ulang. Final dan post memeriksa bukti ini.
+4. Untuk pengecualian khusus, gunakan kode persis dari PRODUCTION di plan.json,
+   misalnya `"waivers":{"b2.shots":"Insert jam diperlukan untuk memperlihatkan tenggat."}`.
+   Indeks mulai nol. Alasan minimal 15 karakter setelah spasi luar dibuang dan wajib
+   dilaporkan kepada pengguna. Contoh kode lain adalah `continuity`, `acting_version`,
+   `alignment`, `b2.camera`, `b2.manual_direction`, `b2.life`. Jangan memakai pengecualian
+   untuk menyembunyikan kesalahan. Cast, frame tidak lengkap, ekspresi terlindungi
+   hilang, senyum Polly tertekan dan event suara otomatis tidak valid tetap memblokir.
+5. Tinjau production_metrics dan isi paket upload. Persentase lengan dihitung pada
+   sampel wajah terbaca saat salah satu lengan melebihi 30°. Empat komposisi serupa
+   berturut-turut memicu peringatan. Puncak dan hold dilaporkan untuk event yang
+   memiliki data pengukuran. Periksa sendiri aksi manual yang tidak memiliki data.
+   Pemeriksaan bahasa memakai kosakata picture_check serta pola negasi, properti,
+   jumlah, perjalanan dan ekspresi tertentu. Pemeriksaan ini tidak memahami semua
+   parafrasa. Nama folder arsip asli dalam video_defaults dan production_check
+   mempertahankan kompatibilitas. Jangan memakai ulang nama tersebut untuk video baru.
+
+## Animasi
+
 Video baru otomatis memakai [animasi V6](bounce/STORY_PIPELINE.md#acting-version-6)
 dengan gaya kamera `crush_jumps`. V6 mempertahankan senyum Polly saat bicara dan saat jeda,
 mengikuti tinggi lawan bicara, memvariasikan gerak tubuh dan mengatur efek suara sesuai aksi.

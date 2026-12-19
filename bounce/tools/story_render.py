@@ -68,6 +68,17 @@ MUSIC_MOOD = args.music_mood or _plan.get("music_mood") or "playful"
 from video_defaults import resolve,style,dialogue_file
 _plan=resolve(_plan,clip)
 ANIM_STYLE=style(_plan)
+import production_check as policy
+production = not policy.legacy(clip)
+final_export = args.quality=="final" or args.only_post or args.res=="1080x1920"
+if production:
+    if not _plan.get("beats"):
+        sys.exit("Production requires plan.json with beats")
+    problems = policy.audit(clip,_plan,final_export)
+    for problem in problems:
+        print("PRODUCTION",problem)
+    if problems and final_export:
+        sys.exit("Correct production problems before final export.")
 # Expressive clips depend on dialogue samples and inherited faces from prior beats.
 PERF_STAMP = {}
 if ANIM_STYLE == "expressive":
@@ -95,7 +106,7 @@ if not args.only_post:
     issues = getattr(story.build, "direction_issues", [])
     for issue in issues:
         print("DIRECTION", issue, flush=True)
-    if issues and args.quality == "final":
+    if issues and (args.quality == "final" or production and final_export):
         sys.exit("Correct staging before final export.")
 segs = list(range(len(story.SEGMENTS))) if not args.segs else [int(s) for s in args.segs.split(",")]
 
@@ -155,9 +166,11 @@ if not args.only_post:
     if not all(results):
         sys.exit(1)
 
-if _plan.get("acting_version") in (4,5,6) and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps":
+if production or (_plan.get("acting_version") in (4,5,6) and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps"):
     from visual_review import rendered
-    rendered(clip,story.SEGMENTS)
+    rendered(clip,story.SEGMENTS,production=production,
+             expected=[b-a for _,start,end,*_ in story.SEGMENTS
+                       for a,b in [story.frames_of(start,end)]] if production else None)
 
 # ------------------------------------------------------------------ 2. join frames
 fdir = os.path.join(clip, "frames")

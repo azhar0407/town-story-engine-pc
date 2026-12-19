@@ -17,7 +17,8 @@ import re
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VOCAB = json.load(open(os.path.join(HERE, "..", "core", "picture_words.json"), encoding="utf8"))["entries"]
+with open(os.path.join(HERE, "..", "core", "picture_words.json"), encoding="utf8") as source:
+    VOCAB = json.load(source)["entries"]
 import sys  # noqa: E402
 sys.path.insert(0, os.path.join(HERE, "..", "core"))
 import propinfo  # noqa: E402

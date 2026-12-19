@@ -48,9 +48,10 @@ class Review:
         self.composition = None
         self.repeats = 0
         self.motion = self.quality = None
+        self.arm_samples, self.raised, self.noir_visible = Counter(), Counter(), set()
 
     def add(self,data,beat,folder=None):
-        perf = data["performance"]
+        perf = data.get("performance",{})
         fps = data["fps"]
         lines = perf.get("lines",[])
         visible = Counter()
@@ -81,14 +82,19 @@ class Review:
                     visible[k] += readable(n,view)
                     if readable(n,view):
                         face_regions[j] = view[n]
-            for n in perf["cast_v4"]:
+            for n in perf.get("cast_v4",data["actors"]):
                 if not readable(n,view):
                     pose.pop(n,None)
                     continue
                 s = f["actors"][n]
                 face = s.get("expression") or s.get("face") or "neutral"
                 avatar = data["actors"][n]
-                if n not in perf["allow_dominant"]:
+                if avatar=="noir":
+                    self.noir_visible.add(beat)
+                self.arm_samples[avatar] += 1
+                self.raised[avatar] += any(abs(x)>math.pi/6 for arm in ("Left Arm","Right Arm")
+                                           for x in s["joints"][arm][:2])
+                if n not in perf.get("allow_dominant",[]):
                     self.faces[avatar][face] += 1
                     self.bases[avatar][expression.ALIASES.get(face,face)] += 1
                 joints = [v for values in s["joints"].values() for v in values]
@@ -159,23 +165,42 @@ class Review:
                       texture_bases=dict(self.bases),warnings=list(dict.fromkeys(self.notes)))
         if quality:
             result["v6"] = quality
+        result["arm_percent"] = {n:round(100*self.raised[n]/total,2)
+                                 for n,total in self.arm_samples.items()}
+        result["noir_visible"] = sorted(self.noir_visible)
         if self.motion:
             result["v5"] = self.motion.report()
         return result
 
 
-def rendered(clip,segments):
+def rendered(clip,segments,production=False,expected=None):
     import json
+    import production_check as policy
     review = Review()
+    issues = []
+    if production:
+        plan = json.loads((Path(clip)/"plan.json").read_bytes())
+        if len(segments)!=len(plan["beats"]):
+            raise ValueError("incomplete beat coverage")
     for i in range(len(segments)):
         folder = Path(clip)/"segs"/str(i)
         data = json.loads((folder/"bake.json").read_bytes())
-        if data.get("performance",{}).get("v4"):
-            review.add(data,i,folder/"frames")
+        if expected is not None and len(data["frames"])!=expected[i]:
+            raise ValueError(f"beat {i}: incomplete timeline")
+        review.add(data,i,folder/"frames")
+        if production:
+            issues.extend(policy.scan(folder/"frames",data,i,plan["beats"][i]))
     result = review.report()
+    if production:
+        policy.metrics(result,plan)
+        for i,b in enumerate(plan["beats"]):
+            if b.get("key_beat") and i not in result["noir_visible"]:
+                issues.append((f"b{i}.noir","Noir unreadable throughout key beat"))
+        result.update(source=policy.fingerprint(clip),checked_beats=len(segments),
+                      production_errors=policy.enforce(plan,issues))
     (Path(clip)/"visual_review.json").write_text(json.dumps(result,indent=2),encoding="utf8")
     for warning in result["warnings"]:
         print("V6 REVIEW" if "v6" in result else "V5 REVIEW" if "v5" in result else "V4 REVIEW",warning)
-    errors = result.get("v6",{}).get("errors",[])
+    errors = result.get("v6",{}).get("errors",[])+result.get("production_errors",[])
     if errors:
         raise ValueError("V6 export check: " + ", ".join(errors))

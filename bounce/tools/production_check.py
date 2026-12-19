@@ -1,0 +1,290 @@
+"""Production policy. Never mutate a plan, timing file or baked performance."""
+import difflib
+import hashlib
+import json
+import math
+import re
+import statistics
+from pathlib import Path
+
+from video_defaults import CLIPS, DEFAULTS, OFFICIAL, archived_clip, resolve, dialogue_file, cast_issues, style
+
+PREVIOUS = set("""anim_test_10s blush_flight crush_gravity demo dont_waste_lunch empty_chair
+expressive_lab gesture_lab gesture_polish heartbeat_crush lie_closer lunch_lie say_name_behind""".split())
+
+
+def legacy(folder):
+    path = Path(folder).resolve()
+    return archived_clip(path) or (path.parent == CLIPS and path.name.lower() in PREVIOUS)
+
+
+def fingerprint(folder):
+    root = Path(folder)
+    h = hashlib.sha256()
+    for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"captions.json", dialogue_file(root)):
+        h.update(hashlib.sha256(path.read_bytes() if path.exists() else b"").digest())
+    return h.hexdigest()
+
+
+def compare(timing, heard):
+    norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
+    words = [norm(w) for w in timing["words"]]
+    times = timing["times"]
+    if not words or len(words)!=len(times) or any(
+            not 0<=a<=b<=timing["duration"]+.1 or (i and a<times[i-1][0])
+            for i,(a,b) in enumerate(times)):
+        raise ValueError("invalid word intervals")
+    matcher = difflib.SequenceMatcher(None,words,[norm(w) for w,t in heard],autojunk=False)
+    errors = [abs(times[i+k][0]-heard[j+k][1]) for i,j,n in matcher.get_matching_blocks()
+              for k in range(n) if words[i+k]]
+    if not errors:
+        raise ValueError("no aligned words")
+    return dict(coverage=len(errors)/len(words),median=statistics.median(errors),
+                late=sum(x>.5 for x in errors)/len(errors),maximum=max(errors))
+
+
+def pcm(path):
+    import wave
+    import numpy as np
+    from scipy.signal import resample_poly
+    with wave.open(str(path),"rb") as src:
+        if src.getsampwidth()!=2:
+            raise ValueError("expected 16-bit PCM narration")
+        samples = np.frombuffer(src.readframes(src.getnframes()),dtype="<i2")
+        mono = samples.reshape(-1,src.getnchannels()).astype(np.float32).mean(axis=1)/32768.
+        return resample_poly(mono,16000,src.getframerate()).astype(np.float32)
+
+
+def alignment(folder, plan):
+    from faster_whisper import WhisperModel
+    audio = dialogue_file(folder)
+    timing = json.loads((Path(folder)/"timings.json").read_bytes())
+    script = " ".join(b["text"] for b in plan["beats"])
+    if re.sub(r"\W","",script.lower()) != re.sub(r"\W","","".join(timing["words"]).lower()):
+        raise ValueError("timed transcript differs from plan")
+    model = WhisperModel("small",device="cpu",compute_type="int8")
+    segments,info = model.transcribe(pcm(audio),language="en",word_timestamps=True)
+    if abs(info.duration-timing["duration"])>.5:
+        raise ValueError("duration differs from WAV")
+    heard = [(w.word,w.start) for seg in segments for w in seg.words or []]
+    result = compare(timing,heard)
+    caption_path = Path(folder)/"captions.json"
+    if caption_path.exists():
+        captions = json.loads(caption_path.read_bytes())
+        captions["duration"] = timing["duration"]
+        alternate = compare(captions,heard)
+        print("CAPTION ALIGNMENT",alternate)
+        for key in result:
+            result[key] = (min if key=="coverage" else max)(result[key],alternate[key])
+    return result
+
+
+def defects(plan):
+    latest = resolve({})["acting_version"]
+    for key,value in dict(DEFAULTS,acting_version=latest,direction="crush_jumps",
+                          auto_foley=True,visual_review=True,frame_validation=True).items():
+        if plan.get(key,value)!=value:
+            yield key, "restore default "+str(value)
+    beats = plan.get("beats",[])
+    if "story_cues" in plan and not plan["story_cues"]:
+        yield "story_cues","disabled"
+    if style(plan)!="expressive" and plan.get("anim_style","expressive")=="expressive":
+        yield "anim_style","runtime override"
+    if not beats or not re.match(r"^\s*in this town\b",beats[0]["text"],re.I):
+        yield "hook","missing In this town opening"
+    cast = {"hero":"noir",**plan.get("cast",{})}
+    for i,b in enumerate(beats):
+        prefix = f"b{i}."
+        text = b["text"].lower().replace("’","'")
+        actions = b.get("do",[])
+        verbs = {d["do"] for d in actions}
+        names = set(b.get("place",{})) | {a["who"] for a in actions if "who" in a}
+        avatars = [cast.get(n,n) for n in names]
+        if (i in (0,len(beats)-1) or b.get("climax") or b.get("key")) and not b.get("key_beat"):
+            yield prefix+"key","mark key_beat"
+        for k in ("manual_direction","shots"):
+            if b.get(k):
+                yield prefix+k,"custom direction"
+        for k in ("auto_foley","dynamic_gaze","continuity","expression_continuity","blink","visual_review","frame_validation"):
+            if k in b and not b[k]:
+                yield prefix+k,"disabled"
+        if "life" in b and not any(b["life"] or []):
+            yield prefix+"life","background cast disabled"
+        for match in re.finditer(r"\b(?:(\w+) )?(?:did not|didn't|never|no longer|does not|was not) (?:even )?(run|ran|running|walk\w*|jump\w*|fly|flew|laugh\w*)\b",text):
+            subject,word = match.groups()
+            verb = next(v for v in ("run","walk","jump","fly","laugh")
+                        if word.startswith(v) or (word,v) in (("ran","run"),("flew","fly")))
+            if subject=="i":
+                subject="noir"
+            if any(a["do"]==verb and (subject not in avatars or cast.get(a.get("who"),a.get("who"))==subject)
+                   for a in actions):
+                yield prefix+"negation."+verb,"action contradicts "+match[0]
+        evidence = " ".join(str(d.get(k,"")) for d in actions+b.get("props",[])
+                            for k in ("item","prop","name","model")).lower()
+        for noun in ("fries","ladder","sandwich","cookie","hat","phone"):
+            if re.search(r"\b"+noun+r"\b",text) and noun not in evidence:
+                yield prefix+noun,"missing prop "+noun
+        for subject,prop in re.findall(r"\b(\w+) (?:held|stole|grabbed|carried|was holding) (?:\w+ ){0,2}?(hat|fries|sandwich|phone)\b",text):
+            avatar = "noir" if subject=="i" else subject
+            if not any(prop in str(a.get("item","")).lower() and
+                       (avatar not in avatars or cast.get(a.get("who"),a.get("who"))==avatar)
+                       for a in actions):
+                yield prefix+"held."+prop,"no matching held item for "+subject
+        if "library" in text and "library" not in b.get("set","").lower():
+            yield prefix+"set","library missing"
+        for avatar in OFFICIAL:
+            if re.search(r"\b(?:two|both|2) "+avatar.replace("_"," ")+r"(?:es|s)?\b",text) and avatars.count(avatar)<2:
+                yield prefix+"count."+avatar,"need two "+avatar
+        if re.search(r"\b(?:caught|grabbed|held) (?:\w+'?s? )?hand\b",text) and not verbs & {"grab","grab_pull","hold_hands"}:
+            yield prefix+"hand","missing hand contact"
+        if re.search(r"\b(?:ran|run|running) in circles\b",text) and not any(
+                a["do"]=="run" and isinstance(a.get("to"),list) and
+                math.dist(b["place"][a["who"]][:2],a["to"][:2])>=1
+                for a in actions if a.get("who") in b.get("place",{})):
+            yield prefix+"travel","missing running displacement"
+        if ("teleport" in text or {"hide","show"}<=verbs or "hide" in verbs and "pop" in text) and "teleport" not in verbs:
+            yield prefix+"teleport","use native teleport"
+        for verb,pattern in (("fly",r"\b(fly|flies|flying|flew|floated)\b"),("land",r"\bland(ed|s|ing)?\b")):
+            if re.search(pattern,text) and not any(a["do"]==verb and re.fullmatch(
+                    r"w\d+",str(a.get("peak_at",""))) and int(a["peak_at"][1:])<len(text.split()) for a in actions):
+                yield prefix+verb,"need "+verb+" and word peak_at"
+        cues = b.get("story_cues") or []
+        if (b.get("climax") or ("story_cues" in b and b["story_cues"] is False)
+                or re.search(r"\b(smiled|cried|blushed|confessed|turned pink|gasped)\b",text)
+                or any(a.get("important") and a.get("face") for a in actions)) and not cues:
+            yield prefix+"story_cues","protect important expression"
+        for j,cue in enumerate(cues):
+            if not .7<=cue.get("min_hold",0)<=1.5:
+                yield prefix+f"hold{j}","specify min_hold 0.7-1.5 s"
+
+
+def enforce(plan, issues):
+    errors = []
+    for code,message in issues:
+        reason = (plan.get("waivers") or {}).get(code)
+        if isinstance(reason,str) and len(reason.strip())>=15:
+            print("WAIVER",code,message,reason)
+        else:
+            errors.append(f"{code}: {message}")
+    return errors
+
+
+def audit(folder,plan,final=False):
+    if legacy(folder):
+        return []
+    import picture_check
+    errors = list(cast_issues(plan))
+    issues = list(defects(plan))
+    for i,missing,waived,_ in picture_check.check_plan(plan):
+        for word,need in missing:
+            issues.append((f"b{i}.picture.{word}",str(need)))
+        for word,why in waived:
+            print("PICTURE WAIVER",i,word,why)
+            if not str(why or "").strip():
+                errors.append(f"empty picture waiver {i} {word}")
+    try:
+        stats = alignment(folder,plan)
+        print("ALIGNMENT",stats)
+        if stats["coverage"]<.8 or stats["median"]>.2 or stats["late"]>.1:
+            issues.append(("alignment","poor timing "+str(stats)))
+    except Exception as exc:
+        issues.append(("alignment","no independent audio evidence: "+type(exc).__name__))
+    if final:
+        report = Path(folder)/"visual_review.json"
+        review = json.loads(report.read_bytes()) if report.exists() else {}
+        signature = fingerprint(folder)
+        if (review.get("source")!=signature or review.get("checked_beats")!=len(plan.get("beats",[]))
+                or review.get("production_errors") or review.get("v6",{}).get("errors")):
+            errors.append("run and correct a complete preview for this plan and audio")
+        approval = Path(folder)/"inspection.json"
+        inspected = json.loads(approval.read_bytes()) if approval.exists() else {}
+        notes = inspected.get("beats",[])
+        if (inspected.get("source")!=signature or len(notes)!=len(plan.get("beats",[]))
+                or any(not isinstance(x,str) or not x.strip() for x in notes)):
+            errors.append("manual frame inspection required for each beat")
+    return errors+enforce(plan,issues)
+
+
+def blocked(image, regions):
+    import cv2
+    import numpy as np
+    small = cv2.resize(image,(144,256),interpolation=cv2.INTER_AREA)
+    hsv = cv2.cvtColor(small,cv2.COLOR_BGR2HSV)
+    hue = np.bincount(hsv[:,:,0][hsv[:,:,1]>130],minlength=180)
+    bands = sum(np.roll(hue,k) for k in range(-5,6))
+    if bands.max() >= .72*144*256:
+        return "dominant foreground hue"
+    def flat(patch):
+        pixels = patch.reshape(-1,3)
+        near = np.max(abs(pixels-np.median(pixels,axis=0)),axis=1)<18
+        return near.mean()
+    if flat(small) >= .72:
+        return "solid/slab"
+    for u,v,_,r,_ in regions:
+        x,y,d = round(u*144),round(v*256),max(4,round(r*200))
+        patch = small[max(0,y-d):y+d,max(0,x-d):x+d]
+        if patch.size and flat(patch) >= .92:
+            return "flat foreground over face"
+
+
+def scan(folder, data, index, beat):
+    import cv2
+    import numpy as np
+    from visual_review import heads
+    frames = data["frames"]
+    if not frames or len(list(folder.glob("*.png")))!=len(frames):
+        raise ValueError(f"beat {index}: incomplete frames")
+    perf = data.get("performance",{})
+    shots = perf.get("coverage_v6") or beat.get("shots",[])
+    run = 0
+    hits = []
+    for j,f in enumerate(frames,1):
+        path = folder/f"{j:04d}.png"
+        im = cv2.imdecode(np.fromfile(path,dtype=np.uint8),cv2.IMREAD_COLOR)
+        if im is None:
+            raise ValueError(f"unreadable frame {path.name}")
+        view = dict(heads(f))
+        targets = [n for x,y,n in perf.get("lines",[]) if x<=f["t"]<y]
+        cut = f.get("cut",0)-1
+        if 0<=cut<len(shots):
+            on = shots[cut].get("on")
+            targets.extend(on if isinstance(on,list) else [on])
+        if not targets and view:
+            targets = [max(view,key=lambda n:view[n][3])]
+        regions = [view[n] for n in targets if isinstance(n,str) and n in view]
+        problem = blocked(im,regions)
+        run = run+1 if problem else 0
+        if run==3:
+            hits.append(f"{problem} from frame {j-2}")
+    if hits:
+        yield f"b{index}.camera",", ".join(hits)
+
+
+def metrics(result,plan):
+    motion = result.get("v5",{})
+    events = motion.get("events",[])
+    variants = sorted({e["variant"] for e in events if e["kind"]=="teleport"})
+    arms = result.get("arm_percent",{})
+    peaks = [e for e in events if "error_s" in e]+result.get("v6",{}).get("flights",[])
+    keys = [i for i,b in enumerate(plan["beats"]) if b.get("key_beat")]
+    visible = [i for i in keys if i in result.get("noir_visible",[])]
+    absent = [x for x in cast_issues(plan) if "Noir absent" in x]
+    stats = result["production_metrics"] = dict(
+        seconds_per_shot=round(result["seconds"]/max(1,result["shots"]),3),
+        arm_percent=arms,teleport_variants=variants,key_beats=keys,noir_visible=visible,noir_missing=absent,
+        peak_errors_s=[e["error_s"] for e in peaks],holds=motion.get("holds",[]),
+        repeated=[w for w in result["warnings"] if "similar camera" in w])
+    if not .9<=stats["seconds_per_shot"]<=1.2:
+        result["warnings"].append("shot duration outside 0.9-1.2 s")
+    for n,value in arms.items():
+        if not 32<=value<=40:
+            result["warnings"].append(f"{n} arm activity {value}% outside 32-40%")
+    if variants and len(variants)<3:
+        result["warnings"].append("fewer than three teleport variants")
+    for hold in stats["holds"]:
+        if not .7<=hold["readable_s"]<=1.5:
+            result["warnings"].append(f"beat {hold['beat']} important hold outside 0.7-1.5 s")
+    for e in peaks:
+        if e["error_s"] is None or abs(e["error_s"])>.15:
+            result["warnings"].append(f"beat {e['beat']} peak missing or outside 0.15 s")
+    print("PRODUCTION METRICS",stats)

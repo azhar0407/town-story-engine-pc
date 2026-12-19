@@ -62,9 +62,11 @@ def cmd_new(a):
     text = a.text or (open(a.script, encoding="utf8").read() if a.script else "")
     text = re.sub(r"\s+", " ", text).strip()
     if text:
-        open(os.path.join(d, "script.txt"), "w", encoding="utf8").write(text)
+        with open(os.path.join(d, "script.txt"), "w", encoding="utf8") as file:
+            file.write(text)
     if not os.path.exists(os.path.join(d, "story.py")):
-        open(os.path.join(d, "story.py"), "w").write(STUB)
+        with open(os.path.join(d, "story.py"), "w") as file:
+            file.write(STUB)
     pp = os.path.join(d, "plan.json")
     from bounce.tools.video_defaults import resolve
     template = dict(cast={}, beats=[])
@@ -91,6 +93,21 @@ def cmd_new(a):
         with open(os.path.join(upload_root, "TEMPLATE.md"), encoding="utf8") as file:
             upload_text = file.read().replace("{CLIP_NAME}", a.name).replace(
                 "{VIDEO_PATH}", os.path.join("bounce", "clips", a.name, "out.mp4"))
+        hook = re.split(r"(?<=[.!?])\s+",text,1)[0]
+        topic = re.sub(r"[-_]+"," ",os.path.basename(a.name)).title()
+        title = re.sub(r"^in this town[, ]*","",hook,flags=re.I).rstrip(".!?")
+        fields = {
+            "Title": f"{title[:78].strip().title() or topic} in This Town\n\n"
+                     f"## Backup title\nNoir Learns the Rule About {topic} in This Town",
+            "Description": (hook or "[Add the opening rule.]") +
+                           "\n\nWhat would you do in Noir's place? #InThisTown #Noirblox #Shorts",
+            "Tags": f"In This Town, Noir, Noirblox, {topic}, animated story, Roblox animation, Shorts",
+        }
+        upload_text = re.sub(r"## (Title|Description|Tags)\n\[.*?\]",
+                             lambda m: "## "+m[1]+"\n"+fields[m[1]], upload_text)
+        upload_text += (f"\n## Pinned comment\nHow would you deal with this rule about {topic}?\n"
+                        "\n## Upload settings\nEnglish, vertical 9:16, 1080x1920. Review audience, "
+                        "rights and visibility on YouTube Shorts, Facebook Reels and Instagram Reels.\n")
         with open(upload_path, "w", encoding="utf8") as file:
             file.write(upload_text)
     print("ready:", d)
@@ -194,11 +211,19 @@ def cmd_check(a):
     sys.path.insert(0, os.path.join(B, "tools"))
     pp = os.path.join(d, "plan.json")
     if os.path.exists(pp):                  # the picture shows what the line says (user rule 2026-11-19)
+        import production_check as policy
+        with open(pp,encoding="utf8") as source:
+            raw = json.load(source)
+        errors = policy.audit(d,raw)
+        for message in errors:
+            print("PRODUCTION",message)
+        bad += len(errors)
         sys.path.insert(0, os.path.join(B, "tools"))
         import picture_check
-        for i, missing, waived, warn in picture_check.check_plan(json.load(open(pp, encoding="utf8"))):
+        for i, missing, waived, warn in picture_check.check_plan(raw):
             for word, need in missing:
-                bad += 1
+                if policy.legacy(d):
+                    bad += 1
                 print("beat %2d PICTURE: the line says %r but the beat stages none of: %s" % (i, word, need))
             for word, why in waived:
                 print("beat %2d picture waiver %r: %s   <- show the user" % (i, word, why))
@@ -209,11 +234,12 @@ def cmd_check(a):
         os.environ["SEG"] = str(i)
         S = st.build(i)
         msgs = []
-        if getattr(S,"performance",{}).get("v3"):
+        if getattr(S,"performance",{}).get("v3") or (os.path.exists(pp) and not policy.legacy(d)):
             from acting_v3 import check_frames
             data = S.bake(st.FPS)
-            msgs.extend(check_frames(data))
-            if S.performance.get("v4"):
+            if S.performance.get("v3"):
+                msgs.extend(check_frames(data))
+            if S.performance.get("v4") or (os.path.exists(pp) and not policy.legacy(d)):
                 from visual_review import Review
                 if review is None:
                     review = Review()
@@ -247,6 +273,13 @@ def cmd_check(a):
         bad += len(msgs)
     if review is not None:
         result = review.report()
+        if os.path.exists(pp) and not policy.legacy(d):
+            policy.metrics(result,raw)
+            for i,b in enumerate(raw["beats"]):
+                if b.get("key_beat") and i not in result["noir_visible"]:
+                    for issue in policy.enforce(raw,[(f"b{i}.noir","Noir unreadable throughout key beat")]):
+                        print("PRODUCTION",issue)
+                        bad += 1
         version = "V6" if "v6" in result else "V5" if "v5" in result else "V4"
         print(version, json.dumps(result["texture_bases"]))
         print(version,"shots",result["shots"])
@@ -339,7 +372,7 @@ def main():
     a = ap.parse_args()
     if a.cmd == "cast":
         return cmd_cast()
-    if a.jobs is None:
+    if a.jobs is None and a.cmd not in ("new","check"):
         sys.path.insert(0, ROOT)
         import settings
         a.jobs = str(settings.load().get("render_jobs", 2))

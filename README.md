@@ -52,6 +52,12 @@ clip creates a draft; Claude completes the upload copy before handing the video 
 
 ## Current production defaults
 
+All agents must follow [the production rules](AGENTS.md) and
+[the inspection procedure](README-FINAL.md#pengawasan-produksi). New productions
+require independent narration alignment, a complete preview and written frame
+inspection before final export. Run `python tools/check_production.py` for offline
+policy tests. Set `TOWN_PUBLIC_CHECK=1` for setup checks without personal configuration.
+
 New expressive plans automatically use [acting version 6](bounce/STORY_PIPELINE.md#acting-version-6)
 and the `crush_jumps` direction style. This also applies to hand-written plans with no version.
 V6 keeps Polly’s smile during speech, tracks eye contact across different heights, and times

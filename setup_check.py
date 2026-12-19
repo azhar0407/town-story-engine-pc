@@ -110,9 +110,14 @@ def check_ffmpeg(fix):
     bad("FFmpeg (puts the video and sound together)", how)
 
 
-def check_blender(fix):
-    import settings
-    exe = settings.blender_exe(required=False)
+def check_blender(fix, public=False):
+    if public:
+        import glob
+        exe = shutil.which("blender") or next(iter(sorted(glob.glob(
+            r"C:\Program Files\Blender Foundation\Blender *\blender.exe"),reverse=True)),None)
+    else:
+        import settings
+        exe = settings.blender_exe(required=False)
     if not exe and fix:
         if have_winget():
             run(["winget", "install", "-e", "--id", "BlenderFoundation.Blender", "--accept-source-agreements",
@@ -193,11 +198,18 @@ def main():
     ap.add_argument("--kokoro", action="store_true")
     a = ap.parse_args()
     print("\nChecking your computer for the Town Story Engine...\n")
-    make_personal_files()
+    public = os.environ.get("TOWN_PUBLIC_CHECK")=="1"
+    if public and (a.fix or a.kokoro):
+        ap.error("public check is read-only")
+    if not public:
+        make_personal_files()
     check_python()
     check_packages(a.fix)
     check_ffmpeg(a.fix)
-    check_blender(a.fix)
+    check_blender(a.fix,public)
+    if public:
+        print("Public checks only. Local settings, keys, voice and extras skipped.")
+        sys.exit(int(bool(problems)))
     if not any("package" in p for p in problems):
         check_voice(a.kokoro)
     check_extras()

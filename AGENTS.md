@@ -1,5 +1,42 @@
 # Town Story Engine
 
+Every AI agent must read the production rules below, AGENT.md and README-FINAL.md
+before work. Before ideas, writing, voice, animation, camera, expressions or QC,
+verify the private origin, run `git fetch origin main` and compare `git rev-parse HEAD`
+with `git rev-parse origin/main`. Use the latest reconciled engine and report its
+commit and acting version. Never silently downgrade or overwrite local work.
+
+## Mandatory production rules
+
+Use the current expressive defaults (currently V6, crush_jumps). Keep continuity,
+expression continuity, 3D gaze, background actors, automatic camera (omit shots or
+use an empty list), automatic foley, visual review and frame validation enabled.
+Protect important expressions with story_cues. Record any exception with a precise
+reason in the episode plan and show it to the user. Never silently dismiss a warning.
+
+Noir is the hero and narrator. Use only the ten official cast members in AGENT.md.
+Mark the opening, ending and every turning point with key_beat true and show Noir.
+Start the first sentence with “In this town” and end the title with “in This Town”.
+Use free English edge-tts en-US-AndrewNeural only. No ElevenLabs, paid voices or
+Indonesian dub. Target 90–150 seconds, default 145. Align real narration audio to
+words before staging captions, gestures, peaks, flight or sound. Never estimate timings.
+Final delivery stays at 1080x1920, 6 samples and 2 jobs.
+
+Match actions, counts, props, sets and expressions literally. Never stage token actions
+to satisfy a check. Negated actions must not be performed. Use native teleport with
+three variants across repeated occurrences. Use fly/land with word peak_at when narrated.
+Target peak error ≤0.15 s, important holds 0.7–1.5 s, mean shots 0.9–1.2 s and
+32–40% arm activity per lead. Inspect consecutive and romantic framing for repetition.
+
+Run check and preview. Inspect frames from **every** beat including manual shots before
+final. Check foreground obstruction, slabs, head crops, duplicate faces, expression
+loss, Polly’s smile, props and literal correspondence. Record each finding following
+[the inspection procedure](README-FINAL.md#pengawasan-produksi). Report V6 REVIEW,
+exceptions and unresolved findings every time. Neither zero problems nor an empty
+review certifies upload quality. Inspect the final output too. Review and finish the
+automatic upload package including both titles, hook-matched description, tags,
+pinned comment and platform settings before delivery.
+
 Follow [AGENT.md](AGENT.md) and [README-FINAL.md](README-FINAL.md) for production.
 
 ## Finish every engine upgrade
