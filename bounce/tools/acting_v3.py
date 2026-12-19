@@ -236,11 +236,11 @@ def check_frames(data):
     import shots
     issues=[]
     for c in data["performance"]["protected"]:
-        frames=[f for f in data["frames"] if c["at"]<=f["t"]<c["end"]]
+        frames=[f for j,f in enumerate(data["frames"]) if c["at"]<=j/data["fps"]<c["end"]]
         visible=0
         for f in frames:
             state=f["actors"].get(c["who"])
-            if not state or state["face"]!=c["face"]:
+            if not state or (state.get("expression") or state["face"])!=c["face"]:
                 issues.append(f"{c['who']} lost {c['face']} at {f['t']}s")
                 break
             if c["important"] and state["vis"]:

@@ -139,11 +139,70 @@ choreography and its camera. Both remain subject to direction checks. Review DIR
 in check and preview, then correct the staging before final export. Inspect the preview for emotion
 and sight lines since automatic word cues cannot infer every story twist.
 
+### Acting version 6
+
+New expressive plans use `acting_version: 6` and `direction: "crush_jumps"`. A hand-written
+plan can omit both keys. Direction runs on an in-memory copy. Explicit versions take
+precedence. The original `blush_flight` and `say_name_behind` folders fall back to V5.
+Use `manual_direction: true` on a beat to keep control of choreography and shots.
+Leave `shots` empty for full automatic coverage. As before, simple repeated medium shots
+can be replaced. Custom shots, prop inserts and existing contact and travel coverage stay intact.
+
+**Facial performance, motion and timing**
+
+1. Polly’s lip corners retain the expression during vowels, closed consonants and REST.
+   Painted mouths return to the current emotional pose on REST.
+2. Automatic gaze uses both posed head positions, including vertical separation.
+   Explicit looks, contact work and `dynamic_gaze: false` bypass this tracking.
+3. Flight accelerates into a rise or descent, then settles into a hover or landing.
+   Choose `flight_style` from `slow`, `soft`, `normal` or `fast`. English words such as
+   “slowly” and “suddenly” also guide duration.
+4. Use `{"who":"hero","do":"fly","h":3,"peak_at":"w4"}` to arrive at three studs
+   on the fifth word. A `land` peak marks touchdown. Without an explicit peak the engine
+   looks for a matching word and keeps early opening action in place. Set `lock_time: true`
+   with `at` and `dur` to keep manual timing. An explicit peak takes priority.
+5. Expression validation compares protected cues to the original expression on the frame
+   grid, including aliases such as `deadpan` that share a base texture.
+
+**Gestures and interaction**
+
+6. Recent gestures are tracked per avatar. Repeated incidental gestures can be exchanged
+   for a compatible alternative. Set `lock_gesture: true` to preserve a chosen gesture.
+7. Character-specific weight shifts coordinate shoulders, torso, head, arms and legs.
+8. Preparation precedes accents and a smaller settling movement follows.
+9. Comic flinches, gasps and double takes use opposing head and torso accents.
+10. Emotional transitions fill free intervals around protected reactions. A smile can
+    continue into the following line until the next facial cue.
+11. Listeners turn to the active speaker and nod with character-specific delays.
+12. The established romantic pair can glance away, reconnect and lean closer. Existing
+    `romance` and `romantic_pair` controls still apply.
+
+**Camera, sound and review**
+
+13. Close shots account for the partner’s side. Tight reactions follow the face with
+    reduced drift and an eye-level target.
+14. Reaction cuts use gaps after dialogue and visible witnesses near flight or landing.
+15. Two-shots require enough separation. Over-the-shoulder shots check individual body
+    parts for obstruction and fall back to a single when the view is blocked.
+16. Automatic effects use action timing, per-sound cooldowns and lower gain during speech.
+    A plan or beat can set `auto_foley: false` to disable the added V6 effects.
+17. Cuts adapt to dialogue boundaries, physical action, quieter exchanges and punchlines
+    while preserving voice and caption timestamps.
+18. `make_video.py check <clip>` reports active speaker samples, paired visibility,
+    automatic coverage and scene effects. Preview and final rendering write the `v6`
+    section of `visual_review.json` before assembly. It includes flight arrival times
+    measured at 97% of observed travel, scene sound counts and errors. A missed height,
+    timing error over 0.15 s, repetitive framing or poor speaker coverage calls for review.
+    Incomplete frame counts, missing protected expressions, suppressed Polly smiles and
+    invalid generated sound events stop V6 assembly. Projection and sampled pixel checks
+    are estimates. Review the actual performance and audio in preview.
+
+Run `python tools/check_acting_v6.py` for an offline test using temporary plans and
+synthetic viseme timings. No voice generation or movie render is required.
+
 ### Acting version 5
 
-New expressive videos default to `acting_version: 5` and `direction: "crush_jumps"`.
-The same defaults apply to hand-written plans that omit the version. The engine stages a copy
-in memory. Explicit versions and previous productions keep their original behavior. Use
+Use `acting_version: 5` with `direction: "crush_jumps"` to reproduce V5. Use
 `manual_direction: true` for a fully authored beat with existing action verbs. V5 travel verbs
 need automatic direction. Keep complex choreography and prop inserts in custom shots.
 
@@ -229,7 +288,7 @@ Keep the speaker in view for longer or adjust a manual cut if a line is hard to 
 
 ### Acting version 3
 
-These controls apply to V3, V4 and V5 with `direction: "crush_jumps"`.
+These controls apply to V3 through V6 with `direction: "crush_jumps"`.
 Keep manual choreography with `manual_direction: true`. Explicit V2 plans stay on V2.
 
 1. Story cues take priority over important actions, scripted faces and inferred reactions.

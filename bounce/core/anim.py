@@ -734,6 +734,8 @@ class Scene:
             if getattr(self,"performance",{}).get("contacts"):
                 from contact import solve
                 solve(fr,self.performance["contacts"],self.performance.get("polish",False))
+            if hasattr(self, 'finish_frame'):
+                self.finish_frame(fr, t, fps)
             frames.append(fr)
         _hide_blocking_extras(self, frames)
         extra = {"look": self.look} if self.look else {}

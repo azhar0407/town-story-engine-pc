@@ -1,4 +1,4 @@
-"""Camera-aware performance diagnostics for staged and rendered V4 and V5 episodes."""
+"""Camera-aware performance diagnostics for staged and rendered V4 through V6 episodes."""
 from collections import Counter, defaultdict
 import math
 from pathlib import Path
@@ -47,7 +47,7 @@ class Review:
         self.seconds = 0
         self.composition = None
         self.repeats = 0
-        self.motion = None
+        self.motion = self.quality = None
 
     def add(self,data,beat,folder=None):
         perf = data["performance"]
@@ -102,6 +102,11 @@ class Review:
                 from motion_review import MotionReview
                 self.motion = MotionReview()
             self.motion.inspect(data,beat,views,self.notes)
+        if perf.get("v6"):
+            if self.quality is None:
+                from review_v6 import Quality
+                self.quality = Quality()
+            self.quality.inspect(data,beat,views,self.notes,Path(folder) if folder is not None else None)
         for k,count in total.items():
             if visible[k]<.65*count:
                 self.notes.append(f"beat {beat}: {lines[k][2]} face readable {visible[k]}/{count} speaking frames")
@@ -149,8 +154,11 @@ class Review:
                     self.notes.append(f"{avatar}: {face} base {count/total:.1%} of readable faces, review dominance")
         if self.shots>=4 and self.seconds/self.shots>1.8:
             self.notes.append(f"slow camera cadence: {self.seconds/self.shots:.2f}s per shot")
+        quality = self.quality.report(self.notes) if self.quality else None
         result = dict(shots=self.shots,seconds=round(self.seconds,2),expressions=dict(self.faces),
                       texture_bases=dict(self.bases),warnings=list(dict.fromkeys(self.notes)))
+        if quality:
+            result["v6"] = quality
         if self.motion:
             result["v5"] = self.motion.report()
         return result
@@ -167,4 +175,7 @@ def rendered(clip,segments):
     result = review.report()
     (Path(clip)/"visual_review.json").write_text(json.dumps(result,indent=2),encoding="utf8")
     for warning in result["warnings"]:
-        print("V5 REVIEW" if "v5" in result else "V4 REVIEW",warning)
+        print("V6 REVIEW" if "v6" in result else "V5 REVIEW" if "v5" in result else "V4 REVIEW",warning)
+    errors = result.get("v6",{}).get("errors",[])
+    if errors:
+        raise ValueError("V6 export check: " + ", ".join(errors))

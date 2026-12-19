@@ -738,6 +738,10 @@ for name, rig in rigs.items():
         keys["round_lips"].value=float(mouth in ("U","O"))
         if not mouth and st.get("face") in ("angry","sad","cry","sob","worried"):
             keys["smile"].value=-.48
+        if "smile" in st:
+            keys["smile"].value = st["smile"]
+            if mouth == "REST":
+                keys["open"].value = 0.
         for key in keys.values():
             key.keyframe_insert("value",frame=f)
 

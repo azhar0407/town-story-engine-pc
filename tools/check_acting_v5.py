@@ -42,7 +42,7 @@ def main():
     ])
     with TemporaryDirectory() as tmp:
         path = Path(tmp)/"plan.json"
-        source = json.dumps(dict(beats=beats,romance=True))
+        source = json.dumps(dict(beats=beats,romance=True,acting_version=5))
         path.write_text(source)
         plan = ps.Plan(tmp)
         assert plan.v5 and plan.p["narrator"]=="noir"
@@ -112,7 +112,7 @@ def main():
                      dict(who="hero",do="approach",target="polly",distance=2,at=.1)]),
             dict(base,text="I felt sad about the whole thing.",
                  do=[dict(who="hero",do="react",emotion="sad",at=.13)])]
-        path.write_text(json.dumps(dict(beats=overrides)))
+        path.write_text(json.dumps(dict(beats=overrides,acting_version=5)))
         staged = ps.Plan(tmp).p["beats"]
         assert not staged[0]["_reactions"] and not staged[0]["_notes"]
         assert next(a["at"] for a in staged[0]["do"] if a["do"]=="jump")==.67

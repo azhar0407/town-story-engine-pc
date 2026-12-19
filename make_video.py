@@ -247,15 +247,23 @@ def cmd_check(a):
         bad += len(msgs)
     if review is not None:
         result = review.report()
-        version = "V5" if "v5" in result else "V4"
+        version = "V6" if "v6" in result else "V5" if "v5" in result else "V4"
         print(version, json.dumps(result["texture_bases"]))
         print(version,"shots",result["shots"])
         if "v5" in result:
             stats = result["v5"]["arms_by_actor"]
-            print("V5 seconds/shot",round(result["seconds"]/max(1,result["shots"]),2))
-            print("V5 arm angles over 30 degrees",", ".join(
+            print(version,"seconds/shot",round(result["seconds"]/max(1,result["shots"]),2))
+            print(version,"arm angles over 30 degrees",", ".join(
                 f"{who} {row['above_30']/row['samples']:.1%}"
                 for who,row in stats.items() if row["samples"]))
+        if "v6" in result:
+            qc = result["v6"]
+            print(version,"frame samples",qc["samples"])
+            print(version,"automatic camera",qc["automatic_shots"])
+            print(version,"scene effects",qc["effects"])
+            for message in qc["errors"]:
+                print(version,"ERROR",message)
+                bad += 1
         for warning in result["warnings"]:
             print(version,"REVIEW",warning)
     print("\n%d problem(s)" % bad)

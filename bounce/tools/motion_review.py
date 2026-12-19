@@ -41,8 +41,8 @@ class MotionReview:
             n = cue["who"]
             count = longest = 0
             for j,f in enumerate(frames):
-                if (cue["at"]<=f["t"]<cue["end"] and projected[n][j]
-                        and f["actors"][n]["face"]==cue["face"]):
+                if (cue["at"]<=j/fps<cue["end"] and projected[n][j]
+                        and (f["actors"][n].get("expression") or f["actors"][n]["face"])==cue["face"]):
                     count += 1
                     longest = max(longest,count)
                 else:

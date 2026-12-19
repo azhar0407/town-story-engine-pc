@@ -464,7 +464,10 @@ def _cut(S, t, v, subjects, kind, move="push", amount=None, drift=None, roll=0.0
     subs = subjects if isinstance(subjects, (list, tuple)) else [subjects]
     if follow:
         actor = next(s for s in subs if _is_actor(s))
-        _follow(S, cam, actor, t, alpha=P["follow_alpha"] if follow is True else float(follow), lead=lead)
+        if follow == "face":
+            _follow(S, cam, actor, t, alpha=.38, lead=0., wz=1., dead=0.)
+        else:
+            _follow(S, cam, actor, t, alpha=P["follow_alpha"] if follow is True else float(follow), lead=lead)
     cam.info = dict(t=t, kind=kind, subjects=[s for s in subs if _is_actor(s)], frame=v, fg=fg)
     _check_clear(S, cam, t)
     return cam
@@ -493,7 +496,7 @@ def shot(S, t, subject, size="medium", height="chest", az=0.0, move="push", amou
 
 
 def ots(S, t, subject, over, side="right", size=0.30, fov=55.0, height=None, move="push", amount=None,
-        drift=None, **kw):
+        drift=None, shoulder_offset=.9, **kw):
     """Over-the-shoulder (V3 S6/S10, V3 S9): the camera sits behind `over`'s shoulder at shoulder height and
     looks at `subject`'s head; `over`'s head and shoulder fill ~25-50 % of the frame on `side` ("right" /
     "left"), the subject sits at `size` in the opposite third. The distance comes from size + fov.
@@ -514,7 +517,8 @@ def ots(S, t, subject, over, side="right", size=0.30, fov=55.0, height=None, mov
         print("shots.ots WARNING: camera %.1f studs behind %s's head (wants 1.5-2.5); adjust size/fov"
               % (dist - so, over.name))
     hz = (bo["top"] - 1.6) if height is None else height                # shoulder height (~4 studs standing)
-    pos = (over_head[0] + d[0] * back - lat[0] * sgn * 0.9, over_head[1] + d[1] * back - lat[1] * sgn * 0.9, hz)
+    pos = (over_head[0] + d[0] * back - lat[0] * sgn * shoulder_offset,
+           over_head[1] + d[1] * back - lat[1] * sgn * shoulder_offset, hz)
     dist, caz, el = _orbit_of(pos, hs)
     v = dict(tx=hs[0], ty=hs[1], tz=hs[2], dist=dist, az=caz, el=el, fov=fov, roll=0.0,
              sx=-(-0.17 * sgn) * ASPECT, sy=0.40 - 0.5)

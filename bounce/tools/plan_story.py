@@ -135,13 +135,17 @@ class Plan:
         self.duration = dur
         self.direction_issues = []
         self.enhanced = (self.style == "expressive" and self.p.get("direction") == "crush_jumps"
-                         and self.p.get("acting_version") in (2,3,4,5))
+                         and self.p.get("acting_version") in (2,3,4,5,6))
         self.v3 = self.enhanced and self.p["acting_version"] >= 3
         self.v4 = self.v3 and self.p["acting_version"] >= 4
-        self.v5 = self.v4 and self.p["acting_version"] == 5
+        self.v5 = self.v4 and self.p["acting_version"] >= 5
+        self.v6 = self.v5 and self.p["acting_version"] == 6
         if self.v5:
             import acting_v5
             acting_v5.prepare(self.p, _at)
+        if self.v6:
+            import acting_v6
+            acting_v6.prepare(self.p, _at)
         leads = lead_roles(self.p, self.clip)
         if self.style == "expressive" and self.p.get("direction") == "crush_jumps":
             import crush_direction
@@ -471,6 +475,8 @@ def _fly_layer(a):
 
     @a.layer
     def fn(actor, t):
+        if hasattr(actor, "flight_v6"):
+            return actor.flight_v6(t)
         h = 0.0
         for (t0, hh, dur) in sorted(actor.fly_keys):
             if t >= t0 + dur:
@@ -882,7 +888,8 @@ def build_beat(plan, i):
             reactions.append((t, a))
         elif verb == "fly":                          # {"h": 5 (studs), "dur"}: hover with a buzz bob
             fly_to(a, t, d.get("h", 5.0), d.get("dur", 0.6))
-            S.effect(t, "sfx", name="whoosh", gain=0.5)
+            if not plan.v6 or b.get("manual_direction"):
+                S.effect(t, "sfx", name="whoosh", gain=0.5)
         elif verb == "land":
             fly_to(a, t, 0.0, d.get("dur", 0.45))
         elif verb == "hide":
@@ -1092,6 +1099,9 @@ def build_beat(plan, i):
             if plan.v5:
                 import acting_v5
                 acting_v5.perform(S, actors, b, at)
+                if plan.v6:
+                    import acting_v6
+                    acting_v6.perform(S, actors, b, at)
     # extras
     info = setinfo.get(S.set)
     life = b.get("life", [4, 2] if info.get("lanes") else [0, 0])
@@ -1139,19 +1149,33 @@ def build_beat(plan, i):
                 C.prepare(S)
                 over = actors[sh["over"]]
                 gap = math.dist(subj.bounds(t)["head"], over.bounds(t)["head"])
+                auto_over = plan.v6 and sh in b.get("_coverage", [])
                 if 3.5 < gap < 9:
-                    C.ots(S, t, subj, over, size=5.38/(gap+2.2), amount=.08,
-                          side=sh.get("side", "right"))
-                    if not _blocked(S, t, [over]):
+                    back = 3.3 if auto_over else 2.2
+                    cam = C.ots(S, t, subj, over, size=5.38/(gap+back), amount=.08,
+                                height=over.bounds(t)["head"][2]+1.65 if auto_over else None,
+                                side=sh.get("side", "right"), shoulder_offset=2.18 if auto_over else .9)
+                    if auto_over:
+                        from shot_check import shot_problems
+                        cam.info["check_parts"] = True
+                        others = [a for a in actors.values() if a is not subj]
+                        if not any(shot_problems(S, t+dt, cam, subj, others) for dt in (.05,.15,.5)):
+                            continue
+                    elif not _blocked(S, t, [over]):
                         continue
                     S.cuts.pop()
+                if auto_over:
+                    S.performance.setdefault("ots_fallbacks", []).append(t)
             subj_list = subj if isinstance(subj, list) else [subj]
             others = [x for x in actors.values() if x not in subj_list]
             c = None
             base_az = sh.get("az", 0)
+            face_y = .51 if sh.get("follow") == "face" else None
+            width = .94 if isinstance(on,list) and sh in b.get("_coverage", []) else None
             for daz in (0, 45, -45, 90, -90, 135, -135):      # auto-rotate until no cast member blocks the lens
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
-                           az=base_az + daz, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
+                           az=base_az + daz, face_y=face_y, width=width,
+                           move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
                            follow=sh.get("follow", False), pose_t=at(sh["pose_at"]) if "pose_at" in sh else None,
                            world_az=sh.get("world_az", False))
                 if not others or not _blocked(S, t, others):
@@ -1160,7 +1184,8 @@ def build_beat(plan, i):
                 c = None
             if c is None:
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
-                           az=base_az, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
+                           az=base_az, face_y=face_y, width=width,
+                           move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
                            follow=sh.get("follow", False), world_az=sh.get("world_az", False))
             if "kick" in sh:
                 C.kick(c, at(sh["kick"]))

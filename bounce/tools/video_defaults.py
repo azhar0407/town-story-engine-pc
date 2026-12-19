@@ -108,8 +108,9 @@ def resolve(plan,clip=None):
         if expressive:
             settings.setdefault("direction", "crush_jumps")
             if clip is None or path != CLIPS / "lunch_lie":
-                versions = {"crush_gravity": 2, "heartbeat_crush": 3, "lie_closer": 4}
-                version = versions.get(path.name, 5) if clip is not None and path.parent == CLIPS else 5
+                versions = {"crush_gravity": 2, "heartbeat_crush": 3, "lie_closer": 4,
+                            "blush_flight": 5, "say_name_behind": 5}
+                version = versions.get(path.name, 6) if clip is not None and path.parent == CLIPS else 6
                 settings.setdefault("acting_version", version)
         if "beats" in plan:
             settings["cast"] = {"hero": "noir", **plan.get("cast", {})}

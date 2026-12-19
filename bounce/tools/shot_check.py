@@ -123,7 +123,24 @@ def _creatures(S, t):
     return out
 
 
-def _shot_problems(S, t, cam, subj, others):
+def foreground_hit(actor, t, lens, target):
+    """Test an OTS ray per posed body part. The whole-body box spans empty air above shoulders."""
+    import anim
+    w = actor.world(t)
+    corners, _ = anim.body_points(w["eul"])
+    c, s = math.cos(w["yaw"]), math.sin(w["yaw"])
+    x,y,z = w["loc"]
+    for j in range(0, len(corners), 8):
+        points = [(x+c*a-s*b, y+s*a+c*b, z+h*w["squash"]) for a,b,h in corners[j:j+8]]
+        low = [min(axis) for axis in zip(*points)]
+        high = [max(axis) for axis in zip(*points)]
+        u = _seg_box(lens, target, low, high)
+        if u is not None and .02 < u < .9:
+            return True
+    return False
+
+
+def shot_problems(S, t, cam, subj, others):
     s = cam.sample(t)
     p, tgt, fov = list(s["pos"]), list(s["target"]), s["fov"]
     b = subj.bounds(t)
@@ -169,6 +186,9 @@ def _shot_problems(S, t, cam, subj, others):
         u = _seg_box(p, head, lo, hi)
         touching = any(c0 <= t <= c1 and {o.name, subj.name} == set(pair)        # hugging / drawing on / carrying:
                        for (pair, c0, c1) in getattr(S, "contacts", []))           # an overlap is the point
+        if (getattr(cam,"info",None) or {}).get("check_parts") and cam.info.get("fg") is o:
+            if not foreground_hit(o, t, p, head):
+                continue
         if u is not None and 0.02 < u < 0.9 and not touching:
             out.append("BLOCK: %s stands between the lens and %s" % (o.name, subj.name))
     for name, lo, hi in _prop_boxes(S, t):
@@ -196,7 +216,7 @@ def check(S, fps=12):
         for subj in subs:                       # every subject of a group shot must read (face, not blocked)
             others = [a for a in cast if a is not subj]
             for t in (min(t1 - 0.02, t0 + 0.15), (t0 + t1) / 2):
-                for m in _shot_problems(S, t, cam, subj, others):
+                for m in shot_problems(S, t, cam, subj, others):
                     if len(subs) > 1 and m.startswith(("TINY", "EDGE: %s's head is at" % subj.name)):
                         continue                # group shots: size/edge judged on the group, not each member
                     key = (m.split(":")[0], subj.name, m.split(" ")[1])

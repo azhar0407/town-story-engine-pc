@@ -158,10 +158,12 @@ def compile_layers(data,out):
             lid = st.get("lid") or ("both" if st.get("blink") or face=="blink" else None)
             half=st.get("half_lid") if not lid else None
             mouth = st.get("mouth")
+            if perf.get("v6") and mouth == "REST":
+                mouth = None
             gaze = 0
             if perf.get("expressive") and st.get("gaze") and layout=="noir":
                 gaze = max(-1,min(1,round(st["gaze"][0]/25)))
-            if raw in CUES:
+            if raw in CUES or perf.get("v6") and raw in ALIASES:
                 st["expression"]=raw
             if st.get("gaze") and perf.get("expressive"):
                 gaze=max(-1,min(1,round(st["gaze"][0]/25)))

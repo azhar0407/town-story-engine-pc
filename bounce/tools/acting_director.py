@@ -48,16 +48,19 @@ class Director:
         self.cut = 0
         self.v3 = None
         self.v4 = None
-        self.v5 = None
-        if settings.get("acting_version") in (3,4,5):
+        self.v5 = self.v6 = None
+        if settings.get("acting_version") in (3,4,5,6):
             from acting_v3 import Acting
             self.v3 = Acting(settings)
-        if settings.get("acting_version") in (4,5):
+        if settings.get("acting_version") in (4,5,6):
             from acting_v4 import Director
             self.v4 = Director(settings)
-        if settings.get("acting_version") == 5:
+        if settings.get("acting_version") in (5,6):
             from acting_v5 import Director as V5
             self.v5 = V5(settings)
+        if settings.get("acting_version") == 6:
+            from acting_v6 import Director as V6
+            self.v6 = V6(settings)
 
     def dialogue(self, b, names, original, time, duration, i):
         windows = []
@@ -185,6 +188,8 @@ class Director:
         if self.v5:
             self.v5.direct(b,names,locked,original,windows,time,duration,i,
                            shots if auto else None,CHOICES)
+        if self.v6:
+            self.v6.direct(b,names,locked,windows,time,duration,i,shots if auto else None,CHOICES)
 
     def interact(self, b, names, locked, original, windows, time, duration, i):
         for n,who in enumerate(names):
