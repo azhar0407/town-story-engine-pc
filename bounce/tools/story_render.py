@@ -90,8 +90,12 @@ if ANIM_STYLE == "expressive":
             if action["do"]=="speak":
                 inputs.add(os.path.join(clip,action["audio"]) if "audio" in action else str(dialogue_file(clip)))
     digest = hashlib.sha256(b"expressive-4")
-    if _plan.get("acting_version") == 7:
+    if _plan.get("acting_version") in (7,8):
         inputs.add(os.path.join(B, "tools", "acting_v7.py"))
+    if _plan.get("acting_version")==8:
+        for module in ("tools/acting_v8.py","tools/camera_v8.py","tools/review_v8.py",
+                       "tools/delivery_v8.py","render/blender_render.py"):
+            inputs.add(os.path.join(B,module))
     digest.update(json.dumps(_plan,sort_keys=True).encode())
     for path in sorted(inputs):
         if os.path.isfile(path):
@@ -168,7 +172,7 @@ if not args.only_post:
     if not all(results):
         sys.exit(1)
 
-if production or (_plan.get("acting_version") in (4,5,6,7) and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps"):
+if production or (_plan.get("acting_version") in (4,5,6,7,8) and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps"):
     from visual_review import rendered
     rendered(clip,story.SEGMENTS,production=production,
              expected=[b-a for _,start,end,*_ in story.SEGMENTS
@@ -182,6 +186,7 @@ for f in glob.glob(os.path.join(fdir, "*.png")):
 import foley  # noqa: E402
 sfx, pairs, amb = [], [], []
 caption_rows = {}
+accents8 = []
 prev_set = None
 for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     f0, f1 = story.frames_of(t0, t1)
@@ -194,6 +199,7 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     for k,row in enumerate(bake.get("performance",{}).get("caption_rows",[])):
         caption_rows[f0+k] = row
     base = f0 / FPS
+    accents8.extend([[base+t,kind] for t,kind in bake.get("performance",{}).get("accents8",[])])
     fx, bed = foley.segment(bake, base, set_name, prev_set)
     sfx += fx
     if bed and args.ambience:          # ambience beds read as hiss/noise to the user: off unless asked for
@@ -231,7 +237,7 @@ post.captions(fdir, data)
 
 # ------------------------------------------------------------------ 4. audio + encode
 subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
-               check=True, env=dict(os.environ, MUSIC_DB=args.music_db, MUSIC_MOOD=MUSIC_MOOD))
+               check=True, env=dict(os.environ, TOWN_ACCENTS=json.dumps(accents8), MUSIC_DB=args.music_db, MUSIC_MOOD=MUSIC_MOOD))
 post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
 silent = os.path.join(clip, "silent.mp4")
 post.encode(fdir, silent, FPS)

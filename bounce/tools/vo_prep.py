@@ -16,12 +16,14 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "audio_tools"))
 import narrate as N  # noqa: E402
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from video_defaults import resolve
 
 clip, script = sys.argv[1], sys.argv[2]
 target = float(sys.argv[3]) if len(sys.argv) > 3 else 145.0
 maxp = float(sys.argv[4]) if len(sys.argv) > 4 else 0.22
 A = os.path.join(clip, "audio")
-raw = [os.path.join(A, f) for f in os.listdir(A) if f.startswith("vo_raw")][0]
+raw = sorted(os.path.join(A, f) for f in os.listdir(A) if f.startswith("vo_raw"))[0]
 SR = N.SR
 
 
@@ -42,6 +44,14 @@ def write(path, a, sr):
 
 a = read(raw, SR)
 a = N.tidy(a, SR, maxp)
+plan_file = os.path.join(clip,"plan.json")
+toks = open(script, encoding="utf8").read().split()
+align = N.aligner()
+if os.path.isfile(plan_file) and resolve(json.load(open(plan_file,encoding="utf8")),clip).get("acting_version")==8:
+    from delivery_v8 import shape
+    a, delivery = shape(a, SR, toks, align(a,toks))
+    with open(os.path.join(A,"delivery_v8.json"),"w") as log:
+        json.dump(delivery,log,indent=2)
 d0 = len(a) / SR
 speed = min(1.25, max(1.0, d0 / target))
 tight = os.path.join(A, "_tight.wav")
@@ -51,12 +61,11 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a", "atempo
                 "-ac", "1", out48], check=True)
 a = read(out48, SR)
 dur = len(a) / SR
-toks = open(script, encoding="utf8").read().split()
-align = N.aligner()
 T = align(a, toks)
+miss = sum(x is None for x in T)
 T = N.fill(T, toks, dur)
 json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3)),
           open(os.path.join(clip, "timings.json"), "w"), indent=0)
-miss = sum(1 for x in align(a, toks) if x is None)
+
 print("raw %.1fs  tidy %.1fs  speed %.3f  final %.1fs  words %d  unaligned %d" % (
     len(read(raw, SR)) / SR, d0, speed, dur, len(toks), miss))

@@ -471,6 +471,42 @@ def _ground_z(x, y):
 # texture variants (assets/avatars_classic/<avatar>/faces_dynamic/<face>.png,
 # or avatar.json "face_variants" mapping); a missing variant keeps the base
 # head texture and emotion is carried by the body pose.
+# A per-actor material copy keeps temporary complexion changes off shared skin.
+tints8 = {}
+drops8 = {}
+for actor_name, rig in rigs.items():
+    cues = {fr["actors"][actor_name]["fx8"][0] for fr in frames
+            if "fx8" in fr["actors"][actor_name]}
+    if not cues:
+        continue
+    head8 = rig["parts"]["Head"]
+    if "sweat" in cues:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=1)
+        drop = bpy.context.active_object
+        drop.parent = head8
+        drop.data.materials.append(bsets.mat("sweat8", "#74d7ff", .25))
+        drop.hide_render = True
+        drops8[actor_name] = drop
+    if cues & {"pale", "blush"}:
+        for slot in head8.material_slots:
+            material = slot.material
+            if not material or not material.node_tree:
+                continue
+            slot.link = "OBJECT"
+            slot.material = material.copy()
+            tree = slot.material.node_tree
+            for shader in list(tree.nodes):
+                color = shader.inputs.get("Base Color") if shader.type == "BSDF_PRINCIPLED" else None
+                if color is None:
+                    continue
+                mix8 = tree.nodes.new("ShaderNodeMixRGB")
+                if color.is_linked:
+                    tree.links.new(color.links[0].from_socket, mix8.inputs[1])
+                else:
+                    mix8.inputs[1].default_value = color.default_value
+                tree.links.new(mix8.outputs[0], color)
+                mix8.inputs[0].default_value = 0
+                tints8.setdefault(actor_name, []).append(mix8)
 face_nodes = {}
 for name, rig in rigs.items():
     head = rig["parts"]["Head"]
@@ -765,6 +801,15 @@ def _apply_frame(scn, *_):
             show = vis and t0 <= t_now <= t1
             for o in objs:
                 o.hide_render = not show
+        kind8, power8 = st.get("fx8", ("", 0))
+        for tint in tints8.get(name, ()):
+            tint.inputs[2].default_value = (1, .13, .12, 1) if kind8 == "blush" else (.92, .9, .83, 1)
+            tint.inputs[0].default_value = power8 * (.21 if kind8 == "blush" else .28)
+        if name in drops8:
+            drop = drops8[name]
+            drop.hide_render = not vis or not power8
+            drop.location = (.51, .48, .19-.24*power8)
+            drop.scale = (.072*power8, .072*power8, .14*power8)
         if name in HOLES:
             root, objs = HOLES[name]
             depth = -st["loc"][2]

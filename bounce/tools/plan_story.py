@@ -135,12 +135,16 @@ class Plan:
         self.duration = dur
         self.direction_issues = []
         self.enhanced = (self.style == "expressive" and self.p.get("direction") == "crush_jumps"
-                         and self.p.get("acting_version") in (2,3,4,5,6,7))
+                         and self.p.get("acting_version") in (2,3,4,5,6,7,8))
         self.v3 = self.enhanced and self.p["acting_version"] >= 3
         self.v4 = self.v3 and self.p["acting_version"] >= 4
         self.v5 = self.v4 and self.p["acting_version"] >= 5
-        self.v6 = self.v5 and self.p["acting_version"] in (6,7)
-        self.v7 = self.v6 and self.p["acting_version"] == 7
+        self.v6 = self.v5 and self.p["acting_version"] in (6,7,8)
+        self.v7 = self.v6 and self.p["acting_version"] in (7,8)
+        self.v8 = self.v7 and self.p["acting_version"] == 8
+        if self.v8:
+            import acting_v8
+            acting_v8.prepare(self.p, _at)
         if self.v5:
             import acting_v5
             acting_v5.prepare(self.p, _at)
@@ -688,6 +692,9 @@ def build_beat(plan, i):
             reactions.append((t, a))
         elif verb == "wave":
             A.wave(a, t, side=d.get("side", "r"), face=d.get("face", "happy"))
+        elif verb == "point" and d.get("_aim8"):
+            if d.get("face"):
+                a.face(t, d["face"])
         elif verb == "point":
             A.point(a, t, at_xy=tuple(d.get("xy", (0.0, 8.0))), face=d.get("face"))
         elif verb == "face":
@@ -1103,6 +1110,9 @@ def build_beat(plan, i):
                 if plan.v6:
                     import acting_v6
                     acting_v6.perform(S, actors, b, at)
+                    if plan.v8:
+                        import acting_v8
+                        acting_v8.perform(S, actors, b, at)
     # extras
     info = setinfo.get(S.set)
     life = b.get("life", [4, 2] if info.get("lanes") else [0, 0])

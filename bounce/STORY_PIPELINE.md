@@ -139,9 +139,50 @@ choreography and its camera. Both remain subject to direction checks. Review DIR
 in check and preview, then correct the staging before final export. Inspect the preview for emotion
 and sight lines since automatic word cues cannot infer every story twist.
 
+### Acting version 8
+
+New expressive plans default to `acting_version: 8` with `direction: "crush_jumps"`.
+V8 includes the V7 stack below and adds 25 production controls:
+
+1. Pointing solves toward a named actor.
+2. Pointing can solve toward a world-space XY or XYZ target.
+3. Authors may specify the left hand.
+4. Authors may specify the right hand.
+5. Authors may specify both hands.
+6. When unspecified, the target's side determines the pointing hand.
+7. The semantic check compares the narrated hand count/side with the staged action.
+8. The semantic check compares a named narration target with the staged target.
+9. Rigid arm inverse kinematics aims the arm toward the target.
+10. Torso yaw turns toward the target while preserving a three-quarter face.
+11. The support leg counter-rotates during that turn.
+12. Foot planting corrects the pose shift so the supporting foot stays in place.
+13. Three-dimensional gaze leads the head turn toward the target.
+14. A resisted point adds a restrained oscillation.
+15. A resisted point uses the other hand as a counter-action.
+16. Generated filler arm gestures yield to an authored point.
+17. Automatic coverage orbits to include actor, target and pointing hand.
+18. Camera framing keeps the eye and target inside safe screen bounds.
+19. Optional hand/eye inserts are timed from an authored point peak.
+20. `V8 REVIEW` measures projected wrist and target visibility at the reveal.
+21. The review checks pointing direction and hand separation across reveal frames.
+22. Important expression cues stay protected through the V8 acting pass.
+23. Optional `face_fx` adds a restrained blush tint.
+24. Optional `face_fx` adds pallor or a sweat drop without replacing the face expression.
+25. Recorded English narration gets phrase-level pace and pause shaping from its words,
+    punctuation and measured quiet gaps; the final processed WAV is force-aligned again.
+
+The audio mixer also ducks music and comic effects at measured gesture and punchline accents.
+Render and performance fingerprints include the V8 direction, camera, review, delivery and
+face FX code. Existing episode folders retain their explicit or mapped acting version; V8
+applies to new plans.
+
+Run `python tools/check_acting_v8.py` for isolated behavior checks. Review the `v8` section
+of `visual_review.json` alongside inherited V7/V6 findings and inspect rendered frames.
+Semantic and projection checks are diagnostics; they do not replace visual review.
+
 ### Acting version 7
 
-New expressive plans default to `acting_version: 7` with `direction: "crush_jumps"`.
+New expressive plans default to `acting_version: 7` when explicitly selected, with `direction: "crush_jumps"`.
 Omit shots or use an empty list. Manual shots retain their timing and framing.
 V7 extends the V6 controls below. Use word-aligned audio before directing actions.
 

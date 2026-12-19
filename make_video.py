@@ -281,10 +281,10 @@ def cmd_check(a):
                         print("PRODUCTION",issue)
                         bad += 1
         if result.get("v7"):
-            for issue in policy.enforce(raw, [p for row in result["v7"] for p in row["issues"]]):
+            for issue in policy.enforce(raw, [p for row in result.get("v7", [])+result.get("v8", []) for p in row["issues"]]):
                 print("PRODUCTION",issue)
                 bad += 1
-        version = "V7" if "v7" in result else "V6" if "v6" in result else "V5" if "v5" in result else "V4"
+        version = "V8" if "v8" in result else "V7" if "v7" in result else "V6" if "v6" in result else "V5" if "v5" in result else "V4"
         print(version, json.dumps(result["texture_bases"]))
         print(version,"shots",result["shots"])
         if "v5" in result:

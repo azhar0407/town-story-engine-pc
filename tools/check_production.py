@@ -44,7 +44,7 @@ class Policy(unittest.TestCase):
              patch.object(qc,"alignment",return_value=self.stats),redirect_stdout(output):
             make_video.cmd_check(SimpleNamespace(name="fixture"))
         self.assertIn("\n0 problem(s)",output.getvalue())
-        self.assertIn("V7 REVIEW",output.getvalue())
+        self.assertIn("V8 REVIEW",output.getvalue())
 
     def test_package(self):
         folder = self.root/"upload-packages"
@@ -155,7 +155,7 @@ class Policy(unittest.TestCase):
         result = review.report()
         qc.metrics(result,self.plan)
         self.assertEqual(result["v6"]["errors"],[])
-        print("V7 REVIEW",result["warnings"])
+        print("V8 REVIEW",result["warnings"])
 
 
 if __name__=="__main__":

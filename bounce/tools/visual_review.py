@@ -44,6 +44,7 @@ class Review:
         self.bases = defaultdict(Counter)
         self.notes = []
         self.v7 = []
+        self.v8 = []
         self.pixel_stats = None
         self.shots = 0
         self.seconds = 0
@@ -110,6 +111,9 @@ class Review:
                 from motion_review import MotionReview
                 self.motion = MotionReview()
             self.motion.inspect(data,beat,views,self.notes)
+        if perf.get("v8"):
+            import review_v8
+            self.v8.append(review_v8.inspect(data,beat))
         if perf.get("v7"):
             import review_v7
             if self.pixel_stats is None:
@@ -170,6 +174,8 @@ class Review:
         quality = self.quality.report(self.notes) if self.quality else None
         result = dict(shots=self.shots,seconds=round(self.seconds,2),expressions=dict(self.faces),
                       texture_bases=dict(self.bases),warnings=list(dict.fromkeys(self.notes)))
+        if self.v8:
+            result["v8"] = self.v8
         if self.v7:
             result["v7"] = self.v7
             import review_v7
@@ -205,7 +211,7 @@ def rendered(clip,segments,production=False,expected=None):
     result = review.report()
     if production:
         policy.metrics(result,plan)
-        issues.extend(issue for row in result.get("v7", []) for issue in row["issues"])
+        issues.extend(issue for row in result.get("v7", [])+result.get("v8", []) for issue in row["issues"])
         result["warnings"].extend(pixel_notes)
         for i,b in enumerate(plan["beats"]):
             if b.get("key_beat") and i not in result["noir_visible"]:
@@ -214,7 +220,7 @@ def rendered(clip,segments,production=False,expected=None):
                       production_errors=policy.enforce(plan,issues))
     (Path(clip)/"visual_review.json").write_text(json.dumps(result,indent=2),encoding="utf8")
     for warning in result["warnings"]:
-        print("V7 REVIEW" if "v7" in result else "V6 REVIEW" if "v6" in result else "V5 REVIEW" if "v5" in result else "V4 REVIEW",warning)
+        print("V8 REVIEW" if "v8" in result else "V7 REVIEW" if "v7" in result else "V6 REVIEW" if "v6" in result else "V5 REVIEW" if "v5" in result else "V4 REVIEW",warning)
     errors = result.get("v6",{}).get("errors",[])+result.get("production_errors",[])
     if errors:
         raise ValueError("V6 export check: " + ", ".join(errors))

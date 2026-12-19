@@ -19,7 +19,7 @@ class Acting(unittest.TestCase):
     def test_profiles(self):
         self.assertEqual(set(acting.RHYTHM), set(defaults.OFFICIAL))
         self.assertEqual(len(set(acting.RHYTHM.values())), 10)
-        self.assertEqual(defaults.resolve({})["acting_version"], 7)
+        self.assertEqual(defaults.resolve({})["acting_version"], 8)
         self.assertEqual(defaults.resolve({}, defaults.CLIPS/"im_fine")["acting_version"], 6)
         director = acting.Direction()
         self.assertEqual(director.choose({"text": "Why?"}, "peek", ["shrug"], None, {}), "chin_touch")
@@ -60,7 +60,7 @@ class Acting(unittest.TestCase):
         ]
         with TemporaryDirectory() as temp:
             path = Path(temp)/"plan.json"
-            path.write_text(json.dumps(dict(beats=beats, romance=True)))
+            path.write_text(json.dumps(dict(beats=beats, romance=True, acting_version=7)))
             plan = ps.Plan(temp)
             self.assertTrue(plan.v7)
             self.assertEqual(plan.p["beats"][3]["shots"], beats[3]["shots"])

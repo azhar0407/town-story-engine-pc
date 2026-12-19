@@ -104,6 +104,23 @@ def make(clip, provider=None, voice=None, speed=None):
     provider = provider or cfg.get("provider", "edge")
     speed = float(speed or cfg.get("speed", 1.1))
     text = open(os.path.join(clip, "script.txt"), encoding="utf8").read().strip()
+    plan_file = os.path.join(clip, "plan.json")
+    if os.path.isfile(plan_file):
+        import json
+        from bounce.tools.video_defaults import resolve
+        with open(plan_file, encoding="utf8") as src:
+            current = resolve(json.load(src),clip)
+        if current.get("acting_version")==8:
+            # Use a separate directory so a failed network call cannot truncate a take.
+            from tempfile import TemporaryDirectory
+            folder = os.path.join(clip,"audio")
+            os.makedirs(folder, exist_ok=True)
+            with TemporaryDirectory(dir=folder) as temp:
+                path = edge(text,"en-US-AndrewNeural",speed,temp)
+                output = os.path.join(folder,"vo_raw.mp3")
+                os.replace(path,output)
+            print("Voice made with free edge-tts en-US-AndrewNeural")
+            return output
     out_dir = os.path.join(clip, "audio")
     os.makedirs(out_dir, exist_ok=True)
     for old in ("vo_raw.mp3", "vo_raw.wav"):

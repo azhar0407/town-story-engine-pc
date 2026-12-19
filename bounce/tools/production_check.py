@@ -24,9 +24,15 @@ def fingerprint(folder):
     for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"captions.json", dialogue_file(root)):
         h.update(hashlib.sha256(path.read_bytes() if path.exists() else b"").digest())
     raw = json.loads((root/"plan.json").read_bytes())
-    if resolve(raw, root).get("acting_version") == 7:
+    if resolve(raw, root).get("acting_version") in (7,8):
         for module in ("acting_v7.py", "review_v7.py"):
             h.update(Path(__file__).with_name(module).read_bytes())
+    if resolve(raw, root).get("acting_version")==8:
+        project = Path(__file__).resolve().parents[2]
+        for module in ("bounce/tools/acting_v8.py","bounce/tools/camera_v8.py",
+                       "bounce/tools/review_v8.py","audio_tools/delivery_v8.py",
+                       "bounce/render/blender_render.py"):
+            h.update((project/module).read_bytes())
     return h.hexdigest()
 
 
@@ -179,7 +185,11 @@ def audit(folder,plan,final=False):
     import picture_check
     errors = list(cast_issues(plan))
     issues = list(defects(plan))
-    if Path(folder).resolve() == CLIPS / "im_fine" and plan.get("acting_version", 6) == 6:
+    if resolve(plan,folder).get("acting_version")==8:
+        from review_v8 import defects as hand_defects
+        issues.extend(hand_defects(plan))
+    prior = {CLIPS / "im_fine": 6, CLIPS / "secret_hands": 7}.get(Path(folder).resolve())
+    if prior and plan.get("acting_version", prior) == prior:
         issues = [(k, v) for k, v in issues if k != "acting_version"]
     for i,missing,waived,_ in picture_check.check_plan(plan):
         for word,need in missing:
