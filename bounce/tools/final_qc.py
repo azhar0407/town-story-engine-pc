@@ -1,0 +1,130 @@
+"""Decode the actual delivery file, including captions, grading and any later FX."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import cv2
+import numpy as np
+
+B = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(B/name) for name in ("core","moves","camera")]
+import production_check
+from review_v7 import hair_risk
+from review_v9 import landmarks
+from visual_review import heads, readable
+import shots
+
+
+def altered(im, original, x, y, r):
+    top,left = max(0,y-r),max(0,x-r)
+    a = im[top:y+r,left:x+r]
+    b = original[top:y+r,left:x+r]
+    if not a.size:
+        return False
+    delta = cv2.absdiff(a,b)
+    return (delta.max(axis=2)>65).mean()>.39
+
+
+def inspect(folder, video=None, resolution=(1080,1920)):
+    folder = Path(folder)
+    path = Path(video) if video else folder/"out.mp4"
+    result = folder/"final_qc.json"
+    # Never leave a successful report attached to a failed rerun.
+    result.write_text(json.dumps(dict(video=str(path),status="incomplete")),encoding="utf8")
+    plan = json.loads((folder/"plan.json").read_bytes())
+    with path.open("rb") as stream:
+        h = hashlib.sha256()
+        for block in iter(lambda:stream.read(1024*1024),b""):
+            h.update(block)
+    errors, warnings = [], []
+    capture = cv2.VideoCapture(str(path))
+    width,height = (int(capture.get(k)) for k in (cv2.CAP_PROP_FRAME_WIDTH,cv2.CAP_PROP_FRAME_HEIGHT))
+    fps = capture.get(cv2.CAP_PROP_FPS)
+    if (width,height)!=resolution:
+        errors.append(f"wrong size {width}x{height}, expected {resolution}")
+    meta = json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-of","json",str(path)]))
+    audio = next((s for s in meta["streams"] if s["codec_type"]=="audio"),None)
+    count = expected = 0
+    previous = None
+    still = 0
+    active = {}
+    def flag(key,problem,threshold=3,warning=False):
+        last,run = active.get(key,(-1,0))
+        run = run+1 if last==count-1 else 1
+        active[key] = count,run
+        if run==threshold:
+            (warnings if warning else errors).append(f"frame {count-run+1}: {problem}")
+    try:
+        for i,_ in enumerate(plan["beats"]):
+            segment = folder/"segs"/str(i)
+            data = json.loads((segment/"bake.json").read_bytes())
+            perf = data["performance"]
+            expected += len(data["frames"])
+            if abs(data["fps"]-fps)>.025:
+                errors.append(f"beat {i}: wrong fps {fps}")
+            for j,f in enumerate(data["frames"],1):
+                ok,im = capture.read()
+                if not ok:
+                    break
+                count += 1
+                tiny = cv2.resize(im,(144,256),interpolation=cv2.INTER_AREA)
+                if previous is not None and cv2.absdiff(tiny,previous).mean()<.33:
+                    still += 1
+                    if still==round(fps*1.25):
+                        warnings.append(f"frame {count-still}: check for frozen image")
+                else:
+                    still = 0
+                previous = tiny
+                view = dict(heads(f))
+                faces = {n:p for n,p in view.items() if n in perf.get("cast_v4",data["actors"]) and readable(n,view)}
+                problem = production_check.blocked(tiny,list(faces.values()))
+                if problem:
+                    flag("blocked",problem)
+                targets = []
+                for n,p in faces.items():
+                    if hair_risk(im,p):
+                        flag(("eyes",n),f"inspect {n} eyes",5,True)
+                    targets.append((n,p[0],p[1],max(4,round(p[3]*170))))
+                for e in perf.get("actions9",[]):
+                    if e["start"]<=f["t"]<=e["end"]:
+                        for k,p in enumerate(landmarks(f,e)[2:]):
+                            u,v,d = shots.project(f["cam"],p)
+                            if d>0 and 0<u<1 and 0<v<1:
+                                targets.append((f"{e['kind']} {k}",u,v,6))
+                if targets:
+                    raw = cv2.imread(str(segment/"frames"/f"{j:04d}.png"),cv2.IMREAD_REDUCED_COLOR_4)
+                    if raw is None:
+                        raise ValueError(f"missing clean reference beat {i} frame {j}")
+                    ref = cv2.resize(raw,(144,256),interpolation=cv2.INTER_AREA)
+                    for name,u,v,r in targets:
+                        if altered(tiny,ref,round(144*u),round(256*v),r):
+                            flag(("overlay",name),f"possible overlay obscures {name}")
+        if capture.read()[0]:
+            errors.append("extra frames after last beat")
+    finally:
+        capture.release()
+    if count!=expected or not count:
+        errors.append(f"decoded {count} of {expected} expected frames")
+    if not audio or not fps or abs(float(audio.get("duration",0))-count/fps)>.20:
+        errors.append("missing audio or audio/video length mismatch")
+    report = dict(video=str(path),sha256=h.hexdigest(),frames=count,expected=expected,fps=fps,
+                  width=width,height=height,errors=errors,warnings=warnings,
+                  status="failed" if errors else "review" if warnings else "passed")
+    result.write_text(json.dumps(report,indent=2),encoding="utf8")
+    print("V9 FINAL QC",count,"frames",report["status"],result)
+    for warning in warnings:
+        print("V9 REVIEW",warning)
+    if errors:
+        raise ValueError("V9 FINAL QC: "+", ".join(errors))
+    return report
+
+
+if __name__=="__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("clip")
+    parser.add_argument("--video",help="inspect an external post-FX delivery file")
+    args = parser.parse_args()
+    inspect(args.clip,args.video)

@@ -180,7 +180,11 @@ for aname, items in (data.get("held") or {}).items():
 
 # World-space props for solved two-person handoffs and pen-to-paper contact.
 contact_objects={}
-for ev in data.get("performance",{}).get("contacts",[]):
+perf = data.get("performance",{})
+if any(f.get("shadows9") for f in frames):
+    import shadow_v9
+    shadow_v9.build(scene, frames, bsets.mat("Shadow9","#19182a",.95))
+for ev in perf.get("contacts",[])+perf.get("actions9",[]):
     if ev["kind"] not in ("write","hand_over"):
         continue
     anchor=bpy.data.objects.new("Contact_"+ev["id"],None)
@@ -192,9 +196,20 @@ for ev in data.get("performance",{}).get("contacts",[]):
         ob.rotation_euler=(math.pi-.18,-.24,0)
         ob.location=-(ob.rotation_euler.to_matrix() @ Vector((0,0,2.74*.62)))
         children=[ob]+list(ob.children_recursive)
+    elif ev.get("item","phone") not in ("phone","camera"):
+        import proplib
+        sys.path.insert(0, os.path.join(os.path.dirname(HERE), "core"))
+        import propinfo
+        item = ev["item"]
+        root = proplib.build(item, parent=anchor)
+        depth = propinfo.size(item)[2]
+        if depth < .25 and item != "ticket":
+            root.rotation_euler.x = -math.pi/2
+        root.location = -(root.rotation_euler.to_matrix() @ Vector((0,0,depth*.5)))
+        children = [root]+list(root.children_recursive)
     else:
         anchor.rotation_euler.z=math.pi-.26
-        children=_hand_item("phone",anchor)
+        children=_hand_item(ev.get("item","phone"),anchor)
         for ob in children:
             ob.location+=Vector((0,-.18,1.2))
     contact_objects[ev["id"]]=(anchor,children)

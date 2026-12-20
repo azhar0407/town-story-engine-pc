@@ -49,6 +49,12 @@ def _evidence(b, cast=None):
     for d in b.get("do", []):
         v = d.get("do")
         ev.add("verb:" + str(v))
+        if v == "shadow":
+            ev.add("verb:" + d.get("motion","point"))
+        if v == "grab_sleeve" or d.get("gesture") == "grab_sleeve":
+            ev.add("verb:grab")
+        if v == "cap_pull":
+            ev.update({"verb:pull","held:hat","held:*"})
         if v=="gesture" and d.get("gesture")=="hand_over" and d.get("target"):
             ev.update({"verb:give","held:"+d.get("item","phone"),"held:*"})
         if v == "hold":

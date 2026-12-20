@@ -139,9 +139,48 @@ choreography and its camera. Both remain subject to direction checks. Review DIR
 in check and preview, then correct the staging before final export. Inspect the preview for emotion
 and sight lines since automatic word cues cannot infer every story twist.
 
+### Acting version 9
+
+New expressive plans default to `acting_version: 9` with `direction: "crush_jumps"`.
+Set version 8 explicitly to retain V8. V9 adds these 25 checks and acting controls on top
+of the earlier versions.
+
+1. **Narrated action matching** maps spoken verbs, named subjects, targets, props and negation to staged actions.
+2. **Action visibility** samples the performer, target and contact or shadow across the action peak in the actual camera view.
+3. **Subject-aware camera** frames the moving actor, active speaker, named target and required listeners together when the moment calls for it.
+4. **Physical contact solving** uses both actors’ arm reach to stage a handoff, sleeve grab or cap pull.
+5. **Single-prop transfer** animates one item between sender and receiver and keeps it in the receiver’s hand through the hold.
+6. **Independent shadow motion** builds articulated shadow limbs with their own pointing, stretching, slumping, waving and grabbing.
+7. **World-space shadow effects** follow the cast and set under camera movement and are rendered as part of the scene.
+8. **Action completion** checks travel distance, contact, shadow movement and successful receipt at the word-aligned peak.
+9. **Context-matched gestures** selects from the line’s emotion and avoids repeating recent gestures.
+10. **Gesture transition blending** eases movement in and out around the action.
+11. **Asymmetric body motion** varies the arms, head and torso instead of mirroring a rigid pose.
+12. **Weight shifts** counter-rotate the legs and plant a support foot.
+13. **Anticipation and follow-through** add a small preparation and recovery around generated gestures.
+14. **Character activity balance** tracks how much each lead moves and favors quieter beats when activity runs high.
+15. **Pose continuity** carries an unfixed pose into the next beat when the set and position still match.
+16. **Hair and eye visibility** gives the newer Zoe and Rex hair room above the eyes and checks the final image for likely fringe obstruction.
+17. **Emotional progression** adds a short, protected follow-up expression after important reactions.
+18. **Expression diversity** avoids letting one face dominate a character’s readable shots.
+19. **Eye contact and attention** aims the head and gaze at the current action, listener or romantic partner.
+20. **Listener reactions** lets a listening character answer during the spoken line.
+21. **Romantic interaction** gives Noir and Polly staggered glances, a brief shy look-away and a shared readable ending when the story supports it.
+22. **Cause-action-response coverage** sequences setup, action and reaction shots around the event.
+23. **Adaptive camera rhythm** adjusts cut spacing and changes repeated compositions.
+24. **Opening and ending direction** prioritizes an understandable opening and a shared final frame when both characters belong in the ending.
+25. **Final MP4 visual QC** decodes the finished file after captions and audio, then checks dimensions, frame count, audio duration, obstruction, freeze risk, eye coverage and overlays over important action areas.
+
+Action timing uses the supplied word-aligned narration. If a beat leaves too little time
+for a physical action, V9 reports the short window and omits the gesture instead of staging
+a brief placeholder. Fix the beat boundary or action timing before preview. Review the
+`v9` row in `visual_review.json` and `final_qc.json`. Final QC is an additional signal.
+Inspect the exported video itself and resolve or explain every warning before delivery.
+Run `python tools/check_acting_v9.py` for focused behavior checks.
+
 ### Acting version 8
 
-New expressive plans default to `acting_version: 8` with `direction: "crush_jumps"`.
+Plans that explicitly set `acting_version: 8` retain V8 with `direction: "crush_jumps"`.
 V8 includes the V7 stack below and adds 25 production controls:
 
 1. Pointing solves toward a named actor.
@@ -173,10 +212,10 @@ V8 includes the V7 stack below and adds 25 production controls:
 
 The audio mixer also ducks music and comic effects at measured gesture and punchline accents.
 Render and performance fingerprints include the V8 direction, camera, review, delivery and
-face FX code. Existing episode folders retain their explicit or mapped acting version; V8
-applies to new plans.
+face FX code. Existing episode folders retain their explicit or mapped acting version. V8
+applies only when the plan explicitly selects version 8.
 
-Run `python tools/check_acting_v8.py` for isolated behavior checks. Review the `v8` section
+Run `python tools/check_acting_v8.py` for isolated V8 behavior checks. Review the `v8` section
 of `visual_review.json` alongside inherited V7/V6 findings and inspect rendered frames.
 Semantic and projection checks are diagnostics; they do not replace visual review.
 

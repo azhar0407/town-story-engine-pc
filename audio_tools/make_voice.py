@@ -110,7 +110,7 @@ def make(clip, provider=None, voice=None, speed=None):
         from bounce.tools.video_defaults import resolve
         with open(plan_file, encoding="utf8") as src:
             current = resolve(json.load(src),clip)
-        if current.get("acting_version")==8:
+        if current.get("acting_version") in (8,9):
             # Use a separate directory so a failed network call cannot truncate a take.
             from tempfile import TemporaryDirectory
             folder = os.path.join(clip,"audio")

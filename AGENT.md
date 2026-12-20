@@ -13,9 +13,9 @@ Grandma Rose dan Mayor Grant yang boleh tampil, termasuk di latar. Pertahankan k
 Principal Cole dan semua identitas visual resmi. Cast lama termasuk Milo, Mia, Jax, Nora,
 Ben, Zoe lama dan semua karakter bundel lain sudah pensiun. Jangan ubah episode arsip.
 
-Untuk video baru gunakan [V8](bounce/STORY_PIPELINE.md#acting-version-8) dengan gaya
+Untuk video baru gunakan [V9](bounce/STORY_PIPELINE.md#acting-version-9) dengan gaya
 `crush_jumps`. Biarkan mesin memilih versi otomatis dan susunan kamera untuk adegan biasa.
-Periksa bagian `v8`, `v7`, `regression_v7`, temuan V6 yang diwarisi, `V8 REVIEW` dan hasil preview setiap kali memproduksi episode. Episode arsip mempertahankan versi asalnya.
+Periksa bagian `v9`, `v8`, `v7`, `regression_v7`, temuan V6 yang diwarisi, `V9 REVIEW` dan hasil preview setiap kali memproduksi episode. Episode arsip mempertahankan versi asalnya.
 
 Tandai setiap beat kunci dengan `key_beat: true`, hadirkan Noir, tulis narasi dari sudut
 pandangnya dan jalankan `make_video.py check`. Contoh staging lama tidak mengubah aturan ini.

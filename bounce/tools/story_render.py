@@ -35,7 +35,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.dirname(HERE)
 ROOT = os.path.dirname(B)
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE] + [os.path.join(B, name) for name in ("core", "moves", "camera")]
 import hashlib
 import post  # noqa: E402
 
@@ -90,12 +90,14 @@ if ANIM_STYLE == "expressive":
             if action["do"]=="speak":
                 inputs.add(os.path.join(clip,action["audio"]) if "audio" in action else str(dialogue_file(clip)))
     digest = hashlib.sha256(b"expressive-4")
-    if _plan.get("acting_version") in (7,8):
+    if _plan.get("acting_version") in (7,8,9):
         inputs.add(os.path.join(B, "tools", "acting_v7.py"))
-    if _plan.get("acting_version")==8:
+    if _plan.get("acting_version") in (8,9):
         for module in ("tools/acting_v8.py","tools/camera_v8.py","tools/review_v8.py",
-                       "tools/delivery_v8.py","render/blender_render.py"):
+                       "../audio_tools/delivery_v8.py","render/blender_render.py"):
             inputs.add(os.path.join(B,module))
+    if _plan.get("acting_version")==9:
+        digest.update(policy.fingerprint(clip).encode())
     digest.update(json.dumps(_plan,sort_keys=True).encode())
     for path in sorted(inputs):
         if os.path.isfile(path):
@@ -172,7 +174,7 @@ if not args.only_post:
     if not all(results):
         sys.exit(1)
 
-if production or (_plan.get("acting_version") in (4,5,6,7,8) and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps"):
+if production or (_plan.get("acting_version") in (4,5,6,7,8,9) and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps"):
     from visual_review import rendered
     rendered(clip,story.SEGMENTS,production=production,
              expected=[b-a for _,start,end,*_ in story.SEGMENTS
@@ -244,4 +246,7 @@ post.encode(fdir, silent, FPS)
 out = os.path.join(clip, "out.mp4")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
+if _plan.get("acting_version")==9:
+    from final_qc import inspect
+    inspect(clip,out,tuple(map(int,args.res.split("x"))))
 print("done ->", out)

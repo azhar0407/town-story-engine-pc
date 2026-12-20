@@ -17,7 +17,7 @@ def defects(plan):
         if beat.get("manual_direction"):
             continue
         text = beat["text"].lower()
-        points = [a for a in beat.get("do",[]) if a["do"]=="point"]
+        points = [a for a in beat.get("do",[]) if a["do"]=="point" or (a["do"]=="shadow" and a.get("motion","point")=="point")]
         side = expected(text)
         if side and not points and not re.search(r"\b(not|never|didn't|wouldn't)\b", text):
             yield f"b{i}.hands8", "stage the narrated hand with a point action"

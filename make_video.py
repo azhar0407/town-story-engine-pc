@@ -173,6 +173,13 @@ def _hook_action(S, secs=1.0, fps=24):
     crowd surge; measured as the farthest point from where they started, so a fall-and-bounce counts), a moving
     prop travels 2.5+ studs (crash, thrown object, vehicle), or a body visibly changes size (girth 0.3+)."""
     fr = S.bake(fps)["frames"][:int(secs * fps)]
+    if getattr(S,"performance",{}).get("actions9"):
+        from review_v9 import on_screen
+        for e in S.performance["actions9"]:
+            if e["kind"]=="shadow":
+                path = [f["shadow_tips9"][e["id"]][0] for f in fr if on_screen(f,e)]
+                if len(path)>=4 and max(math.dist(path[0],p) for p in path)>=1.25:
+                    return True,"visible independent shadow motion"
     people = size = 0.0
     for n in fr[0]["actors"]:
         p0, g0 = fr[0]["actors"][n]["loc"], fr[0]["actors"][n].get("girth", 0.0)
@@ -281,10 +288,10 @@ def cmd_check(a):
                         print("PRODUCTION",issue)
                         bad += 1
         if result.get("v7"):
-            for issue in policy.enforce(raw, [p for row in result.get("v7", [])+result.get("v8", []) for p in row["issues"]]):
+            for issue in policy.enforce(raw, [p for row in result.get("v7", [])+result.get("v8", [])+result.get("v9", []) for p in row["issues"]]):
                 print("PRODUCTION",issue)
                 bad += 1
-        version = "V8" if "v8" in result else "V7" if "v7" in result else "V6" if "v6" in result else "V5" if "v5" in result else "V4"
+        version = "V9" if "v9" in result else "V8" if "v8" in result else "V7" if "v7" in result else "V6" if "v6" in result else "V5" if "v5" in result else "V4"
         print(version, json.dumps(result["texture_bases"]))
         print(version,"shots",result["shots"])
         if "v5" in result:

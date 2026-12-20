@@ -24,15 +24,20 @@ def fingerprint(folder):
     for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"captions.json", dialogue_file(root)):
         h.update(hashlib.sha256(path.read_bytes() if path.exists() else b"").digest())
     raw = json.loads((root/"plan.json").read_bytes())
-    if resolve(raw, root).get("acting_version") in (7,8):
+    if resolve(raw, root).get("acting_version") in (7,8,9):
         for module in ("acting_v7.py", "review_v7.py"):
             h.update(Path(__file__).with_name(module).read_bytes())
-    if resolve(raw, root).get("acting_version")==8:
+    if resolve(raw, root).get("acting_version") in (8,9):
         project = Path(__file__).resolve().parents[2]
         for module in ("bounce/tools/acting_v8.py","bounce/tools/camera_v8.py",
                        "bounce/tools/review_v8.py","audio_tools/delivery_v8.py",
                        "bounce/render/blender_render.py"):
             h.update((project/module).read_bytes())
+    if resolve(raw, root).get("acting_version")==9:
+        for module in ("tools/acting_v9.py", "tools/camera_v9.py", "tools/action_v9.py",
+                       "tools/review_v9.py", "tools/final_qc.py", "render/shadow_v9.py",
+                       "tools/plan_story.py", "core/performance.py", "core/contact.py"):
+            h.update((project/"bounce"/module).read_bytes())
     return h.hexdigest()
 
 
@@ -132,7 +137,7 @@ def defects(plan):
         evidence = " ".join(str(d.get(k,"")) for d in actions+b.get("props",[])
                             for k in ("item","prop","name","model")).lower()
         for noun in ("fries","ladder","sandwich","cookie","hat","phone"):
-            if re.search(r"\b"+noun+r"\b",text) and noun not in evidence:
+            if re.search(r"\b"+noun+r"\b",text) and noun not in evidence and not (noun=="hat" and "cap_pull" in verbs):
                 yield prefix+noun,"missing prop "+noun
         for subject,prop in re.findall(r"\b(\w+) (?:held|stole|grabbed|carried|was holding) (?:\w+ ){0,2}?(hat|fries|sandwich|phone)\b",text):
             avatar = "noir" if subject=="i" else subject
@@ -172,7 +177,8 @@ def enforce(plan, issues):
     errors = []
     for code,message in issues:
         reason = (plan.get("waivers") or {}).get(code)
-        if isinstance(reason,str) and len(reason.strip())>=15:
+        measured = re.search(r"\.(?:visibility|completion|contact|ending|window|timing)9(?:\.|$)",code)
+        if not measured and isinstance(reason,str) and len(reason.strip())>=15:
             print("WAIVER",code,message,reason)
         else:
             errors.append(f"{code}: {message}")
@@ -185,10 +191,14 @@ def audit(folder,plan,final=False):
     import picture_check
     errors = list(cast_issues(plan))
     issues = list(defects(plan))
-    if resolve(plan,folder).get("acting_version")==8:
+    if resolve(plan,folder).get("acting_version") in (8,9):
         from review_v8 import defects as hand_defects
         issues.extend(hand_defects(plan))
-    prior = {CLIPS / "im_fine": 6, CLIPS / "secret_hands": 7}.get(Path(folder).resolve())
+    if resolve(plan,folder).get("acting_version")==9:
+        from review_v9 import defects as action_defects
+        issues.extend(action_defects(plan))
+    prior = {CLIPS / "im_fine": 6, CLIPS / "secret_hands": 7,
+             CLIPS / "shadow_tells_truth": 8}.get(Path(folder).resolve())
     if prior and plan.get("acting_version", prior) == prior:
         issues = [(k, v) for k, v in issues if k != "acting_version"]
     for i,missing,waived,_ in picture_check.check_plan(plan):

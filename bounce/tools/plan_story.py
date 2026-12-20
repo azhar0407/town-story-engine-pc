@@ -135,13 +135,17 @@ class Plan:
         self.duration = dur
         self.direction_issues = []
         self.enhanced = (self.style == "expressive" and self.p.get("direction") == "crush_jumps"
-                         and self.p.get("acting_version") in (2,3,4,5,6,7,8))
+                         and self.p.get("acting_version") in (2,3,4,5,6,7,8,9))
         self.v3 = self.enhanced and self.p["acting_version"] >= 3
         self.v4 = self.v3 and self.p["acting_version"] >= 4
         self.v5 = self.v4 and self.p["acting_version"] >= 5
-        self.v6 = self.v5 and self.p["acting_version"] in (6,7,8)
-        self.v7 = self.v6 and self.p["acting_version"] in (7,8)
-        self.v8 = self.v7 and self.p["acting_version"] == 8
+        self.v6 = self.v5 and self.p["acting_version"] in (6,7,8,9)
+        self.v7 = self.v6 and self.p["acting_version"] in (7,8,9)
+        self.v8 = self.v7 and self.p["acting_version"] in (8,9)
+        self.v9 = self.v8 and self.p["acting_version"] == 9
+        if self.v9:
+            import acting_v9
+            acting_v9.prepare(self.p, _at)
         if self.v8:
             import acting_v8
             acting_v8.prepare(self.p, _at)
@@ -549,7 +553,7 @@ def _depth_at(a, t):
 
 # ------------------------------------------------------------------ build one beat
 
-def build_beat(plan, i):
+def build_beat(plan, i, *, inherit_pose=True):
     global BELLY
     BELLY = plan.p.get("belly", True)
     b = plan.p["beats"][i]
@@ -618,11 +622,21 @@ def build_beat(plan, i):
             continue
         a = actors[d["who"]]
         busy.add(d["who"])
+        if d.get("_solve9"):
+            other = d.get("target") or d.get("to")
+            if other and verb != "shadow" and not d.get("_invalid9"):
+                busy.add(other)
+                _contact(S, a, actors[other], t, t+d["_length9"])
+            if d.get("face"):
+                a.face(t, d["face"])
+            continue
         if verb in ("walk", "run", "scurry", "carry"):
             if d.get("anticipate", True) and t > 0.12:   # counter-move before launch (upgrade 6)
                 ACT.anticipation(a, max(0.0, t - 0.1), {"torso.pitch": -5, "root.z": -0.07, "arms.swing": -12}, dur=0.1)
             gait = "walk" if verb == "walk" else verb
-            W.walk(a, t, d["to"][0], d["to"][1], scene=S, gait=gait, stop_at_end=d.get("stop", verb != "run"))
+            arrival = W.walk(a, t, d["to"][0], d["to"][1], scene=S, gait=gait, stop_at_end=d.get("stop", verb != "run"))
+            if plan.v9:
+                S.performance.setdefault("arrivals9", []).append([a.name, t, arrival])
             if d.get("face"):
                 a.face(t, d["face"])
             walkers.append((t, a))
@@ -1113,6 +1127,12 @@ def build_beat(plan, i):
                     if plan.v8:
                         import acting_v8
                         acting_v8.perform(S, actors, b, at)
+                        if plan.v9:
+                            import acting_v9
+                            previous = None
+                            if inherit_pose and b.get("_carry9"):
+                                previous = build_beat(plan, i-1, inherit_pose=False)
+                            acting_v9.perform(S, actors, b, at, previous, FPS)
     # extras
     info = setinfo.get(S.set)
     life = b.get("life", [4, 2] if info.get("lanes") else [0, 0])
@@ -1181,7 +1201,7 @@ def build_beat(plan, i):
             others = [x for x in actors.values() if x not in subj_list]
             c = None
             base_az = sh.get("az", 0)
-            face_y = .51 if sh.get("follow") == "face" else None
+            face_y = sh.get("face_y9", .51 if sh.get("follow") == "face" else None)
             width = .94 if isinstance(on,list) and sh in b.get("_coverage", []) else None
             for daz in (0, 45, -45, 90, -90, 135, -135):      # auto-rotate until no cast member blocks the lens
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),

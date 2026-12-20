@@ -37,7 +37,7 @@ class Defaults(unittest.TestCase):
     def test_creation(self):
         self.assertEqual(self.create()["beats"],[])
         p=self.create("--text","Hello. Goodbye.")
-        self.assertEqual(p["acting_version"],8)
+        self.assertEqual(p["acting_version"],9)
         self.assertEqual(len(p["beats"]),2)
         for k,v in defaults.DEFAULTS.items():
             self.assertEqual(p[k],v)
@@ -58,7 +58,7 @@ class Defaults(unittest.TestCase):
         p["beats"][0].update(place={"kid":[0,0,0],"other":[3,2,0],"hero":[-4,0,0]},life=[0,0])
         (self.clip/"plan.json").write_text(json.dumps(p))
         scene=plan_story.build_beat(plan_story.Plan(str(self.clip)),0)
-        self.assertEqual(scene.performance["hair_lift"],{"kid":.19,"other":.23})
+        self.assertEqual(scene.performance["hair_lift"],{"kid":.26,"other":.23})
 
     def test_bake(self):
         p=self.create("--text","Look over here now.")

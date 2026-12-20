@@ -8,7 +8,7 @@ commit and acting version. Never silently downgrade or overwrite local work.
 
 ## Mandatory production rules
 
-Use the current expressive defaults (currently V8, crush_jumps). Keep continuity,
+Use the current expressive defaults (currently V9, crush_jumps). Keep continuity,
 expression continuity, 3D gaze, background actors, automatic camera (omit shots or
 use an empty list), automatic foley, visual review and frame validation enabled.
 Protect important expressions with story_cues. Record any exception with a precise
@@ -27,13 +27,12 @@ to satisfy a check. Negated actions must not be performed. Use native teleport w
 three variants across repeated occurrences. Use fly/land with word peak_at when narrated.
 Target peak error ≤0.15 s, important holds 0.7–1.5 s, mean shots 0.9–1.2 s and
 32–40% arm activity per lead. Inspect consecutive and romantic framing for repetition.
-For V8, ensure pointing matches the narrated hand, target and count; review projected
-wrist/target legibility and never waive a failed point as a token action.
+For V8, ensure pointing matches the narrated hand, target and count. For V9, check action ownership, word timing, travel completion, physical contacts, props and world-space shadows on the rendered timeline. Review projected visibility and never waive a failed action as a token action.
 
 Run check and preview. Inspect frames from **every** beat including manual shots before
 final. Check foreground obstruction, slabs, head crops, duplicate faces, expression
 loss, Polly’s smile, props and literal correspondence. Record each finding following
-[the inspection procedure](README-FINAL.md#pengawasan-produksi). Report V8 REVIEW (V7/V6 REVIEW for older episodes),
+[the inspection procedure](README-FINAL.md#pengawasan-produksi). Report V9 REVIEW (V8/V7/V6 REVIEW for older episodes),
 exceptions and unresolved findings every time. Neither zero problems nor an empty
 review certifies upload quality. Inspect the final output too. Review and finish the
 automatic upload package including both titles, hook-matched description, tags,

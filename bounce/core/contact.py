@@ -12,12 +12,12 @@ def point(st,side,euler=None,depth=1.62):
     q=st["squash"]
     return np.array(st["loc"])+np.array(anim._rz(st["yaw"]))@(body*[q**-.5,q**-.5,q])
 
-def reach(st,side,target,weight):
+def reach(st,side,target,weight,*,max_nfev=22,stiffness=.045,x_scale=1.0):
     part="Right Arm" if side==1 else "Left Arm"
     old=np.array(st["joints"][part])
     def residual(e):
-        return np.r_[point(st,side,e)-target,.045*(e-old)]
-    result=least_squares(residual,old,max_nfev=22)
+        return np.r_[point(st,side,e)-target,stiffness*(e-old)]
+    result=least_squares(residual,old,max_nfev=max_nfev,x_scale=x_scale)
     e=old+weight*(result.x-old)
     st["joints"][part]=e.round(5).tolist()
     return point(st,side,e)
