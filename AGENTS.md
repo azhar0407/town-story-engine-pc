@@ -29,14 +29,42 @@ Target peak error ≤0.15 s, important holds 0.7–1.5 s, mean shots 0.9–1.2 s
 32–40% arm activity per lead. Inspect consecutive and romantic framing for repetition.
 For V8, ensure pointing matches the narrated hand, target and count. For V9, check action ownership, word timing, travel completion, physical contacts, props and world-space shadows on the rendered timeline. Review projected visibility and never waive a failed action as a token action.
 
-Run check and preview. Inspect frames from **every** beat including manual shots before
-final. Check foreground obstruction, slabs, head crops, duplicate faces, expression
-loss, Polly’s smile, props and literal correspondence. Record each finding following
-[the inspection procedure](README-FINAL.md#pengawasan-produksi). Report V9 REVIEW (V8/V7/V6 REVIEW for older episodes),
+Run check and preview. Visual QC is token-budgeted (see below): rely on the
+programmatic checks first (`make_video.py check`, `visual_review.json` warnings,
+`final_qc.json`), then inspect beats through downscaled contact sheets that group
+several beats per image, not one full-size frame or sheet per beat. Open individual
+frames only for key beats, manual shots, and beats flagged by a warning or an
+ambiguous sheet tile. Still record one concrete inspection note per beat following
+[the inspection procedure](README-FINAL.md#pengawasan-produksi), checking foreground
+obstruction, slabs, head crops, duplicate faces, expression loss, Polly’s smile,
+props and literal correspondence. Report V9 REVIEW (V8/V7/V6 REVIEW for older episodes),
 exceptions and unresolved findings every time. Neither zero problems nor an empty
-review certifies upload quality. Inspect the final output too. Review and finish the
+review certifies upload quality. Inspect the final output through a small contact
+sheet plus any flagged timestamps, not frame by frame. Review and finish the
 automatic upload package including both titles, hook-matched description, tags,
 pinned comment and platform settings before delivery.
+
+## Token budget (mandatory)
+
+Context is re-sent every turn, so cost per turn equals current context size.
+Keep sessions lean:
+
+- One session per episode milestone. Start a fresh empty session (never a branch
+  or fork, which copies the whole history) for the next episode or milestone,
+  carrying only a short written handoff. Compact at ~100k context tokens;
+  above ~150k, stop and hand off to a fresh session.
+- Never recursively list, search or measure `bounce/` (render cache, hundreds of
+  GB, >100k files). Address the exact clip folder and known filenames only.
+- Cap command output: pipe through `Select-Object -First`, `Measure-Object`,
+  or extract only the needed fields from JSON (`plan.json`, `visual_review.json`,
+  `final_qc.json`) with a script instead of printing whole files or logs.
+  Summarize logs by counts and last error lines, never dump them.
+- Visual input budget: downscale contact sheets (max ~720px wide, JPEG) and
+  group at least 6 beats per sheet where legible. Do not view the same frame
+  twice; after a fix, re-inspect only the changed beats.
+- Batch independent tool calls and instructions instead of many small turns.
+  Prefer programmatic verification (checks, metrics, ffprobe, pixel tests)
+  over looking at images whenever it can decide the question.
 
 Follow [AGENT.md](AGENT.md) and [README-FINAL.md](README-FINAL.md) for production.
 

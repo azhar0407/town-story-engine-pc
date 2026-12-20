@@ -35,13 +35,16 @@ Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bek
    awal kata maksimal 0,20 detik dan maksimal 10% pasangan meleset lebih dari 0,5 detik.
    Perbedaan durasi maksimal 0,5 detik. Jika ada captions.json, timing itu juga diuji.
    Bukti audio hilang, transkrip berbeda atau model gagal menjadi masalah produksi.
-2. Jalankan preview lengkap. Setiap PNG tiap beat, termasuk manual, diperiksa sebelum
-   assembly pada 144×256. Tiga frame berturut-turut memicu masalah bila ≥72% piksel
+2. Jalankan preview lengkap. QC visual hemat token: pemeriksaan programatis dulu,
+   lalu beat diperiksa lewat contact sheet kecil (beberapa beat per gambar,
+   maks ±720px) sebelum assembly pada 144×256. Frame individual hanya untuk
+   key beat, shot manual, dan beat yang ditandai peringatan atau tidak jelas di sheet. Tiga frame berturut-turut memicu masalah bila ≥72% piksel
    berjarak kurang dari 18 tingkat per kanal dari median, ≥72% memiliki saturasi
    di atas 130 dan hue dalam rentang 11 bin OpenCV, atau ≥92% area wajah target
    seragam. Target memakai pembicara, subjek shot atau wajah terbesar. Ini heuristik.
    Objek bertekstur dan adegan sengaja monokrom memerlukan penilaian manusia.
-3. Baca visual_review.json dan periksa setiap beat sesuai AGENTS.md. Tulis
+3. Baca ringkasan peringatan visual_review.json (ekstrak field yang perlu saja,
+   jangan cetak seluruh file) dan periksa beat sesuai anggaran token AGENTS.md. Tulis
    `inspection.json` di folder clip dengan bentuk
    `{"source":"salin nilai source dari visual_review.json","beats":["catatan beat 0","catatan beat 1"]}`.
    Beri satu catatan konkret per beat secara berurutan. Mesin memeriksa kelengkapan
@@ -69,12 +72,14 @@ Video baru otomatis memakai [animasi V9](bounce/STORY_PIPELINE.md#acting-version
 dengan kamera `crush_jumps`. Versi sebelumnya tetap tersedia untuk arsip dan plan yang
 secara eksplisit memilihnya. Biarkan `shots` kosong agar kamera mengatur dialog dan aksi.
 Gunakan `peak_at` untuk memilih kata puncak yang diucapkan. Lindungi ekspresi utama dengan
-`story_cues` dan periksa setiap beat sebelum final.
+`story_cues` dan periksa beat sebelum final sesuai anggaran token AGENTS.md
+(contact sheet berkelompok, bukan frame per beat).
 
 V9 REVIEW mencatat apakah aksi, target, kontak, perjalanan dan bayangan terlihat serta
 selesai pada waktunya. Pemeriksaan bake juga memberi peringatan jika beat terlalu pendek
 untuk aksi penuh. Periksa `visual_review.json` termasuk temuan V6–V9 dan `regression_v7`.
-Setelah ekspor final, periksa `final_qc.json` dan buka MP4 untuk menilai gambar, ekspresi,
+Setelah ekspor final, periksa ringkasan `final_qc.json` dan nilai MP4 lewat
+contact sheet kecil plus timestamp yang ditandai, untuk gambar, ekspresi,
 kontak, properti serta overlay. QC membandingkan video jadi dengan bake bersih dan bisa
 menandai area yang berubah. Periksa peringatannya secara visual sebelum menyerahkan.
 Jalankan `python tools/check_acting_v9.py` untuk uji V9 yang terisolasi.
@@ -97,7 +102,8 @@ kata tertentu, `story_cues` untuk ekspresi penting dan `approach`, `retreat` ata
 Untuk `fly` dan `land`, `peak_at` menentukan waktu tiba di ketinggian tujuan. Gunakan
 `flight_style: "slow"` untuk gerak lambat dan `lock_time: true` untuk mengunci waktu manual.
 Tinjau peringatan `V9 REVIEW` dari `make_video.py check` dan bagian `v6`, `v7`, `v8`, `v9`, `regression_v7` di `visual_review.json`
-setelah preview. Periksa hasil akhir V9 pada `final_qc.json` setelah MP4 selesai dibuat. Laporan QC akhir mencocokkan ukuran, jumlah frame, audio dan area penting dengan bake bersih. Pemeriksaan ini dapat menandai kemungkinan overlay atau frame beku. Buka videonya dan nilai setiap peringatan `V9 REVIEW` sebelum diserahkan.
+setelah preview. Periksa hasil akhir V9 pada `final_qc.json` setelah MP4 selesai dibuat. Laporan QC akhir mencocokkan ukuran, jumlah frame, audio dan area penting dengan bake bersih. Pemeriksaan ini dapat menandai kemungkinan overlay atau frame beku. Nilai setiap peringatan `V9 REVIEW` sebelum diserahkan, membuka frame hanya
+pada timestamp yang ditandai peringatan itu.
 Episode terdahulu tetap memakai versi masing-masing.
 
 Gunakan `"cast": {"hero": "noir", "friend": "polly"}` dan `"narrator": "noir"`.
