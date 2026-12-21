@@ -141,7 +141,11 @@ and sight lines since automatic word cues cannot infer every story twist.
 
 ### Acting version 12
 
-V12 leaves lighting and output untouched. Final MP4 QC now warns when a visible head region has sustained near-white clipping across sampled frames. This is a review cue, not a reliable diagnosis or automatic repair; inspect the flagged frames and judge the hair/face details yourself. Run `python tools/check_cinematic_v12.py` and `python tools/check_acting_v9.py`.
+V12 leaves lighting and output untouched. Final MP4 QC warns when a visible head region has sustained near-white clipping across sampled frames. This is a review cue, not a reliable diagnosis or automatic repair; inspect flagged frames.
+
+### Final audio QC V13
+
+V13 reports integrated loudness and true peak measured from the delivered MP4 in `final_qc.json`; loudness outside -14 LUFS ±1 or true peak above -1 dBFS is a review cue, not automatic normalization. Silence is not treated as a loudness deviation. Inspect flagged results manually. Run `python tools/check_cinematic_v12.py` and `python tools/check_acting_v9.py`.
 
 ### Acting version 11
 

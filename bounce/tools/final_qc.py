@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -17,6 +18,14 @@ from video_defaults import resolve
 from review_v9 import landmarks
 from visual_review import heads, readable
 import shots
+
+
+def parse_loudness(text):
+    integrated = re.search(r"(?:I|Integrated):\s*(-?\d+(?:\.\d+)?) LUFS", text, re.IGNORECASE)
+    peak = re.search(r"(?:True\s+)?Peak:\s*(-?\d+(?:\.\d+)?) dB(?:FS|TP)", text, re.IGNORECASE)
+    integrated = float(integrated.group(1)) if integrated else None
+    peak = float(peak.group(1)) if peak else None
+    return ((None if integrated <= -69 else integrated) if integrated is not None else None, peak)
 
 
 def overexposed(im):
@@ -53,6 +62,18 @@ def inspect(folder, video=None, resolution=(1080,1920)):
         errors.append(f"wrong size {width}x{height}, expected {resolution}")
     meta = json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-of","json",str(path)]))
     audio = next((s for s in meta["streams"] if s["codec_type"]=="audio"),None)
+    loudness_text = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", "ebur128=framelog=verbose",
+                                    "-f", "null", "-"], capture_output=True, text=True, check=True).stderr
+    integrated, peak = parse_loudness(loudness_text)
+    silent = bool(re.search(r"I:\s*(?:-inf|-70(?:\.0+)?) LUFS", loudness_text))
+    if integrated is None and audio and not silent:
+        warnings.append("could not measure integrated loudness")
+    elif integrated is not None and abs(integrated + 14) > 1.0:
+        warnings.append(f"integrated loudness {integrated:.1f} LUFS; target -14 LUFS")
+    if peak is not None and peak > -1.0:
+        warnings.append(f"true peak {peak:.1f} dBFS exceeds -1 dBFS")
+    loudness_stats = {"integrated_lufs": integrated, "target_lufs": -14.0,
+                      "true_peak_dbtp": peak, "target_true_peak_dbtp": -1.0}
     count = expected = 0
     previous = None
     still = 0
@@ -126,7 +147,7 @@ def inspect(folder, video=None, resolution=(1080,1920)):
     if not audio or not fps or abs(float(audio.get("duration",0))-count/fps)>.20:
         errors.append("missing audio or audio/video length mismatch")
     report = dict(video=str(path),sha256=h.hexdigest(),frames=count,expected=expected,fps=fps,
-                  width=width,height=height,errors=errors,warnings=warnings,
+                  width=width,height=height,loudness=loudness_stats,errors=errors,warnings=warnings,
                   status="failed" if errors else "review" if warnings else "passed")
     result.write_text(json.dumps(report,indent=2),encoding="utf8")
     print(version,"FINAL QC",count,"frames",report["status"],result)

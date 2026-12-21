@@ -69,7 +69,7 @@ use projected eye patches; these are estimates, not proof that a face is clear.
 
 V11 adds character-specific listener reaction delays and a restrained head/torso micro-response over V9 gaze tracking. V10 camera repair remains active; authored actions and fixed/contact actors are excluded. V11 is opt-in; new plans still default to V10. Run `python tools/check_acting_v11.py`.
 
-V12 adds a final-video QC warning for sustained near-white clipping in visible head regions. It does not alter lighting or render settings; check the flagged frames manually. Run `python tools/check_cinematic_v12.py`.
+V12 adds a final-video QC warning for sustained near-white clipping in visible head regions. V13 reports integrated loudness and true peak measured from the delivered MP4 in `final_qc.json`; out-of-target values need review and are not automatically fixed. Run `python tools/check_cinematic_v12.py`.
 
 V9 retains V8 body-aware pointing, expression protection and measured English delivery. It adds
 narration-to-action matching, action and target visibility, contact solving, single-object handoffs,
