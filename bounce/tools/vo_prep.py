@@ -47,7 +47,7 @@ a = N.tidy(a, SR, maxp)
 plan_file = os.path.join(clip,"plan.json")
 toks = open(script, encoding="utf8").read().split()
 align = N.aligner()
-if os.path.isfile(plan_file) and resolve(json.load(open(plan_file,encoding="utf8")),clip).get("acting_version") in (8,9):
+if os.path.isfile(plan_file) and resolve(json.load(open(plan_file,encoding="utf8")),clip).get("acting_version") in (8,9,10):
     from delivery_v8 import shape
     a, delivery = shape(a, SR, toks, align(a,toks))
     with open(os.path.join(A,"delivery_v8.json"),"w") as log:

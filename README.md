@@ -60,8 +60,13 @@ require independent narration alignment, a complete preview and written frame
 inspection before final export. Run `python tools/check_production.py` for offline
 policy tests. Set `TOWN_PUBLIC_CHECK=1` for setup checks without personal configuration.
 
-New expressive plans automatically use [acting version 9](bounce/STORY_PIPELINE.md#acting-version-9)
+New expressive plans automatically use [acting version 10](bounce/STORY_PIPELINE.md#acting-version-10)
 and the `crush_jumps` direction style. This applies to hand-written plans with no version.
+V10 varies ordinary automatic shots over a six-cut history, protects dialogue and action,
+frames named static props in free cuts and tries up to eight camera placements when a face
+is blocked. Check `v10` for repairs and remaining warnings. Both preview and MP4 review
+use projected eye patches; these are estimates, not proof that a face is clear.
+
 V9 retains V8 body-aware pointing, expression protection and measured English delivery. It adds
 narration-to-action matching, action and target visibility, contact solving, single-object handoffs,
 independent articulated shadows in world space, completed travel checks, context-matched gesture
@@ -76,11 +81,11 @@ The inherited V6 layer keeps Polly’s smile during speech, tracks eye contact a
 flight and landings to the story. The director varies full-body reactions and gestures,
 frames dialogue and reactions, and adds quiet sound effects around speech.
 
-Run `python make_video.py check <clip>` before preview. Review the `V9 REVIEW` messages
+Run `python make_video.py check <clip>` before preview. Review the `V10 REVIEW` messages
 and inspect `visual_review.json` after rendering. Active speaker visibility is a projection
 estimate. Check the eyes, mouth, contact and comic timing in the preview.
 
-Run `python tools/check_acting_v9.py`, `python tools/check_acting_v8.py`, `python tools/check_acting_v7.py` and `python tools/check_acting_v6.py` for the offline integration test. The V5 movement
+Run `python tools/check_acting_v10.py`, `python tools/check_acting_v9.py`, `python tools/check_acting_v8.py`, `python tools/check_acting_v7.py` and `python tools/check_acting_v6.py` for the offline integration test. The V5 movement
 controls (`approach`, `retreat`, `teleport`) remain available. Run `python tools/check_acting_v5.py`
 to test V5 separately. Explicit versions, archived productions and previous episodes retain
 their settings.
@@ -90,7 +95,7 @@ to the Lie Once direction style. It estimates speaker visibility and reports dom
 face textures. Preview and final renders write `visual_review.json` inside the clip folder.
 Run `python tools/check_acting_v4.py` for the offline regression test.
 
-V4 through V9 retain the [V3 controls](bounce/STORY_PIPELINE.md#acting-version-3).
+V4 through V10 retain the [V3 controls](bounce/STORY_PIPELINE.md#acting-version-3).
 Story cues protect key expressions. All ten cast members have gesture preferences,
 reaction timing and distinct movement rhythms. Camera framing follows dialogue and action.
 Captions avoid faces, hands and props when possible. Run `make_video.py check` before

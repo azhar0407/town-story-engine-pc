@@ -19,7 +19,7 @@ class Acting(unittest.TestCase):
     def test_profiles(self):
         self.assertEqual(set(acting.RHYTHM), set(defaults.OFFICIAL))
         self.assertEqual(len(set(acting.RHYTHM.values())), 10)
-        self.assertEqual(defaults.resolve({})["acting_version"], 9)
+        self.assertEqual(defaults.resolve({})["acting_version"], 10)
         self.assertEqual(defaults.resolve({}, defaults.CLIPS/"im_fine")["acting_version"], 6)
         director = acting.Direction()
         self.assertEqual(director.choose({"text": "Why?"}, "peek", ["shrug"], None, {}), "chin_touch")

@@ -135,14 +135,15 @@ class Plan:
         self.duration = dur
         self.direction_issues = []
         self.enhanced = (self.style == "expressive" and self.p.get("direction") == "crush_jumps"
-                         and self.p.get("acting_version") in (2,3,4,5,6,7,8,9))
+                         and self.p.get("acting_version") in (2,3,4,5,6,7,8,9,10))
         self.v3 = self.enhanced and self.p["acting_version"] >= 3
         self.v4 = self.v3 and self.p["acting_version"] >= 4
         self.v5 = self.v4 and self.p["acting_version"] >= 5
-        self.v6 = self.v5 and self.p["acting_version"] in (6,7,8,9)
-        self.v7 = self.v6 and self.p["acting_version"] in (7,8,9)
-        self.v8 = self.v7 and self.p["acting_version"] in (8,9)
-        self.v9 = self.v8 and self.p["acting_version"] == 9
+        self.v6 = self.v5 and self.p["acting_version"] in (6,7,8,9,10)
+        self.v7 = self.v6 and self.p["acting_version"] in (7,8,9,10)
+        self.v8 = self.v7 and self.p["acting_version"] in (8,9,10)
+        self.v9 = self.v8 and self.p["acting_version"] in (9,10)
+        self.v10 = self.v9 and self.p["acting_version"] == 10
         if self.v9:
             import acting_v9
             acting_v9.prepare(self.p, _at)
@@ -1150,9 +1151,11 @@ def build_beat(plan, i, *, inherit_pose=True):
     for name, tt, g in b.get("sfx", []):
         S.effect(at(tt), "sfx", name=name, gain=g)
     # shots
+    if plan.v10:
+        S.performance.update(v10=True, camera10=[])
     group = list(actors.values())
     if b.get("shots"):
-        for sh in b["shots"]:
+        for index, sh in enumerate(b["shots"]):
             on = sh.get("on")
             if isinstance(on, dict):                 # frame a spot (e.g. a turkey): invisible stand-in actor there
                 px = S.actor("_spot%d" % len(S.actors), avatar="noir" if plan.official else "red",
@@ -1203,7 +1206,12 @@ def build_beat(plan, i, *, inherit_pose=True):
             base_az = sh.get("az", 0)
             face_y = sh.get("face_y9", .51 if sh.get("follow") == "face" else None)
             width = .94 if isinstance(on,list) and sh in b.get("_coverage", []) else None
-            for daz in (0, 45, -45, 90, -90, 135, -135):      # auto-rotate until no cast member blocks the lens
+            repair = plan.v10 and b.get("_camera8") and sh.get("repair10")
+            if repair:
+                from camera_v10 import choose
+                end = at(b["shots"][index+1]["at"]) if index+1 < len(b["shots"]) else dur
+                c = choose(S, t, end, subj, sh, face_y)
+            for daz in (() if repair else (0, 45, -45, 90, -90, 135, -135)):      # auto-rotate until no cast member blocks the lens
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
                            az=base_az + daz, face_y=face_y, width=width,
                            move=sh.get("move", "push"), amount=sh.get("amount", 0.25),

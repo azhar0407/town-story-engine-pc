@@ -15,7 +15,7 @@ import visual_review
 
 class V8(unittest.TestCase):
     def test_defaults_and_archive_versions(self):
-        self.assertEqual(video_defaults.resolve({})["acting_version"],9)
+        self.assertEqual(video_defaults.resolve({})["acting_version"],10)
         self.assertEqual(video_defaults.resolve({},video_defaults.CLIPS/"secret_hands")["acting_version"],7)
         self.assertEqual(video_defaults.resolve({},video_defaults.CLIPS/"im_fine")["acting_version"],6)
 

@@ -27,7 +27,7 @@ class ActingV9(unittest.TestCase):
         self.assertIn("b0.action9.walk", dict(review_v9.defects(plan)))
 
     def test_default_archive_and_explicit_compatibility(self):
-        self.assertEqual(video_defaults.resolve({})["acting_version"],9)
+        self.assertEqual(video_defaults.resolve({})["acting_version"],10)
         self.assertEqual(video_defaults.resolve({},video_defaults.CLIPS/"shadow_tells_truth")["acting_version"],8)
         self.assertEqual(video_defaults.resolve({"acting_version":8})["acting_version"],8)
 

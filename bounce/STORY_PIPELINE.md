@@ -139,9 +139,27 @@ choreography and its camera. Both remain subject to direction checks. Review DIR
 in check and preview, then correct the staging before final export. Inspect the preview for emotion
 and sight lines since automatic word cues cannot infer every story twist.
 
+### Acting version 10
+
+New expressive plans use `acting_version: 10` with `direction: "crush_jumps"`.
+Omit shots or use `shots: []`. Keep `manual_direction: true` for required choreography.
+V10 keeps the V9 timeline, protected cues, dialogue windows, stunts, pointing and contacts.
+On ordinary automatic singles, six recent cuts guide angle and distance. Emotional cues
+adjust push or orbit. A free cut can show the listener just after a line, or a static
+prop at the spoken name (unique `name` or `prop`, no path/show/hide). Verify inserts manually.
+
+Before captions, the camera samples three moments per eligible shot and tries up to eight
+placements on the same side, checking actors, arms, staged boxes and known furniture tops.
+This does not trace arbitrary Blender geometry. Preview and final eye checks use projected
+R6 eye patches; inspect flagged frames for fringe, glasses, blink or lighting artifacts.
+`visual_review.json` keeps `v6`–`v9` and adds `v10` per beat. Each `cameras` entry lists
+`at` (beat seconds), `on`, `attempts`, `changed`, selected `az`, `height`, `size` and
+`remaining`. No warning is waived by a repair. Check `V10 REVIEW` and `final_qc.json`.
+Run `python tools/check_acting_v10.py` for the offline regression checks.
+
 ### Acting version 9
 
-New expressive plans default to `acting_version: 9` with `direction: "crush_jumps"`.
+Archived V9 plans use `acting_version: 9` with `direction: "crush_jumps"`.
 Set version 8 explicitly to retain V8. V9 adds these 25 checks and acting controls on top
 of the earlier versions.
 

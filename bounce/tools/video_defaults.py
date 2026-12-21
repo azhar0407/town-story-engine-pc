@@ -97,6 +97,12 @@ def archived_clip(clip):
     return path.parent == CLIPS and path.name.lower() in EXISTING | ARCHIVED
 
 
+PRIOR_VERSIONS = {"crush_gravity": 2, "heartbeat_crush": 3, "lie_closer": 4,
+                  "blush_flight": 5, "say_name_behind": 5, "im_fine": 6, "secret_hands": 7,
+                  "shadow_tells_truth": 8, "my_reflection_knocked_first": 9,
+                  "my_reflection_knocked_first_qcwork": 9, "finish_twice": 9,
+                  "bell_hidden_classroom": 9, "bell_hidden_classroom_final": 9, "walking_feet": 9}
+
 def resolve(plan,clip=None):
     if clip is not None:
         path=Path(clip).resolve()
@@ -108,10 +114,7 @@ def resolve(plan,clip=None):
         if expressive:
             settings.setdefault("direction", "crush_jumps")
             if clip is None or path != CLIPS / "lunch_lie":
-                versions = {"crush_gravity": 2, "heartbeat_crush": 3, "lie_closer": 4,
-                            "blush_flight": 5, "say_name_behind": 5, "im_fine": 6, "secret_hands": 7,
-                            "shadow_tells_truth": 8}
-                version = versions.get(path.name, 9) if clip is not None and path.parent == CLIPS else 9
+                version = PRIOR_VERSIONS.get(path.name, 10) if clip is not None and path.parent == CLIPS else 10
                 settings.setdefault("acting_version", version)
         if "beats" in plan:
             settings["cast"] = {"hero": "noir", **plan.get("cast", {})}

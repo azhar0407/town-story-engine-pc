@@ -31,7 +31,7 @@ Semua agen wajib membaca [aturan produksi](AGENTS.md) dan [aturan cast](AGENT.md
 Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bekerja.
 
 1. Jalankan `python make_video.py check <clip>` setelah alignment. Perbaiki setiap
-   PRODUCTION dan tinjau V9 REVIEW (V8/V7/V6 untuk versi lama). Pemeriksaan memakai faster-whisper small secara
+   PRODUCTION dan tinjau V10 REVIEW (V9/V8/V7/V6 untuk versi lama). Pemeriksaan memakai faster-whisper small secara
    independen pada WAV PCM 16-bit asli. Model perlu tersedia lokal atau diunduh saat
    pertama dipakai. Minimal 80% kata cocok secara berurutan. Median galat absolut
    awal kata maksimal 0,20 detik dan maksimal 10% pasangan meleset lebih dari 0,5 detik.
@@ -70,16 +70,21 @@ Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bek
 
 ## Animasi
 
-Video baru otomatis memakai [animasi V9](bounce/STORY_PIPELINE.md#acting-version-9)
+Video baru otomatis memakai [animasi V10](bounce/STORY_PIPELINE.md#acting-version-10)
 dengan kamera `crush_jumps`. Versi sebelumnya tetap tersedia untuk arsip dan plan yang
 secara eksplisit memilihnya. Biarkan `shots` kosong agar kamera mengatur dialog dan aksi.
 Gunakan `peak_at` untuk memilih kata puncak yang diucapkan. Lindungi ekspresi utama dengan
 `story_cues` dan periksa beat sebelum final sesuai anggaran token AGENTS.md
 (contact sheet berkelompok, bukan frame per beat).
 
-V9 REVIEW mencatat apakah aksi, target, kontak, perjalanan dan bayangan terlihat serta
+V10 membandingkan posisi kamera untuk shot otomatis biasa. Periksa `v10` di
+`visual_review.json`: `changed` menandai perbaikan, `remaining` berisi risiko yang masih
+perlu dilihat. Periksa mata, tangan, objek dan arah layar. Uji dengan
+`python tools/check_acting_v10.py`. Kamera manual, kontak dan aksi khusus tidak dirombak.
+
+V10 REVIEW mewarisi pemeriksaan V9 yang mencatat apakah aksi, target, kontak, perjalanan dan bayangan terlihat serta
 selesai pada waktunya. Pemeriksaan bake juga memberi peringatan jika beat terlalu pendek
-untuk aksi penuh. Periksa `visual_review.json` termasuk temuan V6–V9 dan `regression_v7`.
+untuk aksi penuh. Periksa `visual_review.json` termasuk temuan V6–V10 dan `regression_v7`.
 Setelah ekspor final, periksa ringkasan `final_qc.json` dan nilai MP4 lewat
 contact sheet kecil plus timestamp yang ditandai, untuk gambar, ekspresi,
 kontak, properti serta overlay. QC membandingkan video jadi dengan bake bersih dan bisa
@@ -92,7 +97,7 @@ Periksa sendiri frame pada waktu yang ditandai. Perbaiki pembuka yang gagal `b0.
 sebelum final. Catat alasan spesifik dalam plan jika ada pengecualian. Uji dengan
 `python tools/check_acting_v7.py`. Episode `im_fine` tetap memakai V6.
 
-Video baru otomatis memakai [animasi V9](bounce/STORY_PIPELINE.md#acting-version-9)
+Video baru otomatis memakai [animasi V10](bounce/STORY_PIPELINE.md#acting-version-10)
 dengan gaya kamera `crush_jumps`. V7 mempertahankan senyum Polly saat bicara dan saat jeda,
 mengikuti tinggi lawan bicara, memvariasikan gerak tubuh dan mengatur efek suara sesuai aksi.
 Biarkan `shots` kosong agar kamera otomatis memilih kapan menyorot pembicara, lawan bicara
@@ -103,8 +108,8 @@ kata tertentu, `story_cues` untuk ekspresi penting dan `approach`, `retreat` ata
 `teleport` untuk perpindahan terhadap karakter lain. Sisakan ruang gerak di posisi awal.
 Untuk `fly` dan `land`, `peak_at` menentukan waktu tiba di ketinggian tujuan. Gunakan
 `flight_style: "slow"` untuk gerak lambat dan `lock_time: true` untuk mengunci waktu manual.
-Tinjau peringatan `V9 REVIEW` dari `make_video.py check` dan bagian `v6`, `v7`, `v8`, `v9`, `regression_v7` di `visual_review.json`
-setelah preview. Periksa hasil akhir V9 pada `final_qc.json` setelah MP4 selesai dibuat. Laporan QC akhir mencocokkan ukuran, jumlah frame, audio dan area penting dengan bake bersih. Pemeriksaan ini dapat menandai kemungkinan overlay atau frame beku. Nilai setiap peringatan `V9 REVIEW` sebelum diserahkan, membuka frame hanya
+Tinjau peringatan `V10 REVIEW` dari `make_video.py check` dan bagian `v6`, `v7`, `v8`, `v9`, `v10`, `regression_v7` di `visual_review.json`
+setelah preview. Periksa hasil akhir V10 pada `final_qc.json` setelah MP4 selesai dibuat. Laporan QC akhir mencocokkan ukuran, jumlah frame, audio dan area penting dengan bake bersih. Pemeriksaan ini dapat menandai kemungkinan overlay atau frame beku. Nilai setiap peringatan `V10 REVIEW` sebelum diserahkan, membuka frame hanya
 pada timestamp yang ditandai peringatan itu.
 Episode terdahulu tetap memakai versi masing-masing.
 

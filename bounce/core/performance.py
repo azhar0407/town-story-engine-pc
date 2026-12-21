@@ -24,7 +24,7 @@ def configure(scene, actors, plan, beat, clock):
     scene.performance = dict(expressive=live, polish=p.get("gesture_polish",live), modes=p.get("expression_modes", {}),
                              hair=dict(p.get("hair_sway") or {}) if live else {}, hair_lift=dict(p.get("hair_lift") or {}))
     for a in actors.values():
-        if live and p.get("auto_hair_fit") and p.get("acting_version")==9 and a.avatar in ("rex","zoe"):
+        if live and p.get("auto_hair_fit") and p.get("acting_version") in (9,10) and a.avatar in ("rex","zoe"):
             scene.performance["hair_lift"].setdefault(a.name,.26 if a.avatar=="rex" else .24)
         elif live and p.get("auto_hair_fit") and a.avatar in ("rex","finn"):
             scene.performance["hair_lift"].setdefault(a.name,.19 if a.avatar=="rex" else .23)

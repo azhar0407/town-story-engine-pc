@@ -291,9 +291,11 @@ def cmd_check(a):
             for issue in policy.enforce(raw, [p for row in result.get("v7", [])+result.get("v8", [])+result.get("v9", []) for p in row["issues"]]):
                 print("PRODUCTION",issue)
                 bad += 1
-        version = "V9" if "v9" in result else "V8" if "v8" in result else "V7" if "v7" in result else "V6" if "v6" in result else "V5" if "v5" in result else "V4"
+        version = "V10" if "v10" in result else "V9" if "v9" in result else "V8" if "v8" in result else "V7" if "v7" in result else "V6" if "v6" in result else "V5" if "v5" in result else "V4"
         print(version, json.dumps(result["texture_bases"]))
         print(version,"shots",result["shots"])
+        if "v10" in result:
+            print(version,"camera repairs",sum(row["repaired"] for row in result["v10"]))
         if "v5" in result:
             stats = result["v5"]["arms_by_actor"]
             print(version,"seconds/shot",round(result["seconds"]/max(1,result["shots"]),2))

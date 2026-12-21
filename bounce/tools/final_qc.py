@@ -12,7 +12,8 @@ import numpy as np
 B = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(B/name) for name in ("core","moves","camera")]
 import production_check
-from review_v7 import hair_risk
+from camera_v10 import eye_risk
+from video_defaults import resolve
 from review_v9 import landmarks
 from visual_review import heads, readable
 import shots
@@ -35,6 +36,7 @@ def inspect(folder, video=None, resolution=(1080,1920)):
     # Never leave a successful report attached to a failed rerun.
     result.write_text(json.dumps(dict(video=str(path),status="incomplete")),encoding="utf8")
     plan = json.loads((folder/"plan.json").read_bytes())
+    version = "V10" if resolve(plan,folder).get("acting_version")==10 else "V9"
     with path.open("rb") as stream:
         h = hashlib.sha256()
         for block in iter(lambda:stream.read(1024*1024),b""):
@@ -85,7 +87,7 @@ def inspect(folder, video=None, resolution=(1080,1920)):
                     flag("blocked",problem)
                 targets = []
                 for n,p in faces.items():
-                    if hair_risk(im,p):
+                    if eye_risk(im,f,n,p,perf.get("v10")):
                         flag(("eyes",n),f"inspect {n} eyes",5,True)
                     targets.append((n,p[0],p[1],max(4,round(p[3]*170))))
                 for e in perf.get("actions9",[]):
@@ -114,11 +116,11 @@ def inspect(folder, video=None, resolution=(1080,1920)):
                   width=width,height=height,errors=errors,warnings=warnings,
                   status="failed" if errors else "review" if warnings else "passed")
     result.write_text(json.dumps(report,indent=2),encoding="utf8")
-    print("V9 FINAL QC",count,"frames",report["status"],result)
+    print(version,"FINAL QC",count,"frames",report["status"],result)
     for warning in warnings:
-        print("V9 REVIEW",warning)
+        print(version,"REVIEW",warning)
     if errors:
-        raise ValueError("V9 FINAL QC: "+", ".join(errors))
+        raise ValueError(version+" FINAL QC: "+", ".join(errors))
     return report
 
 

@@ -7,7 +7,7 @@ import re
 import statistics
 from pathlib import Path
 
-from video_defaults import CLIPS, DEFAULTS, OFFICIAL, archived_clip, resolve, dialogue_file, cast_issues, style
+from video_defaults import CLIPS, PRIOR_VERSIONS, DEFAULTS, OFFICIAL, archived_clip, resolve, dialogue_file, cast_issues, style
 
 PREVIOUS = set("""anim_test_10s blush_flight crush_gravity demo dont_waste_lunch empty_chair
 expressive_lab gesture_lab gesture_polish heartbeat_crush lie_closer lunch_lie say_name_behind""".split())
@@ -24,19 +24,23 @@ def fingerprint(folder):
     for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"captions.json", dialogue_file(root)):
         h.update(hashlib.sha256(path.read_bytes() if path.exists() else b"").digest())
     raw = json.loads((root/"plan.json").read_bytes())
-    if resolve(raw, root).get("acting_version") in (7,8,9):
+    if resolve(raw, root).get("acting_version") in (7,8,9,10):
         for module in ("acting_v7.py", "review_v7.py"):
             h.update(Path(__file__).with_name(module).read_bytes())
-    if resolve(raw, root).get("acting_version") in (8,9):
+    if resolve(raw, root).get("acting_version") in (8,9,10):
         project = Path(__file__).resolve().parents[2]
         for module in ("bounce/tools/acting_v8.py","bounce/tools/camera_v8.py",
                        "bounce/tools/review_v8.py","audio_tools/delivery_v8.py",
                        "bounce/render/blender_render.py"):
             h.update((project/module).read_bytes())
-    if resolve(raw, root).get("acting_version")==9:
+    if resolve(raw, root).get("acting_version") in (9,10):
         for module in ("tools/acting_v9.py", "tools/camera_v9.py", "tools/action_v9.py",
                        "tools/review_v9.py", "tools/final_qc.py", "render/shadow_v9.py",
                        "tools/plan_story.py", "core/performance.py", "core/contact.py"):
+            h.update((project/"bounce"/module).read_bytes())
+    if resolve(raw,root).get("acting_version") == 10:
+        for module in ("tools/camera_v10.py", "tools/shot_check.py", "tools/acting_director.py",
+                       "camera/shots.py", "core/propinfo.py", "tools/visual_review.py"):
             h.update((project/"bounce"/module).read_bytes())
     return h.hexdigest()
 
@@ -192,14 +196,14 @@ def audit(folder,plan,final=False):
     import picture_check
     errors = list(cast_issues(plan))
     issues = list(defects(plan))
-    if resolve(plan,folder).get("acting_version") in (8,9):
+    if resolve(plan,folder).get("acting_version") in (8,9,10):
         from review_v8 import defects as hand_defects
         issues.extend(hand_defects(plan))
-    if resolve(plan,folder).get("acting_version")==9:
+    if resolve(plan,folder).get("acting_version") in (9,10):
         from review_v9 import defects as action_defects
         issues.extend(action_defects(plan))
-    prior = {CLIPS / "im_fine": 6, CLIPS / "secret_hands": 7,
-             CLIPS / "shadow_tells_truth": 8}.get(Path(folder).resolve())
+    path = Path(folder).resolve()
+    prior = PRIOR_VERSIONS.get(path.name) if path.parent == CLIPS else None
     if prior and plan.get("acting_version", prior) == prior:
         issues = [(k, v) for k, v in issues if k != "acting_version"]
     for i,missing,waived,_ in picture_check.check_plan(plan):
@@ -281,11 +285,11 @@ def scan(folder, data, index, beat, notes=None, pixels=None):
             targets = [max(view,key=lambda n:view[n][3])]
         regions = [view[n] for n in targets if isinstance(n,str) and n in view]
         if notes is not None and perf.get("v7"):
-            from review_v7 import hair_risk
+            from camera_v10 import eye_risk
             if pixels is not None:
                 pixels.add(im, j-1, f.get("cut", 0))
             for n in set(x for x in targets if isinstance(x, str) and x in view):
-                if hair_risk(im, view[n]):
+                if eye_risk(im, f, n, view[n], perf.get("v10")):
                     last, count = fringe.get(n, (-1, 0))
                     count = count+1 if last == j-1 else 1
                     fringe[n] = j, count

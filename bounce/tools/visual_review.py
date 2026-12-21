@@ -46,6 +46,7 @@ class Review:
         self.v7 = []
         self.v8 = []
         self.v9 = []
+        self.v10 = []
         self.pixel_stats = None
         self.shots = 0
         self.seconds = 0
@@ -115,6 +116,12 @@ class Review:
         if perf.get("v8"):
             import review_v8
             self.v8.append(review_v8.inspect(data,beat))
+        if perf.get("v10"):
+            cameras = perf["camera10"]
+            self.v10.append(dict(beat=beat, cameras=cameras, repaired=sum(c["changed"] for c in cameras)))
+            for c in cameras:
+                for reason in c["remaining"]:
+                    self.notes.append(f"beat {beat} at {c['at']}s: {c['on']} camera: {reason}")
         if perf.get("v9"):
             import review_v9
             self.v9.append(review_v9.inspect(data,beat))
@@ -180,6 +187,8 @@ class Review:
                       texture_bases=dict(self.bases),warnings=list(dict.fromkeys(self.notes)))
         if self.v8:
             result["v8"] = self.v8
+        if self.v10:
+            result["v10"] = self.v10
         if self.v9:
             result["v9"] = self.v9
         if self.v7:
@@ -226,7 +235,7 @@ def rendered(clip,segments,production=False,expected=None):
                       production_errors=policy.enforce(plan,issues))
     (Path(clip)/"visual_review.json").write_text(json.dumps(result,indent=2),encoding="utf8")
     for warning in result["warnings"]:
-        print("V9 REVIEW" if "v9" in result else "V8 REVIEW" if "v8" in result else "V7 REVIEW" if "v7" in result else "V6 REVIEW" if "v6" in result else "V5 REVIEW" if "v5" in result else "V4 REVIEW",warning)
+        print("V10 REVIEW" if "v10" in result else "V9 REVIEW" if "v9" in result else "V8 REVIEW" if "v8" in result else "V7 REVIEW" if "v7" in result else "V6 REVIEW" if "v6" in result else "V5 REVIEW" if "v5" in result else "V4 REVIEW",warning)
     errors = result.get("v6",{}).get("errors",[])+result.get("production_errors",[])
     if errors:
-        raise ValueError(("V9" if "v9" in result else "V6")+" export check: " + ", ".join(errors))
+        raise ValueError(("V10" if "v10" in result else "V9" if "v9" in result else "V6")+" export check: " + ", ".join(errors))

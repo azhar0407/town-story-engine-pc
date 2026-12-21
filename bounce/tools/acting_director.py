@@ -46,22 +46,24 @@ class Director:
         self.recent = deque(maxlen=5)
         self.issues = []
         self.cut = 0
+        if settings.get("acting_version") == 10:
+            self.camera10 = deque(maxlen=6)
         self.v3 = None
         self.v4 = None
         self.v5 = self.v6 = self.v9 = None
-        if settings.get("acting_version") == 9:
+        if settings.get("acting_version") in (9,10):
             from acting_v9 import Director
             self.v9 = Director(settings)
-        if settings.get("acting_version") in (3,4,5,6,7,8,9):
+        if settings.get("acting_version") in (3,4,5,6,7,8,9,10):
             from acting_v3 import Acting
             self.v3 = Acting(settings)
-        if settings.get("acting_version") in (4,5,6,7,8,9):
+        if settings.get("acting_version") in (4,5,6,7,8,9,10):
             from acting_v4 import Director
             self.v4 = Director(settings)
-        if settings.get("acting_version") in (5,6,7,8,9):
+        if settings.get("acting_version") in (5,6,7,8,9,10):
             from acting_v5 import Director as V5
             self.v5 = V5(settings)
-        if settings.get("acting_version") in (6,7,8,9):
+        if settings.get("acting_version") in (6,7,8,9,10):
             from acting_v6 import Director as V6
             self.v6 = V6(settings)
 
@@ -202,6 +204,9 @@ class Director:
                 direct(b, shots if auto else None, windows, time, duration)
                 if self.v9:
                     self.v9.direct(b,i,names,original,shots if auto else None,windows,time,duration,CHOICES)
+                    if auto and self.settings["acting_version"] == 10:
+                        from camera_v10 import direct
+                        direct(b, shots, windows, duration, self.camera10)
 
     def interact(self, b, names, locked, original, windows, time, duration, i):
         for n,who in enumerate(names):
