@@ -32,6 +32,12 @@ def overexposed(im):
     return bool(im.size and (im.min(axis=2) >= 250).mean() > .18)
 
 
+def opening_motion(frames):
+    if len(frames) < 2:
+        return None
+    return round(sum(cv2.absdiff(a,b).mean() for a,b in zip(frames,frames[1:])) / (len(frames)-1), 3)
+
+
 def altered(im, original, x, y, r):
     top,left = max(0,y-r),max(0,x-r)
     a = im[top:y+r,left:x+r]
@@ -75,6 +81,7 @@ def inspect(folder, video=None, resolution=(1080,1920)):
     loudness_stats = {"integrated_lufs": integrated, "target_lufs": -14.0,
                       "true_peak_dbtp": peak, "target_true_peak_dbtp": -1.0}
     count = expected = 0
+    opening_frames = []
     previous = None
     still = 0
     active = {}
@@ -98,6 +105,8 @@ def inspect(folder, video=None, resolution=(1080,1920)):
                     break
                 count += 1
                 tiny = cv2.resize(im,(144,256),interpolation=cv2.INTER_AREA)
+                if count / fps <= 3.0:
+                    opening_frames.append(tiny)
                 # Flag sustained near-white clipping in visible face regions, not bright backgrounds.
                 for n, (u, v, _, radius, _) in heads(f):
                     x, y = round(u * width), round(v * height)
@@ -144,10 +153,14 @@ def inspect(folder, video=None, resolution=(1080,1920)):
         capture.release()
     if count!=expected or not count:
         errors.append(f"decoded {count} of {expected} expected frames")
+    motion = opening_motion(opening_frames)
+    if motion is not None and motion < 1.0:
+        warnings.append(f"opening motion {motion:.3f}/255 is low; review first 3 seconds for a weak hook")
     if not audio or not fps or abs(float(audio.get("duration",0))-count/fps)>.20:
         errors.append("missing audio or audio/video length mismatch")
     report = dict(video=str(path),sha256=h.hexdigest(),frames=count,expected=expected,fps=fps,
-                  width=width,height=height,loudness=loudness_stats,errors=errors,warnings=warnings,
+                  width=width,height=height,loudness=loudness_stats,opening_motion_3s=motion,
+                  errors=errors,warnings=warnings,
                   status="failed" if errors else "review" if warnings else "passed")
     result.write_text(json.dumps(report,indent=2),encoding="utf8")
     print(version,"FINAL QC",count,"frames",report["status"],result)

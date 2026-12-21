@@ -145,7 +145,11 @@ V12 leaves lighting and output untouched. Final MP4 QC warns when a visible head
 
 ### Final audio QC V13
 
-V13 reports integrated loudness and true peak measured from the delivered MP4 in `final_qc.json`; loudness outside -14 LUFS ±1 or true peak above -1 dBFS is a review cue, not automatic normalization. Silence is not treated as a loudness deviation. Inspect flagged results manually. Run `python tools/check_cinematic_v12.py` and `python tools/check_acting_v9.py`.
+V13 reports integrated loudness and true peak measured from the delivered MP4 in `final_qc.json`; loudness outside -14 LUFS ±1 or true peak above -1 dBFS is a review cue, not automatic normalization. Silence is not treated as a loudness deviation.
+
+### Retention QC V14
+
+V14 measures average frame-to-frame pixel change in the first three seconds of the delivered MP4. Very low motion raises a review warning for a potentially static opening. This cannot determine whether the premise or action communicates the hook; inspect it manually. Run `python tools/check_cinematic_v14.py`.
 
 ### Acting version 11
 

@@ -70,7 +70,7 @@ Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bek
 
 ## Animasi
 
-V12 menambahkan peringatan QC untuk clipping putih berkepanjangan di area kepala yang terlihat pada MP4 final. V13 mencatat integrated loudness dan true peak MP4 final di `final_qc.json`; hasil di luar target -14 LUFS ±1 atau di atas -1 dBFS memerlukan tinjauan. Hening terukur tidak dianggap sebagai loudness yang gagal. Ini hanya pemeriksaan, bukan normalisasi atau perbaikan otomatis. Lihat hasilnya; uji dengan `python tools/check_cinematic_v12.py`.
+V12 menambahkan peringatan QC untuk clipping putih berkepanjangan di area kepala yang terlihat pada MP4 final. V13 mencatat integrated loudness dan true peak MP4 final di `final_qc.json`; hasil di luar target -14 LUFS ±1 atau di atas -1 dBFS memerlukan tinjauan, bukan normalisasi otomatis. V14 juga memperingatkan jika gerakan rata-rata pada tiga detik pertama terlalu rendah. Ini hanya sinyal visual, bukan penilaian makna hook; tinjau pembuka secara manual. Uji dengan `python tools/check_cinematic_v14.py`.
 
 V11 opsional (`acting_version: 11`) mewarisi kamera V10 dan menambahkan jeda reaksi pendengar berbasis kepribadian, dengan gerak mikro kepala/badan yang halus di atas pelacakan tatapan V9. Aksi tertulis dan karakter yang terkunci/kontak tidak diubah; V10 tetap default. Uji dengan `python tools/check_acting_v11.py`.
 
