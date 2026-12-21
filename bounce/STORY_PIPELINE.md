@@ -139,6 +139,10 @@ choreography and its camera. Both remain subject to direction checks. Review DIR
 in check and preview, then correct the staging before final export. Inspect the preview for emotion
 and sight lines since automatic word cues cannot infer every story twist.
 
+### Acting version 11
+
+V11 is opt-in with `acting_version: 11`; V10 remains the default. It inherits V10 camera behavior and V9 staging. During dialogue, free listeners receive character-specific delayed response windows based on their personality latency, followed by a small head/torso micro-response layered over V9 gaze. The speaker, fixed/contact actors and dialogue too short for a response are excluded. Authored actions remain unchanged. Run `python tools/check_acting_v11.py` plus the V10 and V9 regression checks.
+
 ### Acting version 10
 
 New expressive plans use `acting_version: 10` with `direction: "crush_jumps"`.

@@ -217,7 +217,7 @@ class Director:
         self.last_sound = -10.
         self.camera = Coverage()
         self.v7 = None
-        if plan.get("acting_version") in (7,8,9,10):
+        if plan.get("acting_version") in (7,8,9,10,11):
             from acting_v7 import Direction
             self.v7 = Direction()
 

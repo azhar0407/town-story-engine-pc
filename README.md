@@ -67,6 +67,8 @@ frames named static props in free cuts and tries up to eight camera placements w
 is blocked. Check `v10` for repairs and remaining warnings. Both preview and MP4 review
 use projected eye patches; these are estimates, not proof that a face is clear.
 
+V11 adds character-specific listener reaction delays and a restrained head/torso micro-response over V9 gaze tracking. V10 camera repair remains active; authored actions and fixed/contact actors are excluded. V11 is opt-in; new plans still default to V10. Run `python tools/check_acting_v11.py`.
+
 V9 retains V8 body-aware pointing, expression protection and measured English delivery. It adds
 narration-to-action matching, action and target visibility, contact solving, single-object handoffs,
 independent articulated shadows in world space, completed travel checks, context-matched gesture

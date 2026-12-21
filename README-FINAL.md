@@ -70,6 +70,8 @@ Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bek
 
 ## Animasi
 
+V11 opsional (`acting_version: 11`) mewarisi kamera V10 dan menambahkan jeda reaksi pendengar berbasis kepribadian, dengan gerak mikro kepala/badan yang halus di atas pelacakan tatapan V9. Aksi tertulis dan karakter yang terkunci/kontak tidak diubah; V10 tetap default. Uji dengan `python tools/check_acting_v11.py`.
+
 Video baru otomatis memakai [animasi V10](bounce/STORY_PIPELINE.md#acting-version-10)
 dengan kamera `crush_jumps`. Versi sebelumnya tetap tersedia untuk arsip dan plan yang
 secara eksplisit memilihnya. Biarkan `shots` kosong agar kamera mengatur dialog dan aksi.
