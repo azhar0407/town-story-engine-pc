@@ -31,13 +31,14 @@ import os
 import shutil
 import subprocess
 import sys
+import hashlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.dirname(HERE)
 ROOT = os.path.dirname(B)
 sys.path[:0] = [HERE] + [os.path.join(B, name) for name in ("core", "moves", "camera")]
-import hashlib
 import post  # noqa: E402
+from segment_cache import fingerprint as segment_fingerprint  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("clip")
@@ -80,31 +81,34 @@ if production:
     if problems and final_export:
         sys.exit("Correct production problems before final export.")
 # Expressive clips depend on dialogue samples and inherited faces from prior beats.
-PERF_STAMP = {}
+PERF_STAMP = {"fingerprint_version": 1} if ANIM_STYLE == "expressive" else {}
+PERF_INPUTS = {os.path.join(clip,"story.py")}
 if ANIM_STYLE == "expressive":
-    inputs = {_pp,os.path.join(clip,"timings.json")}
+    PERF_INPUTS.add(os.path.join(clip,"timings.json"))
     if _plan.get("auto_lip_sync"):
-        inputs.add(str(dialogue_file(clip)))
+        PERF_INPUTS.add(str(dialogue_file(clip)))
     for beat in _plan.get("beats",[]):
         for action in beat.get("do",[]):
             if action["do"]=="speak":
-                inputs.add(os.path.join(clip,action["audio"]) if "audio" in action else str(dialogue_file(clip)))
-    digest = hashlib.sha256(b"expressive-4")
-    if _plan.get("acting_version") in (7,8,9,10):
-        inputs.add(os.path.join(B, "tools", "acting_v7.py"))
+                PERF_INPUTS.add(os.path.join(clip,action["audio"]) if "audio" in action else str(dialogue_file(clip)))
+    if _plan.get("acting_version") in (7,8,9,10,11):
+        PERF_INPUTS.add(os.path.join(B, "tools", "acting_v7.py"))
     if _plan.get("acting_version") in (8,9,10):
         for module in ("tools/acting_v8.py","tools/camera_v8.py","tools/review_v8.py",
                        "../audio_tools/delivery_v8.py","render/blender_render.py"):
-            inputs.add(os.path.join(B,module))
+            PERF_INPUTS.add(os.path.join(B,module))
     if _plan.get("acting_version") in (9,10):
-        digest.update(policy.fingerprint(clip).encode())
-    digest.update(json.dumps(_plan,sort_keys=True).encode())
-    for path in sorted(inputs):
-        if os.path.isfile(path):
-            with open(path,"rb") as fh:
-                digest.update(fh.read())
-    PERF_STAMP["performance"] = digest.hexdigest()
+        for module in ("tools/acting_v9.py","tools/camera_v9.py","tools/action_v9.py",
+                       "tools/review_v9.py","tools/plan_story.py","core/performance.py",
+                       "core/contact.py","render/shadow_v9.py","tools/final_qc.py"):
+            PERF_INPUTS.add(os.path.join(B,module))
+    if _plan.get("acting_version") == 10:
+        for module in ("tools/camera_v10.py","tools/shot_check.py","tools/acting_director.py",
+                       "camera/shots.py","core/propinfo.py","tools/visual_review.py"):
+            PERF_INPUTS.add(os.path.join(B,module))
+# ponytail: stage-specific render code belongs here; add a path when a new engine input is introduced.
 CAPTION_HIGHLIGHT = (not args.no_caption_highlight) and bool(_plan.get("caption_highlight", True))
+
 
 spec = importlib.util.spec_from_file_location("story", os.path.join(clip, "story.py"))
 story = importlib.util.module_from_spec(spec)
@@ -137,13 +141,14 @@ if not args.only_post:
             except Exception:
                 st = {}
             now = dict(res=args.res, samples=args.samples, quality=args.quality, dof=args.dof,
-                       anim_style=ANIM_STYLE, **PERF_STAMP)
+                       anim_style=ANIM_STYLE, segment_fingerprint=segment_fingerprint(
+                           _plan, story.SEGMENTS, i, PERF_INPUTS))
             if any(st.get(k) != v for k, v in now.items()):
                 return False, "settings changed (%s)" % ", ".join(
                     "%s %s->%s" % (k, st.get(k), v) for k, v in now.items() if st.get(k) != v)
             return True, "cached, stamp ok"
-        if PERF_STAMP:
-            return False, "missing expressive stamp"
+        if ANIM_STYLE == "expressive":
+            return False, "missing segment fingerprint"
         return True, "cached, no stamp (pre-upgrade render)"
 
     def render_seg(i):
@@ -162,7 +167,8 @@ if not args.only_post:
         ok = "done ->" in r.stdout
         if ok:
             json.dump(dict(res=args.res, samples=args.samples, quality=args.quality, dof=args.dof,
-                           anim_style=ANIM_STYLE, **PERF_STAMP),
+                           anim_style=ANIM_STYLE, segment_fingerprint=segment_fingerprint(
+                           _plan, story.SEGMENTS, i, PERF_INPUTS)),
                       open(os.path.join(out, "render_stamp.json"), "w"))
         print("segment %d %s %s" % (i, story.SEGMENTS[i][0], "ok" if ok else "FAILED"), flush=True)
         if not ok:

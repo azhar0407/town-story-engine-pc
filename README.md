@@ -71,6 +71,8 @@ V11 adds character-specific listener reaction delays and a restrained head/torso
 
 V12 adds a final-video QC warning for sustained near-white clipping in visible head regions. V13 reports integrated loudness and true peak measured from the delivered MP4 in `final_qc.json`; out-of-target values need review and are not automatically fixed. V14 warns when measured frame-to-frame motion across the first three seconds is very low. It cannot judge whether the story hook makes sense; review the opening manually. Run `python tools/check_cinematic_v14.py`.
 
+V15 stamps expressive renders per segment. An edit to a beat invalidates that segment and later beats that inherit continuity, without invalidating earlier segments. `--force` still renders all requested segments. Check with `python tools/check_segment_cache_v15.py`.
+
 V9 retains V8 body-aware pointing, expression protection and measured English delivery. It adds
 narration-to-action matching, action and target visibility, contact solving, single-object handoffs,
 independent articulated shadows in world space, completed travel checks, context-matched gesture

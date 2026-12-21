@@ -151,6 +151,10 @@ V13 reports integrated loudness and true peak measured from the delivered MP4 in
 
 V14 measures average frame-to-frame pixel change in the first three seconds of the delivered MP4. Very low motion raises a review warning for a potentially static opening. This cannot determine whether the premise or action communicates the hook; inspect it manually. Run `python tools/check_cinematic_v14.py`.
 
+### Incremental segment rendering V15
+
+Each segment cache stamp includes a fingerprint of its timing, generated segment, relevant plan beats and render inputs. With continuity enabled, changes to an earlier beat invalidate that beat and later dependent segments; unrelated later beats do not invalidate earlier segments. Use `--force` to render all requested segments regardless of fingerprints. Run `python tools/check_segment_cache_v15.py`.
+
 ### Acting version 11
 
 V11 is opt-in with `acting_version: 11`; V10 remains the default. It inherits V10 camera behavior and V9 staging. During dialogue, free listeners receive character-specific delayed response windows based on their personality latency, followed by a small head/torso micro-response layered over V9 gaze. The speaker, fixed/contact actors and dialogue too short for a response are excluded. Authored actions remain unchanged. Run `python tools/check_acting_v11.py` plus the V10 and V9 regression checks.
