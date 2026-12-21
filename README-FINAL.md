@@ -70,6 +70,8 @@ Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bek
 
 ## Animasi
 
+V12 menambahkan peringatan QC untuk clipping putih berkepanjangan di area kepala yang terlihat pada MP4 final. Ini hanya penanda untuk ditinjau, bukan bukti pasti salah pencahayaan dan bukan perbaikan otomatis. Lihat frame yang ditandai; uji dengan `python tools/check_cinematic_v12.py`.
+
 V11 opsional (`acting_version: 11`) mewarisi kamera V10 dan menambahkan jeda reaksi pendengar berbasis kepribadian, dengan gerak mikro kepala/badan yang halus di atas pelacakan tatapan V9. Aksi tertulis dan karakter yang terkunci/kontak tidak diubah; V10 tetap default. Uji dengan `python tools/check_acting_v11.py`.
 
 Video baru otomatis memakai [animasi V10](bounce/STORY_PIPELINE.md#acting-version-10)

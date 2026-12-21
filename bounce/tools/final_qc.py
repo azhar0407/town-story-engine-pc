@@ -19,6 +19,10 @@ from visual_review import heads, readable
 import shots
 
 
+def overexposed(im):
+    return bool(im.size and (im.min(axis=2) >= 250).mean() > .18)
+
+
 def altered(im, original, x, y, r):
     top,left = max(0,y-r),max(0,x-r)
     a = im[top:y+r,left:x+r]
@@ -73,6 +77,15 @@ def inspect(folder, video=None, resolution=(1080,1920)):
                     break
                 count += 1
                 tiny = cv2.resize(im,(144,256),interpolation=cv2.INTER_AREA)
+                # Flag sustained near-white clipping in visible face regions, not bright backgrounds.
+                for n, (u, v, _, radius, _) in heads(f):
+                    x, y = round(u * width), round(v * height)
+                    r = max(3, round(radius * height * .75))
+                    patch = im[max(0, y-r):min(height, y+r), max(0, x-r):min(width, x+r)]
+                    if overexposed(patch):
+                        flag(("white_clip", n), f"inspect overexposure on {n}", 5, True)
+                    else:
+                        active.pop(("white_clip", n), None)
                 if previous is not None and cv2.absdiff(tiny,previous).mean()<.33:
                     still += 1
                     if still==round(fps*1.25):
