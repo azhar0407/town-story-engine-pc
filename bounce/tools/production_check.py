@@ -150,7 +150,8 @@ def defects(plan):
         for avatar in OFFICIAL:
             if re.search(r"\b(?:two|both|2) "+avatar.replace("_"," ")+r"(?:es|s)?\b",text) and avatars.count(avatar)<2:
                 yield prefix+"count."+avatar,"need two "+avatar
-        if re.search(r"\b(?:caught|grabbed|held) (?:\w+'?s? )?hand\b",text) and not verbs & {"grab","grab_pull","hold_hands"}:
+        contact_text = re.sub(r"\b(i held my|he held his|she held her|they held their) hand up\b","",text)
+        if re.search(r"\b(?:caught|grabbed|held) (?:\w+'?s? )?hand\b",contact_text) and not verbs & {"grab","grab_pull","hold_hands"}:
             yield prefix+"hand","missing hand contact"
         if re.search(r"\b(?:ran|run|running) in circles\b",text) and not any(
                 a["do"]=="run" and isinstance(a.get("to"),list) and

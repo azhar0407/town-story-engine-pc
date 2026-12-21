@@ -25,6 +25,8 @@ gambar lineup bundel hanya untuk referensi arsip.
 
 ## Pengawasan produksi
 
+V9 membedakan seruan “Walking feet!” dari langkah nyata dan frasa “he held his hand up” dari kontak tangan. Periksa gerakan mengangkat tangan secara visual.
+
 Semua agen wajib membaca [aturan produksi](AGENTS.md) dan [aturan cast](AGENT.md).
 Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bekerja.
 

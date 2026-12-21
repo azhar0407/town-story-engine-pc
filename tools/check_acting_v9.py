@@ -16,6 +16,16 @@ from final_qc import inspect as final_inspect
 
 
 class ActingV9(unittest.TestCase):
+    def test_imperative_and_raised_hand(self):
+        from production_check import defects
+        beat = dict(text='Then he held his hand up. "Walking feet, Sam!"', place={"hero":[0,0,0]})
+        plan = dict(beats=[beat])
+        self.assertNotIn("b0.hand", dict(defects(plan)))
+        self.assertNotIn("b0.action9.walk", dict(review_v9.defects(plan)))
+        beat["text"] += " I held his hand. I walked."
+        self.assertIn("b0.hand", dict(defects(plan)))
+        self.assertIn("b0.action9.walk", dict(review_v9.defects(plan)))
+
     def test_default_archive_and_explicit_compatibility(self):
         self.assertEqual(video_defaults.resolve({})["acting_version"],9)
         self.assertEqual(video_defaults.resolve({},video_defaults.CLIPS/"shadow_tells_truth")["acting_version"],8)

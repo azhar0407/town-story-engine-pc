@@ -46,6 +46,8 @@ def defects(plan):
                 yield prefix+"pair","stage both people for the narrated ending"
         for k,pattern in VERBS:
             for m in re.finditer(r"\b(?:"+pattern+r")\b",text):
+                if k=="walk" and re.match(r'["“]walking feet[,!.?"]',text[max(0,m.start()-1):]):
+                    continue
                 before = re.split(r"[.!?,;]|\b(?:but|and|then)\b",text[:m.start()])[-1]
                 shadow = bool(re.search(r"\bshadows?(?:'s shoulders)? (?:\w+ ){0,2}$",before))
                 # V9 generates these literal motions from an unambiguous narration cue.
