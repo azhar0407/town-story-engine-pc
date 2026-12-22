@@ -55,7 +55,9 @@ Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bek
 4. Untuk pengecualian khusus, gunakan kode persis dari PRODUCTION di plan.json,
    misalnya `"waivers":{"b2.shots":"Insert jam diperlukan untuk memperlihatkan tenggat."}`.
    Indeks mulai nol. Alasan minimal 15 karakter setelah spasi luar dibuang dan wajib
-   dilaporkan kepada pengguna. Contoh kode lain adalah `continuity`, `acting_version`,
+   dilaporkan kepada pengguna. Waiver harus cocok persis dengan temuan PRODUCTION aktif;
+   kode usang, alasan pendek dan format selain objek ditolak. Temuan terukur V9 tidak bisa di-waive.
+   Contoh kode lain adalah `continuity`, `acting_version`,
    `alignment`, `b2.camera`, `b2.manual_direction`, `b2.life`. Jangan memakai pengecualian
    untuk menyembunyikan kesalahan. Cast, frame tidak lengkap, ekspresi terlindungi
    hilang, senyum Polly tertekan dan event suara otomatis tidak valid tetap memblokir.

@@ -180,8 +180,18 @@ def defects(plan):
 
 def enforce(plan, issues):
     errors = []
+    waivers = plan.get("waivers", {})
+    if not isinstance(waivers, dict):
+        errors.append("waivers must be an object mapping exact PRODUCTION codes to reasons")
+        waivers = {}
+    codes = {code for code, _ in issues}
+    for code, reason in waivers.items():
+        if not isinstance(code, str) or code not in codes:
+            errors.append(f"waiver {code!r}: code does not match a current PRODUCTION finding")
+        if not isinstance(reason, str) or len(reason.strip()) < 15:
+            errors.append(f"waiver {code!r}: reason must contain at least 15 non-edge-space characters")
     for code,message in issues:
-        reason = (plan.get("waivers") or {}).get(code)
+        reason = waivers.get(code)
         measured = re.search(r"\.(?:visibility|completion|contact|ending|window|timing)9(?:\.|$)",code)
         if not measured and isinstance(reason,str) and len(reason.strip())>=15:
             print("WAIVER",code,message,reason)
