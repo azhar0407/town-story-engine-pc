@@ -44,6 +44,8 @@ PROPS = {
     "stairs":       dict(size=(5.0, 6.0, 3.0)),
     "remote_floor": dict(size=(0.4, 1.3, 0.18)),
     "tray":         dict(size=(1.8, 1.3, 0.55), hand=True),
+    "bell":         dict(size=(1.0, 1.0, 1.0), hand=True),
+    "napkin":       dict(size=(0.9, 0.9, 0.12), hand=True),
     # cooties (2026-11-19)
     "marker":       dict(size=(0.5, 0.5, 2.7), hand=True),
     "key":          dict(size=(1.3, 0.5, 2.3), hand=True),

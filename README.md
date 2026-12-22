@@ -73,6 +73,8 @@ V12 adds a final-video QC warning for sustained near-white clipping in visible h
 
 V15 stamps expressive renders per segment. An edit to a beat invalidates that segment and later beats that inherit continuity, without invalidating earlier segments. `--force` still renders all requested segments. Check with `python tools/check_segment_cache_v15.py`.
 
+The expressive gesture library includes `reach`; the prop library includes hand-held `bell` and `napkin` assets. Check with `python tools/check_last_bell_assets.py`.
+
 The production audit applies inherited V8/V9 action checks to opt-in V11 plans. Waivers must match active PRODUCTION codes exactly, include a reason of at least 15 characters, and cannot suppress measured V9 results. Check with `python tools/check_production_v11.py` and `python tools/check_waivers.py`.
 
 V9 retains V8 body-aware pointing, expression protection and measured English delivery. It adds
