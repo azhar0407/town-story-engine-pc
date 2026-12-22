@@ -196,10 +196,11 @@ def audit(folder,plan,final=False):
     import picture_check
     errors = list(cast_issues(plan))
     issues = list(defects(plan))
-    if resolve(plan,folder).get("acting_version") in (8,9,10):
+    acting_version = resolve(plan,folder).get("acting_version")
+    if acting_version in (8,9,10,11):
         from review_v8 import defects as hand_defects
         issues.extend(hand_defects(plan))
-    if resolve(plan,folder).get("acting_version") in (9,10):
+    if acting_version in (9,10,11):
         from review_v9 import defects as action_defects
         issues.extend(action_defects(plan))
     path = Path(folder).resolve()
