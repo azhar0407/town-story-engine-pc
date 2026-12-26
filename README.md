@@ -1,245 +1,346 @@
 # Town Story Engine
 
-## Render Intelligence · V46–V55
+![Versi V55](https://img.shields.io/badge/versi-V55-155E75)
+![Status produksi aktif](https://img.shields.io/badge/status-produksi_aktif-166534)
+![Blender 4.2+](https://img.shields.io/badge/Blender-4.2%2B-B45309)
+![Format 1080 × 1920](https://img.shields.io/badge/format-1080%C3%971920-4338CA)
 
-New episodes automatically use [Render Intelligence V55](bounce/RENDER55.md). Run setup once after updating. The first optimization measures real EEVEE throughput on the machine that runs Blender. It can take several minutes, especially with software graphics.
+**Dari satu aturan aneh di kota Noir menjadi video animasi vertikal.** Mesin ini membantu penulis dan agen AI memilih cerita, menyusun adegan 3D, menyelaraskan gerak dengan narasi Inggris, lalu merender video di perangkat produksi menggunakan Blender EEVEE.
+
+**Baru pertama kali?** Ikuti [instalasi](#instalasi) lalu [buat episode pertama](#episode-pertama). Jika memakai Codex atau Claude Code, buka folder repo di perangkat render dan salin [prompt produksi](#prompt-produksi). Untuk melanjutkan render yang terputus, lihat [pemulihan](#pemecahan-masalah).
+
+| Mulai | Produksi | Pemeriksaan |
+|---|---|---|
+| [Fitur](#fitur) | [Cerita dan durasi](#cerita-dan-durasi) | [Kontrol kualitas](#kontrol-kualitas) |
+| [Kebutuhan perangkat](#kebutuhan-perangkat) | [Pemeran dan animasi](#pemeran-dan-animasi) | [Analitik YouTube](#analitik-youtube) |
+| [Instruksi agen AI](#instruksi-agen-ai) | [Lokasi dan properti](#lokasi-dan-properti) | [Referensi perintah](#referensi-perintah) |
+| [Alur produksi](#alur-produksi) | [Render adaptif](#render-adaptif) | [Riwayat versi](#riwayat-versi) |
+
+## Fitur
+
+| Bagian | Fungsi utama | Bukti yang bisa dibuka |
+|---|---|---|
+| Story V36–V45 | Memeringkat 30 ide, menawarkan tiga pembuka, memeriksa tempo dan pengulangan | `story_report.html` |
+| Acting V11 dan Cinematic V16–V25 | Mengatur reaksi, ekspresi, kamera, interaksi, tata cahaya dan suara | `studio.html`, `visual_review.json` |
+| World V26–V35 | Memilih lokasi, menata dekorasi, menjaga kesinambungan benda dan memvariasikan cuaca | `world_report.json` |
+| Render V46–V55 | Mengukur kinerja EEVEE, mengatur antrean, melanjutkan render dan membandingkan kualitas gambar | `estimate55.json`, `monitor55.json`, `final_qc.json` |
+
+**Hasil akhir** tersimpan di `bounce/clips/episode_41/out.mp4`. Contoh di halaman ini memakai nama `episode_41`. Ganti dengan nama folder baru yang unik. Gunakan nama yang sama di seluruh perintah episode itu.
+
+## Kebutuhan perangkat
+
+| Komponen | Yang perlu disiapkan |
+|---|---|
+| PC atau laptop | Windows 10/11, macOS atau Linux. Sambungkan laptop ke listrik saat kalibrasi dan render. |
+| VM, VPS atau server | EEVEE harus bisa menggambar frame di sesi tempat agen berjalan. Periksa GPU yang terlihat oleh Blender dan batas CPU serta memori VM. |
+| Perangkat lunak | Git, Python 3.10 atau lebih baru (disarankan 3.12), Blender 4.2 atau lebih baru, FFmpeg dan FFprobe. GitHub CLI diperlukan untuk prosedur verifikasi dan publikasi agen. |
+| RAM dan GPU | Periksa memori yang tersedia saat produksi. Data VRAM dan suhu bergantung pada driver serta sensor. Renderer software seperti llvmpipe bisa sangat lambat. |
+| Penyimpanan | Sisakan ruang untuk aset, model suara, frame PNG, cache dan MP4. Estimasi awal mesin sekitar 5 MiB per frame. Video 65 detik pada 24 fps berarti sekitar 7,6 GiB untuk anggaran frame. |
+| Internet | Diperlukan untuk mengunduh dependensi, model pengenal suara pada pemakaian pertama dan narasi Microsoft Edge TTS. Teks narasi dikirim ke layanan suara. |
+
+## Instalasi
+
+### Salinan baru
+
+Pasang [Git](https://git-scm.com/downloads), [Python](https://www.python.org/downloads/), [Blender](https://www.blender.org/download/) dan [FFmpeg](https://ffmpeg.org/download.html). Buka terminal di folder tempat Anda menyimpan proyek.
 
 ```sh
+git clone https://github.com/azhar0407/town-story-engine-pc.git
+cd town-story-engine-pc
+```
+
+Jika sudah ada folder berisi produksi sebelumnya, buka folder itu dan pertahankan riwayat lokal. Jalankan `git status -sb` dan `git fetch origin main`. Jika sedang di `main`, tidak ada perubahan lokal dan cabang hanya tertinggal, jalankan `git pull --ff-only origin main`. Jika riwayat bercabang, tinjau perbedaannya dahulu.
+
+### Lingkungan Python
+
+Pilih salah satu sesuai sistem operasi. Aktifkan kembali lingkungan saat membuka terminal baru.
+
+**Windows PowerShell**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**macOS atau Linux**
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Jalankan langkah berikut dari folder yang berisi `make_video.py`.
+
+```sh
+python -m pip install -r requirements.txt psutil faster-whisper
 python setup_check.py --fix
+python setup_check.py
+ffprobe -version
 python make_video.py hardware
 python make_video.py optimize
 ```
 
-Use `estimate <name>` after alignment, `monitor <name>` during a render and `resume <name>` after an interruption. The queue limits concurrent jobs using measured throughput, scene complexity and live memory pressure. The final stays at 1080×1920 with at least six samples. Check `v55` for every beat and inspect the decoded video after export. Run `python tools/check_render55.py` for offline tests.
+Perbaiki setiap temuan `[MISSING]`. Periksa identitas renderer, profil dan jumlah proses yang dipilih. Kalibrasi pertama mencakup satu frame 1080 × 1920 dan dapat memakan beberapa menit. Jika Blender tidak terdeteksi, isi lokasi aplikasi melalui `BLENDER` atau `blender` di `settings.json`. Lihat [contoh pengaturan](settings.example.json). Pertahankan pengaturan lokal dan kredensial di luar Git.
 
-## Story writing and audience retention · V36–V45
+## Episode pertama
 
-Every new production runs [Story V36–V45](bounce/STORY45.md), including episodes written by hand. Generate a draft from 30 ranked ideas or bring your own English script. Open `bounce/clips/my_episode/story_report.html` for opening alternatives, plot, repetition and timing checks. Stage the action and inspect the aligned preview before export.
+**Sudah punya arsip?** Impor riwayat cerita dan dunia [sebelum membuat draf](#lokasi-dan-properti). Jika tersedia, masukkan juga [analitik](#analitik-youtube). Episode menyimpan acuan riwayat agar hasilnya konsisten selama produksi.
+
+**1. Buat draf dan tinjau ceritanya.**
 
 ```sh
-python make_video.py new my_episode --generate
-python make_video.py story my_episode
-python make_video.py experiment
+python make_video.py new episode_41 --generate --genre mystery
+python make_video.py story episode_41
 ```
 
-The default target is 65 seconds within a 55–75 second range. Select one of eight genres or a duration trial with `--slot 1` through `--slot 12`. Import completed stories and comparable YouTube CSV data locally **before** starting new drafts. The guide explains how to map older episodes, review retention drops and run the offline tests. Editorial scores cannot predict virality.
+Buka `bounce/clips/episode_41/story_report.html`. Pilih pembuka yang paling mudah divisualisasikan. Periksa hubungan antara aturan kota, keputusan Noir dan akibatnya. Untuk memakai naskah sendiri, ganti perintah `new` di atas dengan `python make_video.py new episode_41 --script cerita.txt`.
 
-## World Expansion · V26–V35
+**2. Selaraskan suara dan sutradarai adegannya.** Samakan kata di `script.txt` dengan teks setiap bagian di `plan.json`. Pastikan penyedia suara `edge` dan suara `en-US-AndrewNeural`.
 
-New productions automatically use V35 with all ten World Expansion stages, Cinematic V16–V25 and V11 acting. The engine now has 80 locations and 605 prop entries, including 266 handheld items and 82 wearables. Entries include variations within shared 3D design families. New beats use `set` = `auto`. Explicit staging takes priority.
-
-Read the [World guide and import instructions](bounce/WORLD.md) before the first preview to include past episodes in local repetition checks. Inspect `world_report.json` and the `v35` section of visual review. Run `python tools/check_world35.py` for regression tests.
-
-## Cinematic production · V16–V25
-
-Every production uses all ten cinematic modules on the V11 acting base. Run `python make_video.py new episode_name --script script.txt`. No flag is required. For an existing draft, remove old version pins, disabled modules and `manual_direction`, then run a fresh preview and inspection. Original archive folders retain their historical settings. See the [configuration and production guide](bounce/CINEMATIC.md) and run `python tools/check_cinematic_v25.py`.
-
-V9 checks distinguish the quoted school command “Walking feet!” from walking and a raised hand from hand contact.
-
-Make **"In this town..."** story videos: the vertical Roblox-style Shorts where a weird rule runs a whole town.
-Blocky characters in real Roblox clothing, bouncy animation, a narrator, one-word captions, fast cuts. You
-describe the idea; **Claude writes it, stages it, voices it and renders it** on your own computer.
-
-[Official cast and retired characters](README-FINAL.md) — only the ten official characters may appear in new videos.
-
-**Cost:** everything is free except Claude. You need a **Claude Pro plan** (or higher) to use Claude Code. Voices,
-music, Blender and all the tools are free.
-
----
-
-## Start here (about 15 minutes, no coding)
-
-New to all of this? **[TUTORIAL.md](TUTORIAL.md)** walks through every click, with what you'll see at each step.
-
-### 1. Get Claude
-
-1. Get a Claude plan at **https://claude.ai** (Pro or higher includes Claude Code).
-2. Install the **Claude desktop app**: **https://claude.ai/download**, and sign in.
-
-### 2. Get this folder
-
-1. On this GitHub page, click the green **Code** button, then **Download ZIP**.
-2. Open your Downloads, right-click the ZIP, click **Extract All**, and put it somewhere easy, like your Desktop.
-
-### 3. Open it in Claude
-
-1. In the Claude app, click **Code** (top left).
-2. Choose this folder (the one with `README.md` in it) as your project folder.
-3. Type: **`set me up`** and press Enter.
-
-Claude checks your computer and installs what's missing: Python packages, FFmpeg (glues picture and sound
-together) and **Blender** (the free 3D program that draws the video). It explains each step and tells you if you
-need to click anything. Then it makes a short **test video** so you know it all works.
-
-### 4. Make videos
-
-Just talk to Claude:
-
-- *"Make a video: in this town, every time you lie, your nose grows."*
-- *"Give me 3 video ideas."*
-- *"Here's my script: ..."* (it uses your words exactly)
-- *"Show Noir discovering that Polly packed an extra lunch for him."*
-
-Your finished video appears at `bounce/clips/<name>/out.mp4` (1080x1920, ready for Shorts / TikTok / Reels).
-Every finished video also has an upload package in `upload-packages/` with its title, description, and tags. Starting a
-clip creates a draft; Claude completes the upload copy before handing the video over.
-
----
-
-## Current production defaults
-
-All agents must follow [the production rules](AGENTS.md) and
-[the inspection procedure](README-FINAL.md#pengawasan-produksi). New productions
-require independent narration alignment, a complete preview and written frame
-inspection before final export. Run `python tools/check_production.py` for offline
-policy tests. Set `TOWN_PUBLIC_CHECK=1` for setup checks without personal configuration.
-
-New expressive plans automatically use [acting version 11](bounce/STORY_PIPELINE.md#acting-version-11)
-and the `crush_jumps` direction style. This applies to hand-written plans with no version.
-V10 varies ordinary automatic shots over a six-cut history, protects dialogue and action,
-frames named static props in free cuts and tries up to eight camera placements when a face
-is blocked. Check `v10` for repairs and remaining warnings. Both preview and MP4 review
-use projected eye patches; these are estimates, not proof that a face is clear.
-
-V11 adds character-specific listener reaction delays and a restrained head/torso micro-response over V9 gaze tracking. V10 camera repair remains active; authored actions and fixed/contact actors are excluded. V11 is required for production. Run `python tools/check_acting_v11.py`.
-
-V12 adds a final-video QC warning for sustained near-white clipping in visible head regions. V13 reports integrated loudness and true peak measured from the delivered MP4 in `final_qc.json`; out-of-target values need review and are not automatically fixed. V14 warns when measured frame-to-frame motion across the first three seconds is very low. It cannot judge whether the story hook makes sense; review the opening manually. Run `python tools/check_cinematic_v14.py` to test opening motion and final-overlay obscuration thresholds.
-
-V15 stamps expressive renders per segment. An edit to a beat invalidates that segment and later beats that inherit continuity, without invalidating earlier segments. `--force` still renders all requested segments. Check with `python tools/check_segment_cache_v15.py`.
-
-The expressive gesture library includes `reach`; the prop library includes hand-held `bell` and `napkin` assets. Check with `python tools/check_last_bell_assets.py`.
-
-The production audit applies inherited V8/V9 action checks to V11 plans. Waivers must match active PRODUCTION codes exactly, include a reason of at least 15 characters, and cannot suppress measured V9 results. Check with `python tools/check_production_v11.py` and `python tools/check_waivers.py`.
-
-V9 retains V8 body-aware pointing, expression protection and measured English delivery. It adds
-narration-to-action matching, action and target visibility, contact solving, single-object handoffs,
-independent articulated shadows in world space, completed travel checks, context-matched gesture
-choice, blended motion and weight shifts, anticipation and follow-through, character activity balance,
-pose continuity, stronger hair and eye visibility, emotional progression, expression and gaze variety,
-listener reactions, restrained romantic eye contact, cause-action-response coverage, adaptive camera
-rhythm and opening and ending composition. Final QC decodes the MP4 after captions and audio, then
-checks size, frame count, sound, obstruction, hair and eye risk, frozen frames and action overlays.
-Review semantic and visual findings under `v9` in `visual_review.json` and inspect the finished MP4.
-V7 continues motion, pacing, contrast and frame comparisons with `crush_jumps` under `regression_v7`.
-The inherited V6 layer keeps Polly’s smile during speech, tracks eye contact across different heights, and times
-flight and landings to the story. The director varies full-body reactions and gestures,
-frames dialogue and reactions, and adds quiet sound effects around speech.
-
-Run `python make_video.py check <clip>` before preview. Review the `V10 REVIEW` messages
-and inspect `visual_review.json` after rendering. Active speaker visibility is a projection
-estimate. Check the eyes, mouth, contact and comic timing in the preview.
-
-Run `python tools/check_acting_v10.py`, `python tools/check_acting_v9.py`, `python tools/check_acting_v8.py`, `python tools/check_acting_v7.py` and `python tools/check_acting_v6.py` for the offline integration test. The V5 movement
-controls (`approach`, `retreat`, `teleport`) remain available. Run `python tools/check_acting_v5.py`
-to test V5 separately. Explicit versions, archived productions and previous episodes retain
-their settings.
-
-V4 adds emotion history, gesture recovery, paired reactions and timed camera coverage
-to the Lie Once direction style. It estimates speaker visibility and reports dominant
-face textures. Preview and final renders write `visual_review.json` inside the clip folder.
-Run `python tools/check_acting_v4.py` for the offline regression test.
-
-V4 through V10 retain the [V3 controls](bounce/STORY_PIPELINE.md#acting-version-3).
-Story cues protect key expressions. All ten cast members have gesture preferences,
-reaction timing and distinct movement rhythms. Camera framing follows dialogue and action.
-Captions avoid faces, hands and props when possible. Run `make_video.py check` before
-preview to inspect baked expressions. Run `python tools/check_acting_v3.py` for V3 compatibility checks.
-
-Version 2 varies camera angles, uses speaker cues for lip sync, adds brief facial reactions
-and tracks recent gestures. Eyes lead head turns, listeners respond at different times,
-and landings adapt to jump height. Characters follow offered items with their gaze.
-Subtle gaze changes retain fractional timing and direction until eye textures are
-placed at whole-pixel coordinates.
-Caption placement and pre-render checks complete the ten changes. Dialogue attribution
-can be ambiguous. Mark the speaker explicitly and review the preview before export.
-
-- **Permanent protagonist and narrator** — Noir plays `hero` and narrates every new episode.
-  All other official characters are supporting roles. Bundled legacy characters are retired.
-  Stage Noir in the opening, ending and every beat marked `key_beat: true`. Give Noir at least
-  as much scene time as each supporting character.
-
-- **Official cast** includes Noir, Polly, Rex, Finn, Zoe (lavender bob), Miss Hart, Principal Cole
-  (grey mustache), Mom, Grandma Rose and Mayor Grant. All ten have expressive profiles.
-  The roster applies to extras and followers too. See the [cast guide](README-FINAL.md)
-  and [agent rules](AGENT.md). Archived episodes keep their existing cast.
-
-- **Direction** follows *Lie Once, Your Crush Jumps*. New plans use short action beats, timed facial
-  reactions and a mix of medium, close and extreme close shots. Aim for a visible action or
-  reaction every 1–2 seconds. Review the staged preview for meaning
-  and timing. The final export checks gesture density, reactions, action gaps and camera variety.
-
-- **Animation:** new clips automatically use the expressive style, with polished gestures, idle movement, blinks,
-  dynamic gaze, expression continuity, lip sync, phoneme cues, and subtle hair motion and fit.
-- **Story length:** new episodes target 1:30-2:30, with a default narration target of 2:25. The story should earn its
-  length through escalation and resolution; shorter premises stay short.
-- **Voice:** free Microsoft Edge TTS with the English `en-US-AndrewNeural` voice. Kokoro is also available as a free,
-  offline voice.
-- **Final render:** vertical 1080x1920, at least 6 samples and measured V55 parallelism.
-- **Upload copy:** `make_video.py new` creates a draft at `upload-packages/<slug>-upload-package.md`. Complete the
-  title, description, and comma-separated tags before delivery.
-
-## Publishing engine upgrades
-
-After each engine upgrade, the project agent follows [AGENTS.md](AGENTS.md), verifies the
-change and updates this README and the relevant guides. The agent runs
-[finish_upgrade.py](tools/finish_upgrade.py) with reviewed paths to commit and push to
-private `azhar0407/town-story-engine-pc` on `main`. The script checks the GitHub commit
-and README file hashes after publication. It requires Git, authenticated GitHub CLI and
-the project Python environment. Saving a file or rendering an episode does not trigger a push.
-Credentials, machine settings, episode outputs and caches stay local.
-
-## Free options
-
-| part | default | other free option |
-|---|---|---|
-| the brain (script, staging) | (needs Claude Pro) | Claude API key also works in Claude Code |
-| voice | **Microsoft Edge TTS**: free, no account; English default is `en-US-AndrewNeural` | **Kokoro**: free, offline, runs on your PC |
-| music | a soft background bed is made for you | drop any instrumental in `audio/music.mp3` (free: YouTube Audio Library, pixabay.com/music) |
-| drawing the video | **Blender** (free) | |
-| characters | [10 official characters](README-FINAL.md) | retired assets for archived episodes only |
-
-Change the voice in `settings.json` (Claude can do it for you: *"use a girl's voice"*, *"switch to Kokoro"*).
-Roblox API keys go in `keys.env`, which never leaves your computer.
-
-**This project never asks for your Roblox password or browser cookie.** If any tool asks for your `.ROBLOSECURITY`
-cookie, don't give it: that's how accounts get stolen.
-
-## What your computer needs
-
-- Windows 10/11 or a Mac (Linux works too). Tested on Windows 11.
-- About 3 GB free space (Blender + this folder + renders).
-- Any normal computer works; a graphics card makes rendering faster. A 60-second video takes roughly 5-30 minutes
-  to render in full quality, depending on the computer.
-- Internet for the free voice (or use the offline Kokoro voice).
-
-## For the curious: doing it by hand
-
-Claude runs these for you, but you can too:
-
-```
-python setup_check.py --fix                         install / check everything
-python make_video.py cast                           list the ten official characters
-python make_video.py new my_video --text "In this town, ..."
-# stage bounce/clips/my_video/plan.json with cast.hero and narrator set to noir
-python make_video.py voice my_video                 narration + word timings (adaptive target)
-python make_video.py check my_video                 fix every problem it lists
-python make_video.py preview my_video               quick look
-python make_video.py final my_video                 full quality
+```sh
+python make_video.py voice episode_41
+python make_video.py story episode_41
 ```
 
-How it works: `plan.json` says, for each sentence, where it happens, who stands where and what they do on which
-word. The engine animates it with spring physics, picks camera shots, adds extras, footsteps and effects, and
-Blender renders it. Details: [bounce/STORY_PIPELINE.md](bounce/STORY_PIPELINE.md).
+Generator menyediakan **kerangka adegan**. Penulis atau agen perlu melengkapi aksi, posisi, interaksi dan ekspresi di `plan.json` menggunakan waktu kata dari `timings.json`. Contohnya, jika Noir menyerahkan kunci kepada Polly, tampilkan kunci di tangan Noir, kontak saat serah terima dan kunci berpindah ke tangan Polly.
 
-## Problems?
+**3. Periksa biaya render dan gambar.**
 
-Tell Claude what happened (*"it says Blender was not found"*). The `setup` skill knows the usual fixes. Or run
-`python setup_check.py` and read the `[MISSING]` lines.
+```sh
+python make_video.py estimate episode_41
+python make_video.py check episode_41
+```
 
-## License
+Baca temuan `PRODUCTION`, perbaiki masalah dan ulangi pemeriksaan. Kemudian jalankan `python make_video.py preview episode_41`. Tinjau semua adegan dan tulis [bukti inspeksi](#kontrol-kualitas). Preview juga menulis `out.mp4`, jadi keberadaan berkas itu saja belum menandakan video siap tayang.
 
-The code and docs are MIT licensed (see [LICENSE](LICENSE)): use them, change them, make money with your videos.
-Included third-party assets keep their own terms: Roblox avatar items and models belong to Roblox and their
-creators (bundled so the tool works out of the box; use them under Roblox's terms); sound effects are from Kenney
-(CC0) and BigSoundBank (free, don't resell the raw sounds), see `assets/sfx/LICENSES.md`; ground textures are
-ambientCG (CC0); fonts Fredoka and Montserrat are SIL Open Font License. Not affiliated with Roblox.
+**4. Ekspor setelah preview lulus.**
+
+```sh
+python make_video.py final episode_41
+```
+
+Periksa video dan laporan QC akhir. Lengkapi `upload-packages/episode-41-upload-package.md` dengan dua judul, deskripsi, tag, komentar tersemat dan pengaturan platform. Proses render tidak mengunggah video.
+
+## Instruksi agen AI
+
+1. Baca [AGENTS.md](AGENTS.md), [AGENT.md](AGENT.md) dan [README-FINAL.md](README-FINAL.md). Gunakan [panduan teknis adegan](bounce/STORY_PIPELINE.md) dan panduan tiap modul di bawah.
+2. Verifikasi `git remote -v`, `gh repo view azhar0407/town-story-engine-pc --json visibility,defaultBranchRef`, `git fetch origin main` dan `git rev-parse HEAD origin/main`. Laporkan commit dan versi aktif. Pertahankan pekerjaan lokal saat menyelaraskan versi.
+3. Jalankan pemeriksaan perangkat dan optimasi di mesin render. Biarkan versi otomatis, gaya `expressive`, arahan `crush_jumps`, kamera otomatis, kesinambungan dan seluruh modul produksi tetap aktif.
+4. Gunakan satu sesi per episode atau tahap besar. Baca hanya folder dan berkas yang diperlukan. Hindari pemindaian rekursif `bounce/` dan cache. Gunakan lembar kontak kecil untuk inspeksi.
+5. Laporkan kegagalan, peringatan dan pengecualian secara terbuka. Jangan membuat catatan inspeksi tanpa melihat gambar. Pisahkan produksi video dari publikasi perubahan mesin.
+
+## Prompt produksi
+
+Salin teks berikut ke agen yang dapat mengakses terminal, berkas dan hasil render di komputer Anda. Ganti nama episode, tema dan genre sesuai kebutuhan.
+
+```text
+Produksi episode_41 dari awal hingga MP4 final dan paket upload.
+Tema misteri tentang kunci yang hanya bisa membuka pintu milik orang
+yang pernah ditolong Noir. Pilih durasi berdasarkan kekuatan cerita.
+
+Baca README.md, AGENTS.md, AGENT.md, README-FINAL.md dan panduan modul.
+Verifikasi GitHub, commit dan versi mesin terbaru tanpa menimpa pekerjaan
+lokal. Periksa hardware dan jalankan optimize pada mesin render.
+Gunakan seluruh modul produksi terbaru dan riwayat episode yang tersedia.
+
+Tinjau 30 kandidat ide dan bandingkan tiga pembuka. Jika tema saya
+belum terwakili, tulis naskah orisinal sesuai tema dan periksa dengan
+perintah story. Jangan memaksakan kandidat yang melenceng dari tema.
+Tulis narasi Inggris orang pertama dari Noir, mulai dengan “In this town”.
+Gunakan hanya pemeran resmi dan suara Edge en-US-AndrewNeural.
+Jika saya memberikan naskah, pertahankan kata-katanya tanpa perubahan
+kecuali saya meminta revisi.
+
+Cek story_report sebelum dan sesudah voice. Lengkapi plan.json dengan
+lokasi, properti, gerak, dialog dan reaksi yang terlihat. Gunakan waktu
+kata asli. Tampilkan aksi sejak frame pertama dan Noir pada titik balik.
+Periksa durasi, ruang disk, estimasi waktu dan risiko pengulangan.
+
+Jalankan check, perbaiki temuan, lalu buat preview lengkap. Tinjau laporan
+dunia, kamera, render dan lembar kontak. Periksa setiap beat dan tulis
+inspection.json berdasarkan pengamatan nyata. Ulangi setelah revisi.
+
+Setelah lulus, render final 1080x1920 dengan minimal 6 samples dan jumlah
+proses hasil pengukuran. Pantau render dan pulihkan bila terputus.
+Periksa video akhir, suara, caption dan final_qc.json. Lengkapi paket
+upload berbahasa Inggris dengan judul berakhiran “in This Town”.
+
+Laporkan lokasi MP4 dan paket upload, durasi aktual, profil perangkat,
+hasil QC dan temuan tersisa. Jangan publikasikan video atau mengirim
+berkas produksi ke GitHub. Jika terblokir, jelaskan tahap dan penyebabnya.
+```
+
+## Cerita dan durasi
+
+[Story V36–V45](bounce/STORY45.md) menilai kebaruan, konflik, emosi, pembukaan, visual dan kecocokan panjang. Katalog berisi 36 cerita utama dan 29 variasi. Skor editorial membantu memilih draf dan tidak menjamin jumlah penonton.
+
+| Genre CLI | Detik | Genre CLI | Detik |
+|---|---:|---|---:|
+| `auto` | 55–75 | `comedy` | 30–45 |
+| `weird` | 35–50 | `romance` | 45–65 |
+| `mystery` | 55–85 | `horror` | 50–75 |
+| `betrayal` | 60–90 | `drama` | 75–110 |
+| `adventure` | 100–150 | | |
+
+Target awal `auto` adalah **65 detik**. Periksa pembuka, aturan, masalah pertama, akibat, eskalasi, harapan palsu, kejutan, klimaks dan akhir. Dengarkan tiga detik pertama. Jika durasi meleset, sesuaikan naskah yang boleh diedit dan rekam ulang dengan `voice episode_41 --redo`. Mesin membatasi percepatan suara baru hingga 1,06×.
+
+## Pemeran dan animasi
+
+**Noir adalah protagonis dan narator.** Sembilan pemeran pendukung resmi adalah Polly, Rex, Finn, Zoe, Miss Hart, Principal Cole, Mom, Grandma Rose dan Mayor Grant. Aturan ini juga berlaku untuk figuran. Lihat [identitas dan tampilan pemeran](README-FINAL.md) serta [aturan cast](AGENT.md).
+
+- Tetapkan `cast.hero` dan `narrator` ke `noir`. Tandai pembuka, titik balik dan penutup dengan `key_beat: true`. Pastikan Noir terlihat dan waktu tampilnya setidaknya sama dengan tiap pemeran pendukung.
+- Tandai pembicara saat dialog ambigu. Lindungi ekspresi penting dengan `story_cues`. Periksa arah pandangan, kontak tangan, pendaratan dan respons pendengar.
+- Biarkan kamera otomatis bekerja. Periksa mata, rambut, wajah yang terpotong dan benda yang menutupi aksi. Ikuti [panduan Cinematic V16–V25](bounce/CINEMATIC.md) untuk contoh pengaturan.
+
+## Lokasi dan properti
+
+[World V26–V35](bounce/WORLD.md) menyediakan 80 lokasi dan 605 entri properti, termasuk variasi bentuk dalam keluarga yang sama. Gunakan `set: auto` untuk pemilihan otomatis. Tentukan lokasi, benda dan pemilik aksi secara eksplisit jika cerita memerlukannya. Periksa [katalog dunia](bounce/core/world_catalog.py) dan laporan `world_report.json`.
+
+Untuk memanfaatkan episode lama, jalankan **kedua impor** dari yang terlama ke terbaru. Ganti contoh dengan folder episode selesai yang memiliki `plan.json`. Sertakan `timings.json` yang sesuai bila tersedia.
+
+```sh
+python make_video.py import-stories --folders bounce/clips/episode_01 bounce/clips/episode_02
+python bounce/tools/world35.py bounce/clips/episode_01 bounce/clips/episode_02
+```
+
+Arsip tetap memakai konfigurasi aslinya. Gunakan nama baru untuk episode berikutnya. Riwayat di `bounce/clips/production_history/` tersimpan lokal dan ikut diperbarui setelah ekspor final penuh yang lolos QC.
+
+## Render adaptif
+
+[Render V46–V55](bounce/RENDER55.md) memilih ECO, BALANCED, PERFORMANCE, ULTRA atau CLOUD dari kemampuan perangkat dan pengujian EEVEE. Kalibrasi diulang ketika konfigurasi penting berubah. Perintah `benchmark` memaksa pengukuran penuh. Gunakan `optimize` untuk pemeriksaan rutin.
+
+| Tahap | Pengaturan |
+|---|---|
+| Preview | 540 × 960, biasanya 1, 2 atau 4 samples sesuai profil |
+| Final | 1080 × 1920, minimal 6 samples, 8 pada profil ULTRA |
+| Antrean | Proses paralel mengikuti pengukuran dan tekanan memori. `--jobs` membatasi jumlahnya. |
+| Validasi | Satu frame tengah per segmen final baru dibandingkan dengan referensi minimal 12 samples. Perbedaan besar memicu render ulang segmen. |
+
+Pantau dari terminal kedua dengan `python make_video.py monitor episode_41 --watch`. Estimasi bisa berubah mengikuti kompleksitas adegan, suhu dan ketersediaan memori. Gunakan riwayat pada perangkat yang sama untuk mengevaluasi waktu render.
+
+## Alur produksi
+
+```mermaid
+flowchart TD
+    A[Verifikasi repo dan perangkat] --> B[Impor riwayat jika tersedia]
+    B --> C[Pilih cerita dan tinjau naskah]
+    C --> D[Rekam suara dan selaraskan kata]
+    D --> E[Atur aksi, lokasi dan properti]
+    E --> F[Estimasi dan check]
+    F --> G{Temuan terselesaikan?}
+    G -->|Belum| E
+    G -->|Ya| H[Preview dan inspeksi setiap beat]
+    H --> I{Gambar dan suara sesuai?}
+    I -->|Revisi naskah| C
+    I -->|Revisi adegan| E
+    I -->|Ya| J[Render final dan periksa MP4]
+    J --> K{QC akhir lulus?}
+    K -->|Belum| E
+    K -->|Ya| L[Paket upload dan evaluasi sesudah tayang]
+```
+
+## Referensi perintah
+
+Awali setiap baris tabel berikut dengan `python make_video.py`. Gunakan `python make_video.py --help` untuk melihat seluruh opsi CLI. Pilih satu cara membuat draf untuk setiap nama baru.
+
+| Perintah | Kegunaan |
+|---|---|
+| `hardware` | Memeriksa sistem dan renderer EEVEE aktual |
+| `benchmark` | Mengukur ulang kemampuan render |
+| `optimize` | Memvalidasi kalibrasi dan memilih profil |
+| `estimate episode_41` | Menghitung estimasi setelah penyelarasan suara |
+| `monitor episode_41 --watch` | Menampilkan perkembangan langsung. Hapus `--watch` untuk satu laporan |
+| `resume episode_41` | Melanjutkan pekerjaan preview atau final sebelumnya |
+| `performance` | Membaca riwayat performa lokal |
+| `new episode_41 --generate` | Membuat draf. Pilih `--genre mystery`, `--target 70` atau `--slot 1` sesuai kebutuhan |
+| `new episode_42 --script cerita.txt` | Memakai berkas naskah. Alternatifnya gunakan `--text "In this town..."` atau tanpa opsi untuk folder kosong |
+| `story episode_41` | Memeriksa naskah dari rencana dan membuat laporan HTML serta JSON |
+| `import-stories --folders bounce/clips/episode_01` | Mengimpor riwayat cerita |
+| `experiment` | Menyiapkan rencana eksperimen 12 episode |
+| `learn analytics.csv --window-days 7` | Memperbarui analitik lokal |
+| `cast` | Menampilkan daftar pemeran resmi |
+| `voice episode_41` | Membuat narasi dan waktu kata. Gunakan `--redo` setelah revisi |
+| `check episode_41` | Memeriksa setiap beat tanpa render penuh |
+| `preview episode_41` | Membuat preview dan lembar kontak |
+| `final episode_41` | Mengekspor MP4 setelah inspeksi |
+| `post episode_41` | Merakit ulang dari segmen final valid untuk perubahan komposisi, caption atau audio |
+| `demo` | Menjalankan contoh bawaan. `--final` memilih kualitas penuh untuk demo |
+| `dub` | Perintah lama yang dapat menimpa naskah. Hindari pada produksi baru yang wajib memakai narasi Inggris |
+
+Opsi tambahan meliputi `--samples`, `--jobs`, `--dof` untuk preview, `--music-mood` dengan pilihan `playful`, `tense` atau `triumphant`, serta `--no-caption-highlight`. Gunakan `--force` hanya untuk menggambar ulang semua segmen. `--cinematic` dipertahankan untuk kompatibilitas. Semua modul sinematik sudah wajib.
+
+## Kontrol kualitas
+
+Ikuti [prosedur inspeksi resmi](README-FINAL.md#pengawasan-produksi). Satu *beat* adalah bagian pendek cerita dengan aksi atau respons yang bisa diperiksa.
+
+- [ ] Narasi cocok dengan teks. Pemeriksaan independen mencocokkan minimal 80% kata berurutan, median galat awal kata maksimal 0,20 detik dan selisih durasi maksimal 0,5 detik. Maksimal 10% pasangan kata boleh meleset lebih dari 0,5 detik.
+- [ ] Aksi terlihat sejak detik pertama. Periksa objek, jumlah, pemilik aksi, arah tangan, ekspresi dan ketepatan waktu. Tindakan yang disangkal narasi tidak diperagakan.
+- [ ] Baca temuan `PRODUCTION`, `V10 REVIEW`, `regression_v7` dan bagian `v25`, `v35`, `v45`, `v55` di `visual_review.json`. Periksa juga temuan versi sebelumnya dan pengecualian aktif.
+- [ ] Tinjau setiap beat pada lembar kontak kecil, lalu buka frame penting, ambigu atau ditandai. Tulis `inspection.json` dengan `source` yang cocok dengan laporan dan satu catatan konkret berurutan per beat.
+- [ ] Sesudah perubahan rencana, kode episode, audio, timing atau caption, buat ulang preview dan inspeksi. Jangan memakai pengecualian untuk menutupi kegagalan.
+- [ ] Periksa `final_qc.json` dan MP4 hasil ekspor. Dengarkan suara, periksa jumlah frame, resolusi, sinkronisasi, kedipan, wajah dan teks. Laporkan peringatan yang belum selesai sebelum penyerahan.
+
+## Analitik YouTube
+
+Gunakan CSV UTF-8 dengan periode pengamatan yang sama sejak setiap video dipublikasikan. Contohnya, gunakan tujuh hari pertama untuk setiap episode. Masukkan satu baris per video. Biarkan nilai yang tidak diketahui tetap kosong.
+
+```csv
+video_id,duration,views,stayed,swiped,avd,apv,likes,comments,shares,subscribers,genre,hook,ending,slot
+```
+
+`stayed` adalah persentase penonton yang memilih menonton. `avd` adalah rata-rata durasi tonton dan `apv` persentase rata-rata ditonton. Isi `slot` hanya untuk eksperimen. Pemetaan dan kurva retensi bersifat opsional.
+
+```sh
+python make_video.py learn analytics.csv --window-days 7 --mapping mapping.csv --retention retention.csv
+```
+
+Gunakan kolom `video_id,clip` untuk pemetaan dan `video_id,seconds,retention` untuk kurva. Impor mengganti laporan sebelumnya. Sertakan semua video pembanding. Buka `bounce/clips/production_history/audience45.html` untuk melihat median kelompok dan penurunan retensi.
+
+Untuk eksperimen durasi, jalankan `python make_video.py experiment` lalu baca `experiment45.json` di folder riwayat. Buat 12 episode unik dengan `--generate --slot 1` hingga `--slot 12`. Kelompok durasi mencakup 35–45, 50–65, 70–90 dan 110–145 detik. Periksa [syarat rekomendasi dan interpretasi data](bounce/STORY45.md).
+
+## Pemecahan masalah
+
+| Gejala | Langkah berikutnya |
+|---|---|
+| Python tidak menemukan modul | Aktifkan lingkungan virtual, ulangi instalasi dependensi dan jalankan `python setup_check.py`. |
+| Blender gagal menjalankan EEVEE | Periksa driver, sesi grafis dan akses GPU. Uji kembali dengan `hardware`. CUDA saja tidak memastikan EEVEE bekerja. |
+| Render sangat lambat | Periksa apakah renderer memakai llvmpipe, lihat beban RAM dan GPU serta batas `render_jobs`. Kalibrasi ulang setelah perubahan perangkat. |
+| Suara gagal atau tidak sesuai | Periksa koneksi, penyedia dan suara aktual. Pastikan Andrew digunakan sebelum melanjutkan. Cocokkan kata naskah dengan rencana, lalu gunakan `voice episode_41 --redo`. |
+| Pemeriksaan audio gagal | Periksa WAV, model Whisper `small`, `faster-whisper` dan `timings.json`. Periksa apakah pengunduhan model pertama berhasil. |
+| Disk penuh atau Blender berhenti | Pastikan proses lama berhenti. Sediakan ruang, lalu jalankan `python make_video.py resume episode_41`. Hindari dua render bersamaan pada folder yang sama. |
+| Final menolak bukti inspeksi | Tinjau log, buat ulang preview lengkap, periksa semua beat dan tulis ulang catatan berdasarkan gambar terbaru. |
+| Cerita atau lokasi berulang | Periksa kedua impor riwayat sebelum membuat episode baru. Draf yang sudah diproses menyimpan acuan riwayatnya sendiri. |
+
+## Riwayat versi
+
+| Versi | Perubahan yang diwarisi produksi saat ini |
+|---|---|
+| V1–V3 | Dasar animasi, variasi kamera, respons pendengar, gerak mata dan perlindungan ekspresi |
+| V4–V6 | Riwayat emosi, gestur, ekspresi saat bicara dan tinjauan visual |
+| V7–V9 | Pemeriksaan ritme, arah tangan, kepemilikan aksi, kontak dan kesinambungan gerak |
+| V10–V11 | Perbaikan kamera, visibilitas mata dan waktu respons khas tiap pemeran |
+| V12–V15 | Pemeriksaan sorotan wajah, loudness, gerak pembuka dan cache segmen |
+| [V16–V25](https://github.com/azhar0407/town-story-engine-pc/commit/cf1f6db) | Gerak halus, wajah, tubuh, kamera, pencahayaan, figuran, interaksi, audio, arahan cerita dan QC |
+| [V26–V35](https://github.com/azhar0407/town-story-engine-pc/commit/386a74c) | Lokasi, properti, tata ruang, status benda, cuaca, kostum, aktivitas latar, fisika, pemilihan otomatis dan riwayat |
+| [V36–V45](https://github.com/azhar0407/town-story-engine-pc/commit/6240239) | Ide, pembuka, durasi, struktur, emosi, kejutan, pengulangan, revisi, akhir dan analitik |
+| [V46–V55](https://github.com/azhar0407/town-story-engine-pc/commit/01f6074) | Deteksi perangkat, benchmark, profil, antrean, estimasi, optimasi, cache, pemulihan, validasi dan riwayat render |
+
+### Pemeliharaan dan publikasi
+
+Setiap peningkatan mesin wajib memperbarui README, panduan terkait dan pengujian sesuai [aturan rilis](AGENTS.md#finish-every-engine-upgrade). Periksa perubahan pada versi, perintah, konfigurasi, keluaran dan kompatibilitas arsip. Jalankan pemeriksaan berikut dari folder proyek.
+
+```sh
+python tools/check_production.py
+python tools/check_cinematic_v25.py
+python tools/check_world35.py
+python tools/check_story45.py
+python tools/check_render55.py
+```
+
+Untuk rilis mesin, tinjau diff lalu gunakan [skrip publikasi](tools/finish_upgrade.py) dengan `--public` selama GitHub menampilkan repo publik. Skrip memeriksa cabang `main`, commit dan dokumen di GitHub. Jangan sertakan kredensial, pengaturan perangkat, basis data, CSV pribadi, cache atau video. Produksi satu episode tidak memicu push.
+
+## Lisensi dan aset
+
+Kode dan dokumentasi berlisensi [MIT](LICENSE). Aset pihak ketiga mengikuti ketentuannya masing-masing. Item avatar dan model Roblox milik Roblox serta kreatornya. Ikuti ketentuan Roblox. Proyek ini tidak berafiliasi dengan Roblox.
+
+Efek suara berasal dari Kenney (CC0) dan BigSoundBank yang melarang penjualan ulang berkas mentah. Lihat [lisensi efek suara](assets/sfx/LICENSES.md). Tekstur permukaan berasal dari ambientCG (CC0). Font Fredoka dan Montserrat menggunakan SIL Open Font License.

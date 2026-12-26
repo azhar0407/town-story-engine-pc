@@ -82,6 +82,10 @@ Follow [AGENT.md](AGENT.md) and [README-FINAL.md](README-FINAL.md) for productio
 ## Finish every engine upgrade
 
 Unless the user explicitly asks otherwise, complete these steps automatically after an upgrade.
+For each engine upgrade, synchronize the README version badges, CLI reference, production
+examples, prerequisites, output paths, QC rules and version history with the implementation.
+Verify relative links and compare the examples with `python make_video.py --help` before
+publication.
 For each release, update the production defaults, mandatory checks and regression tests
 together so the latest modules run without extra flags.
 Review the changes, verify the affected behavior, update README.md and relevant guides, and
