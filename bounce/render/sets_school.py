@@ -155,18 +155,26 @@ def _lockers(B, x0, x1, y, facing, body, door_c, dark, metal, w=1.5, h=7.2, d=1.
     for i in range(n):
         x = x0 + w * (i + 0.5)
         B.box((x, cy, 0.5 + (h - 0.5) / 2), (w - 0.06, d, h - 0.5), body)
-        B.box((x, fy + facing * 0.04, 0.5 + (h - 0.5) / 2), (w - 0.22, 0.08, h - 0.8), door_c)
+        panel=B
+        if getattr(B,"panels",None):
+            import cine_light
+            panel=cine_light.panel(B,"locker",(x+.336,fy+facing*.12,3.6))
+        panel.box((x, fy + facing * 0.04, 0.5 + (h - 0.5) / 2), (w - 0.22, 0.08, h - 0.8), door_c)
         for k in range(3):                                                         # vents
-            B.box((x, fy + facing * 0.09, h - 0.9 - k * 0.32), (w * 0.55, 0.04, 0.1), dark)
-        B.box((x + 0.42 * (1 if i % 2 else -1) * 0.8, fy + facing * 0.12, 3.6), (0.16, 0.12, 0.7), metal)
-        B.box((x, fy + facing * 0.09, h - 2.1), (0.45, 0.04, 0.25), metal)       # number plate
+            panel.box((x, fy + facing * 0.09, h - 0.9 - k * 0.32), (w * 0.55, 0.04, 0.1), dark)
+        panel.box((x + 0.42 * (1 if i % 2 or panel is not B else -1) * 0.8, fy + facing * 0.12, 3.6), (0.16, 0.12, 0.7), metal)
+        panel.box((x, fy + facing * 0.09, h - 2.1), (0.45, 0.04, 0.25), metal)       # number plate
 
 
 def _door(B, x, y, facing, wood, trim, glass, plate):
     B.box((x, y + facing * 0.1, 4.5), (5.4, 0.2, 9.0), trim)
-    B.box((x, y + facing * 0.22, 4.25), (4.2, 0.18, 8.5), wood)
-    B.box((x - 0.6, y + facing * 0.33, 6.2), (1.4, 0.06, 2.4), glass)
-    B.box((x + 1.45, y + facing * 0.4, 4.1), (0.5, 0.2, 0.18), plate)
+    panel=B
+    if getattr(B,"panels",None):
+        import cine_light
+        panel=cine_light.panel(B,"door",(x+1.45,y+facing*.4,4.1))
+    panel.box((x, y + facing * 0.22, 4.25), (4.2, 0.18, 8.5), wood)
+    panel.box((x - 0.6, y + facing * 0.33, 6.2), (1.4, 0.06, 2.4), glass)
+    panel.box((x + 1.45, y + facing * 0.4, 4.1), (0.5, 0.2, 0.18), plate)
     B.box((x, y + facing * 0.15, 9.6), (2.2, 0.12, 0.8), plate)                 # room sign
 
 
@@ -193,6 +201,9 @@ def school_hall(rng, lk):
     for side, (y, f, paint, lb, ld) in {"s": (-WY, 1, paint_s, lock_s, door_s),
                                         "n": (WY, -1, paint_n, lock_n, door_n)}.items():
         B = Batch("wall_" + side)
+        B.panels = lk.get("panels",[])
+        B.moving = []
+        B.length,B.fps = lk.get("panel_timing",(0,24))
         B.box((0, y - f * 0.25, 2.75), (2 * HX, 0.5, 5.5), paint)
         B.box((0, y - f * 0.25, 5.5 + (HH - 5.5) / 2), (2 * HX, 0.5, HH - 5.5), cream)
         B.box((0, y + f * 0.02, 5.5), (2 * HX, 0.25, 0.35), trim)
@@ -228,6 +239,9 @@ def school_hall(rng, lk):
                 posters(B, rng, g0, g1, y, 9.2, 11.6, f, pcols, every=(4, 5))
             x = g1 + 0.3
         objs = B.build()
+        if B.moving:
+            import cine_light
+            cine_light.attach(B,objs)
         # mounted models / lights per wall
         if side == "s":
             objs.append(place("alarm", (-17.0, y + 0.3, 8.6), yaw=90, scale=1.2))

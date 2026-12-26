@@ -58,6 +58,7 @@ def segment(bake, base, set_name, prev_set=None):
         g = a * (EXTRA if e["actor"].startswith("x") and e["actor"][1:].isdigit() else 1.0)
         surf = setinfo.surface(set_name, loc[0], loc[1])
         T = round(base + t, 3)
+        mark=len(fx)
         n = e["name"]
         if n == "step":
             gg = STEP_GAIN.get(e.get("gait", "walk"), 0.2) * g
@@ -78,6 +79,17 @@ def segment(bake, base, set_name, prev_set=None):
         elif n == "land":
             fx.append([T, "step_" + surf, round(0.35 * g * e.get("heavy", 1.0), 3)])
             fx.append([T, "hit_soft_light", round(0.35 * g * e.get("heavy", 1.0), 3)])
+        if "audio" in bake.get("performance",{}).get("cinematic",{}).get("features",[]):
+            import sys
+            from pathlib import Path
+            folder=str(Path(__file__).resolve().parents[2]/"audio_tools")
+            if folder not in sys.path:
+                sys.path.insert(0,folder)
+            from spatial_cine import image
+            room=next((v for k,v in (("hall","hall"),("gym","large"),("room","room"),
+                                      ("kitchen","room"),("office","room")) if k in set_name),"open")
+            for effect in fx[mark:]:
+                effect.extend([None,image(fr["cam"],loc,room)])
     if prev_set is not None and _place(prev_set) != _place(set_name):
         fx.append([round(base, 3), "whoosh", 0.2])
     info = setinfo.get(set_name)

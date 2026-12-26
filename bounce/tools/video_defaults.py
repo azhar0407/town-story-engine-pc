@@ -115,6 +115,8 @@ def resolve(plan,clip=None):
             settings.setdefault("direction", "crush_jumps")
             if clip is None or path != CLIPS / "lunch_lie":
                 version = PRIOR_VERSIONS.get(path.name, 10) if clip is not None and path.parent == CLIPS else 10
+                if plan.get("cinematic") is True or isinstance(plan.get("cinematic"), dict):
+                    version = 11
                 settings.setdefault("acting_version", version)
         if "beats" in plan:
             settings["cast"] = {"hero": "noir", **plan.get("cast", {})}

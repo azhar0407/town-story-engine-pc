@@ -6,11 +6,15 @@
 import json, os, sys, wave, subprocess, glob
 import numpy as np
 SR = 48000
+spatial = os.environ.get("TOWN_SPATIAL")=="1"
+if spatial:
+    import spatial_cine
+variants = {}
 def load(p):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', p, '-ar', str(SR), '-ac', '1', 'audio/_t.wav'], check=True); p = 'audio/_t.wav'
     f = wave.open(p); return np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16).astype(np.float32) / 32768
 def save(p, x):
-    w = wave.open(p, 'w'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
+    w = wave.open(p, 'w'); w.setnchannels(2 if x.ndim==2 else 1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
 rms = lambda x: 20 * np.log10(np.sqrt(np.mean(x * x)) + 1e-9)
 t_ = lambda d: np.arange(int(d * SR)) / SR
 rs = np.random.RandomState(7)
@@ -107,11 +111,16 @@ def sample(name, t):
     v = _lib[name]
     if not v:
         return None
-    return v[int(t * 1000 + 7) % len(v)]
+    index = int(t * 1000 + 7) % len(v)
+    if spatial:
+        if variants.get(name)==index:
+            index=(index+1)%len(v)
+        variants[name]=index
+    return v[index]
 _loud = vo[np.abs(vo) > 0.01]
 vr = rms(_loud) if len(_loud) else -20.0  # silent clip: reference level so music/sfx gains stay sane
 K = 10 ** ((vr + 5) / 20) / 0.9           # a gain-1.0 effect peaks ~5 dB over the voice RMS (v2: was +11, too loud)
-sfx = np.zeros(n)
+sfx = np.zeros((n,2) if spatial else n)
 for ev in (json.load(open('sfx.json')) if os.path.exists('sfx.json') else []):
     t, name, gain = ev[:3]
     x = sample(name, t)
@@ -125,7 +134,10 @@ for ev in (json.load(open('sfx.json')) if os.path.exists('sfx.json') else []):
             x = x[:L].copy(); f = min(L // 2, int(0.25 * SR)); x[-f:] *= np.linspace(1, 0, f)
     i = int(max(0, t) * SR); m = min(len(x), n - i)
     if m > 0:
-        sfx[i:i + m] += x[:m] * gain * K
+        if spatial:
+            spatial_cine.add(sfx,i,x[:m]*gain*K,SR,ev[4] if len(ev)>4 else {})
+        else:
+            sfx[i:i + m] += x[:m] * gain * K
 # ---- ambience beds: amb.json [[t0, t1, name, db_under_voice], ...], looped, 0.15 s fades at the cuts
 amb = np.zeros(n)
 for t0, t1, name, db in (json.load(open('amb.json')) if os.path.exists('amb.json') else []):
@@ -147,7 +159,15 @@ music *= 10 ** ((vr - float(os.environ.get("MUSIC_DB", 22)) - rms(music)) / 20);
 if os.environ.get("TOWN_ACCENTS"):
     from delivery_v8 import duck
     duck(music,sfx,SR,json.loads(os.environ["TOWN_ACCENTS"]))
-mix = vo + music + sfx + amb; fade = int(0.05 * SR); mix[-fade:] *= np.linspace(1, 0, fade)
+if spatial:
+    with open("quiet.json") as f:
+        spatial_cine.silence([music,sfx,amb],json.load(f),SR)
+    mix = (vo+music+amb)[:,None]+sfx
+else:
+    mix = vo + music + sfx + amb
+fade = min(n,int(0.05*SR))
+ramp = np.linspace(1,0,fade)
+mix[-fade:] *= ramp[:,None] if spatial else ramp
 save('audio/mix.wav', mix * 0.8)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'audio/mix.wav', '-af', 'acompressor=threshold=-18dB:ratio=3:attack=5:release=80,loudnorm=I=-14:TP=-1:LRA=5', '-ar', '48000', '-ac', '2', 'audio/final_audio.wav'], check=True)
 print(json.dumps({'seconds': round(n / SR, 2), 'narration': 'vo.wav' if len(_loud) else 'silent', 'voice_rms_db': round(float(vr), 1), 'bed_rms_db': round(float(rms(music)), 1), 'sfx_events': int(len(json.load(open('sfx.json')))) if os.path.exists('sfx.json') else 0, 'sfx_rms_db': round(float(rms(sfx[np.abs(sfx) > 1e-4])) if np.abs(sfx).max() > 0 else -99, 1), 'amb_rms_db': round(float(rms(amb)), 1), 'music': mfile or ('synth bed:' + os.environ.get('MUSIC_MOOD', 'playful'))}))

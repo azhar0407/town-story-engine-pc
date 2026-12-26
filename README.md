@@ -1,5 +1,9 @@
 # Town Story Engine
 
+## Cinematic production · V16–V25
+
+Create an opt-in project with `python make_video.py new episode_name --cinematic --script script.txt`. The extension uses the V11 acting base, optional performance, lighting, interaction, stereo foley and camera passes, plus a local storyboard and QC dashboard. Existing plans retain their version. See the [configuration and production guide](bounce/CINEMATIC.md) and run `python tools/check_cinematic_v25.py`.
+
 V9 checks distinguish the quoted school command “Walking feet!” from walking and a raised hand from hand contact.
 
 Make **"In this town..."** story videos: the vertical Roblox-style Shorts where a weird rule runs a whole town.

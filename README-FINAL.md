@@ -128,3 +128,7 @@ pandang Noir karena pemeriksaan metadata tidak dapat menilai makna narasi.
 
 Gunakan `python make_video.py cast` untuk daftar resmi dan `python make_video.py check <nama>`
 sebelum produksi. Perbaiki pesan CAST atau DIRECTION sebelum ekspor.
+
+## Cinematic V16–V25
+
+Gunakan [panduan modul dan QC](bounce/CINEMATIC.md) untuk produksi opsional dengan `--cinematic`. Ikuti prosedur pemeriksaan lama dan tinjau juga `V25 REVIEW`, `studio.html`, serta bagian `v25` pada `visual_review.json`.

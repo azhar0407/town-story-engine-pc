@@ -22,35 +22,38 @@ def api(path, field):
     return run("gh", "api", f"repos/{REPO}{path}", "--jq", field)
 
 
-def private_main():
-    require(api("", '[.visibility,.default_branch] | join("/")') == "private/main",
-            "Expected the private project on main.")
+def check_main(visibility):
+    require(api("", '[.visibility,.default_branch] | join("/")') == f"{visibility}/main",
+            f"Expected the {visibility} project on main.")
     require(run("git", "branch", "--show-current") == "main", "Expected local main.")
     require(run("git", "remote", "get-url", "--push", "--all", "origin") == URL,
             "Unexpected push destination.")
 
 
-def verify():
-    private_main()
+def verify(visibility):
+    check_main(visibility)
     commit = run("git", "rev-parse", "HEAD")
     require(api("/commits/main", ".sha") == commit, "GitHub main differs from local HEAD.")
     for name in ("README.md", "README-FINAL.md", "AGENTS.md"):
         sha = run("git", "rev-parse", "HEAD:" + name)
         require(api("/contents/" + name + "?ref=main", ".sha") == sha, name + " differs on GitHub.")
         print(name, sha)
-    print("Verified private main", commit)
+    print("Verified",visibility,"main",commit)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-m", "--message")
     parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument("--public", action="store_true",
+                        help="Require the owner-confirmed public project instead of private")
     parser.add_argument("files", nargs="*")
     args = parser.parse_args()
+    visibility = "public" if args.public else "private"
     if args.verify_only:
-        return verify()
+        return verify(visibility)
     require(args.message and "README.md" in args.files, "Supply -m and reviewed paths including README.md.")
-    private_main()
+    check_main(visibility)
     require(api("/commits/main", ".sha") == run("git", "rev-parse", "HEAD"),
             "Reconcile local and remote history before publishing.")
     require(not run("git", "diff", "--cached", "--name-only"), "Review existing staged work first.")
@@ -73,9 +76,9 @@ def main():
     require("README.md" in staged and staged <= set(files), "Check staged paths and README update.")
     run("git", "diff", "--cached", "--check")
     print(run("git", "commit", "-m", args.message))
-    private_main()
+    check_main(visibility)
     run("git", "push", "origin", "HEAD:refs/heads/main")
-    verify()
+    verify(visibility)
 
 
 if __name__ == "__main__":

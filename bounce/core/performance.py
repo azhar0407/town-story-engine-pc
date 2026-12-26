@@ -24,7 +24,7 @@ def configure(scene, actors, plan, beat, clock):
     scene.performance = dict(expressive=live, polish=p.get("gesture_polish",live), modes=p.get("expression_modes", {}),
                              hair=dict(p.get("hair_sway") or {}) if live else {}, hair_lift=dict(p.get("hair_lift") or {}))
     for a in actors.values():
-        if live and p.get("auto_hair_fit") and p.get("acting_version") in (9,10) and a.avatar in ("rex","zoe"):
+        if live and p.get("auto_hair_fit") and p.get("acting_version") in (9,10,11) and a.avatar in ("rex","zoe"):
             scene.performance["hair_lift"].setdefault(a.name,.26 if a.avatar=="rex" else .24)
         elif live and p.get("auto_hair_fit") and a.avatar in ("rex","finn"):
             scene.performance["hair_lift"].setdefault(a.name,.19 if a.avatar=="rex" else .23)
@@ -275,6 +275,9 @@ def speak(a,d,t,clip,clock):
         if not len(chunk):
             break
         volume = np.sqrt(np.mean(chunk**2))
+        if not hasattr(a,"jaw_levels"):
+            a.jaw_levels=[]
+        a.jaw_levels.append((t+i/24,t+(i+1)/24,round(min(1,.64+volume/7800)*8)/8))
         shape = "REST" if volume<180 else "E" if volume<1600 else "A"
         for begin,finish,phoneme in phones:
             if begin<=(i+.5)/24<finish:

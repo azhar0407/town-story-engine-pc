@@ -56,6 +56,13 @@ JOINT_ORDER = data.get("joint_order", {})
 SET_NAME = data.get("set", "baseplate")
 LOOK = bsets.look_for(SET_NAME, opt("--look", None) or data.get("look"))
 
+cine=data.get("performance",{}).get("cinematic")
+if cine:
+    sys.path.insert(0, os.path.join(BOUNCE,"core"))
+    LOOK["panels"]=[e for e in cine["contacts"]+cine["world_events"] if e["kind"] in ("door","locker")]
+    LOOK["panel_timing"]=(len(frames),data["fps"])
+    import cine_light
+    cine_light.configure(LOOK,cine)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 try:
@@ -116,6 +123,8 @@ SET = bsets.build(SET_NAME, scene, LOOK)
 for p in data.get("props", []):
     bsets.prop(p, data["fps"])
 bsets.finish(LOOK)
+if cine:
+    cine_light.build(scene,cine,frames,data["fps"])
 
 # ------------------------------------------------------------------ actors
 rigs = {}
@@ -592,11 +601,14 @@ def dynamic_face_image(name, fname):
 def build_compositor(lk):
     """Exposure -> bloom (glare) -> to sRGB -> saturation, contrast, lift -> back to linear.
     Grading in display space matches Roblox ColorCorrection (contrast pivots on mid grey)."""
-    ng = bpy.data.node_groups.new("bounce_comp", "CompositorNodeTree")
-    try:
+    modern = hasattr(scene,"compositing_node_group")
+    if modern:
+        ng = bpy.data.node_groups.new("bounce_comp","CompositorNodeTree")
         ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
-    except Exception:
-        pass
+    else:
+        scene.use_nodes = True
+        ng = scene.node_tree
+        ng.nodes.clear()
     N, L = ng.nodes, ng.links.new
     rl = N.new("CompositorNodeRLayers")
     cur = rl.outputs["Image"]
@@ -607,15 +619,21 @@ def build_compositor(lk):
         cur = ex.outputs["Image"]
     if lk.get("bloom"):
         g = N.new("CompositorNodeGlare")
-        g.inputs["Type"].default_value = "Bloom"
-        try:
-            g.inputs["Quality"].default_value = "High" if final else "Medium"
-        except Exception:
-            pass
-        g.inputs["Threshold"].default_value = lk.get("bloom_threshold", 0.9)
-        g.inputs["Smoothness"].default_value = 0.25
-        g.inputs["Strength"].default_value = lk["bloom"]
-        g.inputs["Size"].default_value = lk.get("bloom_size", 0.55)
+        if "Type" in g.inputs:
+            g.inputs["Type"].default_value = "Bloom"
+            try:
+                g.inputs["Quality"].default_value = "High" if final else "Medium"
+            except Exception:
+                pass
+            g.inputs["Threshold"].default_value = lk.get("bloom_threshold", 0.9)
+            g.inputs["Smoothness"].default_value = 0.25
+            g.inputs["Strength"].default_value = lk["bloom"]
+            g.inputs["Size"].default_value = lk.get("bloom_size", 0.55)
+        else:
+            g.glare_type="FOG_GLOW"
+            g.quality="HIGH" if final else "MEDIUM"
+            g.threshold=lk.get("bloom_threshold",.9)
+            g.mix=lk["bloom"]-1
         L(cur, g.inputs["Image"])
         cur = g.outputs["Image"]
     to = N.new("CompositorNodeConvertColorSpace")
@@ -634,19 +652,21 @@ def build_compositor(lk):
         cur = bc.outputs["Image"]
     lift = lk.get("lift") or (0, 0, 0)
     if any(abs(v) > 1e-4 for v in lift):
-        mx = N.new("ShaderNodeMix")
-        mx.data_type = "RGBA"
+        mx = N.new("ShaderNodeMix" if modern else "CompositorNodeMixRGB")
+        if modern:
+            mx.data_type = "RGBA"
         mx.blend_type = "ADD"
         mx.inputs[0].default_value = 1.0
-        L(cur, mx.inputs[6])
-        mx.inputs[7].default_value = (lift[0], lift[1], lift[2], 1.0)
-        cur = mx.outputs[2]
+        L(cur, mx.inputs[6 if modern else 1])
+        mx.inputs[7 if modern else 2].default_value = (lift[0], lift[1], lift[2], 1.0)
+        cur = mx.outputs[2 if modern else 0]
     back = N.new("CompositorNodeConvertColorSpace")
     back.from_color_space, back.to_color_space = "sRGB", "Linear Rec.709"
     L(cur, back.inputs["Image"])
-    out = N.new("NodeGroupOutput")
+    out = N.new("NodeGroupOutput" if modern else "CompositorNodeComposite")
     L(back.outputs["Image"], out.inputs[0])
-    scene.compositing_node_group = ng
+    if modern:
+        scene.compositing_node_group = ng
     try:
         scene.render.use_compositing = True
     except Exception:
@@ -710,7 +730,7 @@ for i, fr in enumerate(frames):
     cam.data.keyframe_insert("shift_y", frame=f)
     if use_dof:
         D = (Vector(c["pos"]) - Vector(c["target"])).length
-        cam.data.dof.focus_distance = D
+        cam.data.dof.focus_distance = c.get("focus",D)
         cam.data.dof.keyframe_insert("focus_distance", frame=f)
         if DOF == 0:
             h = 2 * D * math.tan(math.radians(c["fov"]) / 2)
@@ -748,6 +768,9 @@ for name, rig in rigs.items():
     geo = rig["data"]["parts"]["Head"]
     head.shape_key_add(name="Basis")
     keys = {side:head.shape_key_add(name=side) for side in ("left","right","open","smile","iris_x","iris_z","round_lips")}
+    if cine and "face" in cine["features"]:
+        keys["pupil"]=head.shape_key_add(name="pupil")
+        keys["pupil"].slider_min=-1
     for i, ((x,y,z),(u,v)) in enumerate(zip(geo["verts"],geo["uvs"])):
         if z > -.15 or (u >= .65 and v >= .34):
             continue
@@ -755,6 +778,9 @@ for name, rig in rigs.items():
             side = "left" if x<0 else "right"
             keys[side].data[i].co.z = -.19 + (y+.19)*.035 + 1.1*(abs(x)-.29)**2
         if u<.61 and v>.43 and -.36<y<0 and abs(x)>.06:
+            if "pupil" in keys:
+                keys["pupil"].data[i].co.x += (x-math.copysign(.29,x))*.1
+                keys["pupil"].data[i].co.z += (y+.19)*.1
             keys["iris_x"].data[i].co.x += .036
             keys["iris_z"].data[i].co.z += .032
         if y < -.39 and abs(x)<.09 and z<-.49:
@@ -793,6 +819,11 @@ for name, rig in rigs.items():
             keys["smile"].value = st["smile"]
             if mouth == "REST":
                 keys["open"].value = 0.
+        if "pupil" in keys:
+            keys["pupil"].value=(st.get("pupil",1)-1)*10
+            keys["open"].value*=st.get("jaw",1)
+            if "smile" not in st:
+                keys["smile"].value*=st.get("smile_mix",1)
         for key in keys.values():
             key.keyframe_insert("value",frame=f)
 

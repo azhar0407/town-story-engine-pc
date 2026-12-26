@@ -24,24 +24,28 @@ def fingerprint(folder):
     for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"captions.json", dialogue_file(root)):
         h.update(hashlib.sha256(path.read_bytes() if path.exists() else b"").digest())
     raw = json.loads((root/"plan.json").read_bytes())
-    if resolve(raw, root).get("acting_version") in (7,8,9,10):
+    if resolve(raw, root).get("acting_version") in (7,8,9,10,11):
         for module in ("acting_v7.py", "review_v7.py"):
             h.update(Path(__file__).with_name(module).read_bytes())
-    if resolve(raw, root).get("acting_version") in (8,9,10):
+    if resolve(raw, root).get("acting_version") in (8,9,10,11):
         project = Path(__file__).resolve().parents[2]
         for module in ("bounce/tools/acting_v8.py","bounce/tools/camera_v8.py",
                        "bounce/tools/review_v8.py","audio_tools/delivery_v8.py",
                        "bounce/render/blender_render.py"):
             h.update((project/module).read_bytes())
-    if resolve(raw, root).get("acting_version") in (9,10):
+    if resolve(raw, root).get("acting_version") in (9,10,11):
         for module in ("tools/acting_v9.py", "tools/camera_v9.py", "tools/action_v9.py",
                        "tools/review_v9.py", "tools/final_qc.py", "render/shadow_v9.py",
                        "tools/plan_story.py", "core/performance.py", "core/contact.py"):
             h.update((project/"bounce"/module).read_bytes())
-    if resolve(raw,root).get("acting_version") == 10:
+    if resolve(raw,root).get("acting_version") in (10,11):
         for module in ("tools/camera_v10.py", "tools/shot_check.py", "tools/acting_director.py",
                        "camera/shots.py", "core/propinfo.py", "tools/visual_review.py"):
             h.update((project/"bounce"/module).read_bytes())
+    import cinematic
+    if cinematic.enabled(raw):
+        for path in cinematic.dependencies():
+            h.update(path.read_bytes())
     return h.hexdigest()
 
 
@@ -100,6 +104,8 @@ def alignment(folder, plan):
 
 def defects(plan):
     latest = resolve({})["acting_version"]
+    if plan.get("cinematic") is True or isinstance(plan.get("cinematic"),dict):
+        latest = 10 if plan.get("acting_version")==10 else 11
     for key,value in dict(DEFAULTS,acting_version=latest,direction="crush_jumps",
                           auto_foley=True,visual_review=True,frame_validation=True).items():
         if plan.get(key,value)!=value:
@@ -179,6 +185,7 @@ def defects(plan):
 
 
 def enforce(plan, issues):
+    issues = list(issues)  # callers may supply a single-pass generator
     errors = []
     waivers = plan.get("waivers", {})
     if not isinstance(waivers, dict):

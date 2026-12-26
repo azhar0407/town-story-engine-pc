@@ -209,6 +209,7 @@ def rendered(clip,segments,production=False,expected=None):
     import json
     import production_check as policy
     review = Review()
+    cinematic_reports = []
     pixel_notes = []
     issues = []
     if production:
@@ -221,9 +222,17 @@ def rendered(clip,segments,production=False,expected=None):
         if expected is not None and len(data["frames"])!=expected[i]:
             raise ValueError(f"beat {i}: incomplete timeline")
         review.add(data,i,folder/"frames")
+        cfg=data.get("performance",{}).get("cinematic",{})
+        if "review" in cfg:
+            cinematic_reports.append(dict(beat=i,**cfg["review"]))
+            for code,count in cfg["review"]["counts"].items():
+                t=cfg["review"]["first_seconds"][code]
+                pixel_notes.append(f"V25 b{i} {code} at {t:.3f}s ({count} frames)")
         if production:
             issues.extend(policy.scan(folder/"frames",data,i,plan["beats"][i], pixel_notes, review.pixel_stats))
     result = review.report()
+    if cinematic_reports:
+        result["v25"]=cinematic_reports
     if production:
         policy.metrics(result,plan)
         issues.extend(issue for row in result.get("v7", [])+result.get("v8", [])+result.get("v9", []) for issue in row["issues"])

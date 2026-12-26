@@ -704,6 +704,8 @@ class Scene:
                 for start, end, shape in a.speech:
                     if start <= t < end:
                         state["mouth"] = shape
+                if "mouth" in state and "face" in getattr(self,"performance",{}).get("cinematic",{}).get("features",[]):
+                    state["jaw"]=next((v for x,y,v in getattr(a,"jaw_levels",[]) if x<=t<y),1.)
                 if hasattr(a, "tracking"):
                     state["gaze"] = a.tracking(t) or state["gaze"]
                 for start,dx,dy in getattr(a,"eye_cues",()):
@@ -737,6 +739,9 @@ class Scene:
             if hasattr(self, 'finish_frame'):
                 self.finish_frame(fr, t, fps)
             frames.append(fr)
+        if getattr(self, "performance", {}).get("cinematic"):
+            import cinematic
+            cinematic.apply(self, frames, fps)
         _hide_blocking_extras(self, frames)
         extra = {"look": self.look} if self.look else {}
         return dict(name=self.name, fps=fps, set=self.set, frames=frames, **extra, joint_order=JOINT_ORDER,

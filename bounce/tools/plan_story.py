@@ -145,6 +145,8 @@ class Plan:
         self.v9 = self.v8 and self.p["acting_version"] in (9,10,11)
         self.v10 = self.v9 and self.p["acting_version"] >= 10
         self.v11 = self.v10 and self.p["acting_version"] == 11
+        import cinematic
+        cinematic.prepare(self)
         if self.v9:
             import acting_v9
             acting_v9.prepare(self.p, _at)
@@ -1239,6 +1241,9 @@ def build_beat(plan, i, *, inherit_pose=True):
     if plan.enhanced:
         from acting_director import caption_rows
         S.performance["caption_rows"] = caption_rows(S, actors.values(), C, FPS)
+    if "_cine" in b:
+        import cinematic
+        cinematic.bind(S,b,actors,at)
     return S
 
 

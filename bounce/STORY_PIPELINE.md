@@ -844,3 +844,7 @@ shot otomatis medium/close saja, dan continuity default hidup. Tanpa flag = lega
 lama, klip lama tidak berubah. Env `TOWN_ANIM_STYLE=legacy|natural` menimpa plan untuk
 render pembanding klip yang sama. Pose emosi bernama: happy joyful sad angry scared proud
 shy excited nervous tired surprised confident curious embarrassed.
+
+## Cinematic V16–V25
+
+Gunakan [panduan modul dan QC](CINEMATIC.md) untuk produksi opsional dengan `--cinematic`. Ikuti prosedur pemeriksaan lama dan tinjau juga `V25 REVIEW`, `studio.html`, serta bagian `v25` pada `visual_review.json`.

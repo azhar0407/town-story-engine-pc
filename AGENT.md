@@ -2,7 +2,7 @@
 
 Semua agen wajib mengikuti [aturan produksi](AGENTS.md#mandatory-production-rules)
 dan [prosedur pemeriksaan](README-FINAL.md#pengawasan-produksi). Baca ketiga panduan
-sebelum bekerja. Periksa GitHub privat dan sebutkan versi serta commit sebelum
+sebelum bekerja. Periksa repositori dan visibilitas GitHub dan sebutkan versi serta commit sebelum
 ide, naskah, audio, animasi, kamera, ekspresi maupun QC.
 
 Setelah setiap upgrade mesin, ikuti [prosedur verifikasi dan push otomatis](AGENTS.md).

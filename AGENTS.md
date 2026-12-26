@@ -2,7 +2,7 @@
 
 Every AI agent must read the production rules below, AGENT.md and README-FINAL.md
 before work. Before ideas, writing, voice, animation, camera, expressions or QC,
-verify the private origin, run `git fetch origin main` and compare `git rev-parse HEAD`
+verify the origin and visibility, run `git fetch origin main` and compare `git rev-parse HEAD`
 with `git rev-parse origin/main`. Use the latest reconciled engine and report its
 commit and acting version. Never silently downgrade or overwrite local work.
 
@@ -77,7 +77,10 @@ from the repository root. Supply only individual reviewed engine and documentati
 Exclude unrelated work, episode content, credentials, local settings, videos and render caches.
 Check the diff for sensitive content before invoking the script.
 
-The only approved destination is private azhar0407/town-story-engine-pc on main.
+The only approved destination is azhar0407/town-story-engine-pc on main.
+The owner confirmed public visibility. Use the explicit `--public` flag while
+GitHub reports public. The helper verifies the repository, visibility and branch.
+Review public diffs for sensitive information before staging.
 Never force push. If publication fails, inspect the local and remote commits, repair the
 cause and verify the remote commit and README before claiming success. Report the commit
 ID, verification results and any remaining local changes. A video production task alone

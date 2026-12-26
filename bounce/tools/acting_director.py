@@ -209,6 +209,9 @@ class Director:
                     if auto and self.v10:
                         from camera_v10 import direct
                         direct(b, shots, windows, duration, self.camera10)
+                        if b.get("_cine"):
+                            from cinematic import coverage
+                            coverage(b,shots,windows,duration)
                     if self.v11:
                         from acting_v11 import direct
                         direct(b, names, windows, duration, self.settings["cast"])

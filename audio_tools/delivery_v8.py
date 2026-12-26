@@ -67,4 +67,4 @@ def duck(music,sfx,sr,cues):
         curve = np.clip(np.minimum((u+.18)/.14,(.45-u)/.33),0,1)
         music[a:b] *= 1-(.64 if kind=="comic" else .38)*curve
         if kind=="comic":
-            sfx[a:b] *= 1-.25*curve
+            sfx[a:b] *= 1-.25*(curve[:,None] if sfx.ndim==2 else curve)

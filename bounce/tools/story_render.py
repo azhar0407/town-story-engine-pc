@@ -93,19 +93,24 @@ if ANIM_STYLE == "expressive":
                 PERF_INPUTS.add(os.path.join(clip,action["audio"]) if "audio" in action else str(dialogue_file(clip)))
     if _plan.get("acting_version") in (7,8,9,10,11):
         PERF_INPUTS.add(os.path.join(B, "tools", "acting_v7.py"))
-    if _plan.get("acting_version") in (8,9,10):
+    if _plan.get("acting_version") in (8,9,10,11):
         for module in ("tools/acting_v8.py","tools/camera_v8.py","tools/review_v8.py",
                        "../audio_tools/delivery_v8.py","render/blender_render.py"):
             PERF_INPUTS.add(os.path.join(B,module))
-    if _plan.get("acting_version") in (9,10):
+    if _plan.get("acting_version") in (9,10,11):
         for module in ("tools/acting_v9.py","tools/camera_v9.py","tools/action_v9.py",
                        "tools/review_v9.py","tools/plan_story.py","core/performance.py",
                        "core/contact.py","render/shadow_v9.py","tools/final_qc.py"):
             PERF_INPUTS.add(os.path.join(B,module))
-    if _plan.get("acting_version") == 10:
+    if _plan.get("acting_version") in (10,11):
         for module in ("tools/camera_v10.py","tools/shot_check.py","tools/acting_director.py",
                        "camera/shots.py","core/propinfo.py","tools/visual_review.py"):
             PERF_INPUTS.add(os.path.join(B,module))
+import cinematic
+import studio_cine
+studio="qc" in cinematic.features(_plan)
+if cinematic.enabled(_plan):
+    PERF_INPUTS.update(map(str, cinematic.dependencies()))
 # ponytail: stage-specific render code belongs here; add a path when a new engine input is introduced.
 CAPTION_HIGHLIGHT = (not args.no_caption_highlight) and bool(_plan.get("caption_highlight", True))
 
@@ -146,6 +151,8 @@ if not args.only_post:
             if any(st.get(k) != v for k, v in now.items()):
                 return False, "settings changed (%s)" % ", ".join(
                     "%s %s->%s" % (k, st.get(k), v) for k, v in now.items() if st.get(k) != v)
+            if studio and not studio_cine.complete(os.path.join(out,"frames"),want,args.res):
+                return False,"incomplete or damaged frame"
             return True, "cached, stamp ok"
         if ANIM_STYLE == "expressive":
             return False, "missing segment fingerprint"
@@ -163,13 +170,21 @@ if not args.only_post:
         if args.quality:
             cmd += ["--quality", args.quality]
         env = dict(os.environ, SEG=str(i))
-        r = subprocess.run(cmd, env=env, capture_output=True, text=True)
-        ok = "done ->" in r.stdout
+        stamp = os.path.join(out,"render_stamp.json")
+        if os.path.isfile(stamp):
+            os.remove(stamp)
+        if studio:
+            r = studio_cine.run(cmd,env,out)
+        else:
+            r = subprocess.run(cmd, env=env, capture_output=True, text=True)
+        ok = r.returncode==0 and "done ->" in r.stdout
+        if ok and studio:
+            a,b = story.frames_of(*story.SEGMENTS[i][1:3])
+            ok = studio_cine.complete(os.path.join(out,"frames"),b-a,args.res)
         if ok:
-            json.dump(dict(res=args.res, samples=args.samples, quality=args.quality, dof=args.dof,
-                           anim_style=ANIM_STYLE, segment_fingerprint=segment_fingerprint(
-                           _plan, story.SEGMENTS, i, PERF_INPUTS)),
-                      open(os.path.join(out, "render_stamp.json"), "w"))
+            studio_cine.atomic(stamp,dict(res=args.res,samples=args.samples,quality=args.quality,
+                               dof=args.dof,anim_style=ANIM_STYLE,segment_fingerprint=segment_fingerprint(
+                               _plan,story.SEGMENTS,i,PERF_INPUTS)))
         print("segment %d %s %s" % (i, story.SEGMENTS[i][0], "ok" if ok else "FAILED"), flush=True)
         if not ok:
             print(r.stdout[-2000:], r.stderr[-2000:], flush=True)
@@ -177,6 +192,8 @@ if not args.only_post:
 
     with ThreadPoolExecutor(max(1, args.jobs)) as ex:
         results = list(ex.map(render_seg, segs))
+    if studio:
+        studio_cine.board(clip,len(story.SEGMENTS))
     if not all(results):
         sys.exit(1)
 
@@ -196,6 +213,8 @@ sfx, pairs, amb = [], [], []
 caption_rows = {}
 accents8 = []
 prev_set = None
+spatial = "audio" in cinematic.features(_plan)
+quiet = []
 for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     f0, f1 = story.frames_of(t0, t1)
     src = sorted(glob.glob(os.path.join(clip, "segs", str(i), "frames", "*.png")))
@@ -208,6 +227,8 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
         caption_rows[f0+k] = row
     base = f0 / FPS
     accents8.extend([[base+t,kind] for t,kind in bake.get("performance",{}).get("accents8",[])])
+    cfg = bake.get("performance",{}).get("cinematic",{})
+    quiet.extend([[base+a,base+b] for a,b in cfg.get("quiet",[])])
     fx, bed = foley.segment(bake, base, set_name, prev_set)
     sfx += fx
     if bed and args.ambience:          # ambience beds read as hiss/noise to the user: off unless asked for
@@ -224,6 +245,11 @@ else:
         shutil.copyfile(s, d)
 sfx.sort(key=lambda e: e[0])
 json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
+if spatial:
+    sys.path.insert(0,os.path.join(ROOT,"audio_tools"))
+    from spatial_cine import beds
+    amb = beds(amb)
+    json.dump(quiet,open(os.path.join(clip,"quiet.json"),"w"))
 json.dump(amb, open(os.path.join(clip, "amb.json"), "w"))
 
 # ------------------------------------------------------------------ 3. word captions (one word at a time, lowercase)
@@ -245,14 +271,14 @@ post.captions(fdir, data)
 
 # ------------------------------------------------------------------ 4. audio + encode
 subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
-               check=True, env=dict(os.environ, TOWN_ACCENTS=json.dumps(accents8), MUSIC_DB=args.music_db, MUSIC_MOOD=MUSIC_MOOD))
+               check=True, env=dict(os.environ, TOWN_SPATIAL=str(int(spatial)), TOWN_ACCENTS=json.dumps(accents8), MUSIC_DB=args.music_db, MUSIC_MOOD=MUSIC_MOOD))
 post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
 silent = os.path.join(clip, "silent.mp4")
 post.encode(fdir, silent, FPS)
 out = os.path.join(clip, "out.mp4")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
-if _plan.get("acting_version") in (9,10):
+if _plan.get("acting_version") in (9,10,11):
     from final_qc import inspect
     inspect(clip,out,tuple(map(int,args.res.split("x"))))
 print("done ->", out)

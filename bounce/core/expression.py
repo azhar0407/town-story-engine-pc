@@ -56,7 +56,7 @@ def classic_cues(draw,raw,dx,dy,micro=0):
     else:
         draw.line([(500+v,652+int(curve*(1-(v/139)**2)+skew*v/139)) for v in range(-139,140)],black,20)
 
-def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None, micro=0):
+def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None, micro=0, pupil=1., jaw=1., smile=1.):
     # Coordinates in 1/1000 UV units. Polly shares one eye island between both sides.
     im = Image.open(src).convert("RGBA").resize((1000,1000))
     draw = ImageDraw.Draw(im)
@@ -88,6 +88,12 @@ def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None, micro=0):
             for sign,x,dy in ((-1,265,lh),(1,735,rh)):
                 dy += 5*micro
                 draw.line((x-130,452-dy+sign*slope,x+130,452-dy-sign*slope),ink,14)
+        if pupil!=1 and not lid:
+            for x in (235,765):
+                patch=im.crop((x-200,517,x+200,666))
+                draw.rectangle((x-200,517,x+200,666),skin)
+                im.paste(patch.resize((round(400*pupil),round(149*pupil))),
+                         (x-round(200*pupil),592-round(74*pupil)))
         if (gaze or vertical) and not lid:
             # Move each complete eye island horizontally within its skin margin.
             for x in (235,765):
@@ -109,7 +115,7 @@ def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None, micro=0):
                 elif face in ("sus","blank"):
                     draw.line((435,cy+7,572,cy-9),ink,12)
                 else:
-                    draw.arc((393,cy-30,607,cy+39),190 if sad else 10,350 if sad else 170,ink,13)
+                    draw.arc((393,cy-30*smile,607,cy+39*smile),190 if sad else 10,350 if sad else 170,ink,13)
     elif layout=="polly":
         # Princess eyes and mouth are separate mesh islands. Shape keys drive them.
         return im
@@ -131,6 +137,8 @@ def compose(src, layout, face, lid, mouth, gaze, vertical=0, raw=None, micro=0):
     if mouth:
         rx,ry = {"A":(85,68),"E":(80,32),"O":(50,60),"U":(32,37),"F":(70,17),
                  "V":(70,17),"REST":(57,7),"M":(57,7),"B":(57,7),"P":(57,7)}[mouth]
+        if ry>12:
+            ry=round(ry*jaw)
         draw.ellipse((cx-rx,cy-ry,cx+rx,cy+ry),"#4b172b",ink,6)
         if ry>12:
             draw.rounded_rectangle((cx-rx*.72,cy-ry*.74,cx+rx*.72,cy-ry*.15),6,"#fff7ef")
@@ -224,11 +232,12 @@ def compile_layers(data,out):
                 st["texture"] = str(src)
                 continue
             micro = st.get("micro",0)
-            key = (avatar,raw,lid,half,mouth,gaze,vertical,micro)
+            blend=(st.get("pupil",1),st.get("jaw",1),st.get("smile_mix",1))
+            key = (avatar,raw,lid,half,mouth,gaze,vertical,micro,*blend)
             if key not in cache:
                 path = Path(out).resolve()/"materials"/f"layer_{len(cache):04}.png"
                 path.parent.mkdir(exist_ok=True)
-                tile=compose(src,layout,face,lid,mouth,gaze,vertical,raw,micro)
+                tile=compose(src,layout,face,lid,mouth,gaze,vertical,raw,micro,*blend)
                 if half:
                     # One in-between cel on either side of the blink. Preserve brows and mouth.
                     top,bottom=(261,343) if layout=="noir" else (127,257)

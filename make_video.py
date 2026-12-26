@@ -70,6 +70,8 @@ def cmd_new(a):
     pp = os.path.join(d, "plan.json")
     from bounce.tools.video_defaults import resolve
     template = dict(cast={}, beats=[])
+    if getattr(a,"cinematic",False):
+        template["cinematic"]=True
     starter = resolve(template)
     create = not os.path.exists(pp)
     if not create and text:
@@ -244,6 +246,9 @@ def cmd_check(a):
         if getattr(S,"performance",{}).get("v3") or (os.path.exists(pp) and not policy.legacy(d)):
             from acting_v3 import check_frames
             data = S.bake(st.FPS)
+            trace=data.get("performance",{}).get("cinematic",{}).get("review",{})
+            for code,count in trace.get("counts",{}).items():
+                print(f"V25 REVIEW b{i} {code} at {trace['first_seconds'][code]:.3f}s ({count} frames)")
             if S.performance.get("v3"):
                 msgs.extend(check_frames(data))
             if S.performance.get("v4") or (os.path.exists(pp) and not policy.legacy(d)):
@@ -366,6 +371,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
     ap.add_argument("name", nargs="?")
+    ap.add_argument("--cinematic",action="store_true",help="Enable V16–V25 on a new plan")
     ap.add_argument("--script")
     ap.add_argument("--text")
     ap.add_argument("--target", type=float, default=145.0,
