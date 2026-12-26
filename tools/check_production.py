@@ -70,7 +70,7 @@ class Policy(unittest.TestCase):
         self.assertEqual(evidence["acting_version"], 11)
         self.assertEqual(set(evidence["features"]), set(cinematic.FEATURES))
         self.assertEqual(evidence["review"]["frames"], len(baked["frames"]))
-        for override in [dict(world_version=34),dict(world_version=False),dict(acting_version=10),dict(cinematic=False),dict(cinematic=None),
+        for override in [dict(story_version=44),dict(story_version=False),dict(world_version=34),dict(world_version=False),dict(acting_version=10),dict(cinematic=False),dict(cinematic=None),
                          dict(cinematic={"typo":True}),dict(direction="old"),dict(anim_style="legacy"),
                          *[dict(cinematic={key:False}) for key in cinematic.FEATURES]]:
             with self.subTest(override=override):
@@ -174,7 +174,7 @@ class Policy(unittest.TestCase):
         frames = [dict(t=i/24,actors={},cam={},cut=1) for i in range(4)]
         import cinematic
         cfg=dict(acting_version=11,features=list(cinematic.FEATURES),review=dict(frames=4,counts={}))
-        data = dict(actors={},performance=dict(cinematic=cfg,world35=dict(versions=list(range(26,36)))),fps=24,frames=frames)
+        data = dict(actors={},performance=dict(cinematic=cfg,world35=dict(versions=list(range(26,36))),story45=dict(versions=list(range(36,46)),beat=0)),fps=24,frames=frames)
         (folder.parent/"bake.json").write_text(json.dumps(data))
         im = np.random.default_rng(1).integers(0,255,(256,144,3),dtype=np.uint8)
         self.assertFalse(qc.blocked(im,[]))
@@ -201,7 +201,7 @@ class Policy(unittest.TestCase):
             (self.root/"visual_review.json").write_text(json.dumps(dict(source=signature,checked_beats=1)))
             (self.root/"inspection.json").write_text(json.dumps(dict(source=signature,beats=["Noir visible"])))
             self.assertIn("run a fresh V25 preview covering every beat",qc.audit(self.root,self.plan,True))
-            (self.root/"visual_review.json").write_text(json.dumps(dict(source=signature,checked_beats=1,v25=[dict(beat=0)])))
+            (self.root/"visual_review.json").write_text(json.dumps(dict(source=signature,checked_beats=1,v25=[dict(beat=0)],v45=[dict(beat=0)])))
             self.assertFalse(qc.audit(self.root,self.plan,True))
             (self.root/"timings.json").write_text("{}")
             self.assertTrue(qc.audit(self.root,self.plan,True))

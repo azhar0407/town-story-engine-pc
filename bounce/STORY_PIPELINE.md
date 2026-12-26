@@ -25,7 +25,7 @@ plan.json); `python make_video.py demo` renders it. The steps are:
 | music | Instrumental only: no sung words. Check a downloaded track with faster-whisper and cut around any vocals. Bed 21 dB under the voice, ducked under speech. |
 | sound | Foley on everything visible: footsteps per surface, body falls, cloth, landings. Story accents (sparkle, ding, boing) on the beats. Quality samples only (assets/sfx). **No ambience beds** (street/hallway/park noise reads as hiss): `story_render.py` leaves them out unless `--ambience` is passed. |
 | voice | `python make_video.py voice <name>` makes it from script.txt with the voice in settings.json (free Microsoft voice by default; Kokoro offline; ElevenLabs with a key). A recording at `audio/vo_raw.mp3` always wins. |
-| story length | Standard new episodes aim for 90-150 seconds; default narration target is 145 seconds. Use enough meaningful story beats to earn the time, and keep naturally shorter stories short rather than adding filler. |
+| story length | [Story V36–V45](STORY45.md) targets 55–75 seconds by default (65 s), or the selected genre or experiment range. |
 | upload metadata | Every finished video has a completed upload package with a title, description, and comma-separated tags in `upload-packages/<slug>-upload-package.md`. `make_video.py new` creates a draft; fill it after the story is set and before handoff, in the narration language (English by default). Include these fields and the package link when delivering the video. |
 
 ## 0b. The hook: motion from frame 1 (rule 2026-11-18)
@@ -99,10 +99,10 @@ examples below describe archived episodes only.
 
 ## 1. Script
 
-Use the `roblox-story-scripts` skill. For a standard new episode, target 90-150 seconds with narration around
-280-470 spoken words (145 seconds by default at the current voice pace). Build the length through escalation,
-consequences and a satisfying resolution; do not pad. If a story resolves naturally sooner, keep it short. In the
-script's beat table, name the **place** of every beat. The place decides the set (section 3).
+For every production, follow [Story V36–V45](STORY45.md). Use `python make_video.py new <name> --generate`
+or supply your own script with `--script`. The 2.85 words/second budget only helps size the initial draft.
+Review the ranked ideas, the opening, escalation, reversal and payoff in `story_report.html`. Name the place
+of every beat and stage the narrated actions. Keep the words in the plan and script synchronized.
 
 ## 2. Voice and timings
 
@@ -110,8 +110,9 @@ script's beat table, name the **place** of every beat. The place decides the set
 python make_video.py voice <name> [--target <seconds>]
 ```
 
-This makes `audio/vo_raw.*` (if there is none yet), tightens pauses, targets 145 seconds by default (override with
-`--target`), and force-aligns every word into `timings.json`.
+This makes `audio/vo_raw.*` if absent, tightens pauses, applies the episode target with a 1.06× speed cap for
+new episodes, and force-aligns every word into `timings.json`. Recheck actual duration, pacing and the first
+three seconds. Use `--redo` after editing narration. Adjust the script if the recorded duration misses the goal.
 
 ## 3. Staging: `plan.json` (automatic) or a hand-written `story.py`
 

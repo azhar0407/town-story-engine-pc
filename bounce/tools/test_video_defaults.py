@@ -39,6 +39,7 @@ class Defaults(unittest.TestCase):
         p=self.create("--text","Hello. Goodbye.")
         self.assertEqual(p["acting_version"],11)
         self.assertIs(p["cinematic"],True)
+        self.assertEqual(p["story_version"],45)
         self.assertEqual(p["world_version"],35)
         self.assertTrue(all(b["set"]=="auto" for b in p["beats"]))
         self.assertEqual(len(p["beats"]),2)

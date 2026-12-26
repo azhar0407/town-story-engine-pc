@@ -1,9 +1,9 @@
 # Town Story Engine: read this first
 
-Follow [AGENTS.md](AGENTS.md) for automatic verification, documentation and private
+Follow [AGENTS.md](AGENTS.md) for automatic verification, documentation and public
 GitHub publication after every engine upgrade, and [AGENT.md](AGENT.md) for cast rules.
 
-This folder makes vertical "In this town..." Roblox-style story Shorts (usually 90-150 s for new episodes): blocky characters in real
+This folder makes vertical "In this town..." Roblox-style story Shorts (55–75 s by default): blocky characters in real
 Roblox clothing, bouncy animation, a cut every second or two, one-word captions and a narrator. Blender draws the
 pictures; Python does everything else. It all runs on the user's own computer, free, except Claude itself.
 
@@ -38,7 +38,9 @@ python setup_check.py [--fix]                        is everything installed? (-
 python make_video.py demo                            the built-in test video
 python make_video.py cast                            who can be in a video (picture: assets/cast_lineup.jpg)
 python make_video.py new <name> --text "script..."   start a video
-python make_video.py voice <name> --target <sec>     narration (free voice by default) + word timings
+python make_video.py new <name> --generate           draft a story from ranked ideas
+python make_video.py story <name>                    review the script and aligned timing
+python make_video.py voice <name> [--target <sec>]     narration (free voice by default) + word timings
 python make_video.py check <name>                    finds staging problems: fix every one
 python make_video.py preview <name>                  quick low-res render + contact sheets to look at
 python make_video.py final <name>                    full 1080x1920 -> bounce/clips/<name>/out.mp4
@@ -54,7 +56,7 @@ Full rules: **bounce/STORY_PIPELINE.md**. Read it before staging a video. The ma
 - **The picture shows what the line says:** every object, place and action a line names is on screen. `check`
   enforces it.
 - **No overlaps, no back-of-head shots, nothing blocked or tiny.** `check` reports all of it.
-- **Story length:** aim for 90-150 seconds for a standard new episode, with 145 seconds as the narration target. Write roughly 280-470 spoken words at the current pace; build the length with meaningful escalation and resolution, never filler. Keep a shorter story short if that is where it resolves naturally.
+- **Story V36–V45 is required** alongside V11, Cinematic V25 and World V35. Follow [STORY45.md](bounce/STORY45.md) and inspect story_report.html before and after voice. Aim for 65 seconds by default or use the selected genre or trial range. Stage the opening action from frame one. Verify duration against the aligned narration.
 - **Upload metadata:** every new video must have a completed `upload-packages/<slug>-upload-package.md` with an upload-ready title, description, and comma-separated tags. `make_video.py new` creates a draft; replace its placeholders after the story is set and before handing off the video. Match metadata to the narration language (English by default), and include the title, description, tags, and package link in the final reply.
 - If the user gives their own script, use it word for word unless they ask for changes.
 - You cannot hear the audio. Say so, and ask the user to listen to the voice and music.

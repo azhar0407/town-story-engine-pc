@@ -211,6 +211,7 @@ def rendered(clip,segments,production=False,expected=None):
     review = Review()
     cinematic_reports = []
     world_reports = []
+    story_reports = []
     pixel_notes = []
     issues = []
     if production:
@@ -233,6 +234,10 @@ def rendered(clip,segments,production=False,expected=None):
                 raise ValueError(f"beat {i}: missing current cinematic bake, render a fresh preview")
             if data["performance"].get("world35",{}).get("versions") != list(range(26,36)):
                 raise ValueError(f"beat {i}: missing World V35 bake, render a fresh preview")
+            stage=data["performance"].get("story45",{})
+            if stage.get("versions")!=list(range(36,46)) or stage.get("beat")!=i:
+                raise ValueError(f"beat {i}: missing Story V45 bake, render a fresh preview")
+            story_reports.append(stage)
         world=data.get("performance",{}).get("world35")
         if world:
             world_reports.append(dict(beat=i,location=world.get("location"),weather=world.get("weather"),
@@ -245,6 +250,8 @@ def rendered(clip,segments,production=False,expected=None):
         if production:
             issues.extend(policy.scan(folder/"frames",data,i,plan["beats"][i], pixel_notes, review.pixel_stats))
     result = review.report()
+    if story_reports:
+        result["v45"]=story_reports
     if world_reports:
         result["v35"]=world_reports
     if cinematic_reports:

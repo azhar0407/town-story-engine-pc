@@ -128,6 +128,10 @@ pandang Noir karena pemeriksaan metadata tidak dapat menilai makna narasi.
 Gunakan `python make_video.py cast` untuk daftar resmi dan `python make_video.py check <nama>`
 sebelum produksi. Perbaiki pesan CAST atau DIRECTION sebelum ekspor.
 
+## Naskah dan retensi V36–V45
+
+Ikuti [panduan Story](bounce/STORY45.md) untuk semua produksi. Periksa `story_report.html`, hasil `v45`, waktu audio asli, risiko pengulangan, konflik, petunjuk dan akhir sebelum ekspor. Target awal 65 detik mengikuti genre atau slot jika dipilih. Pastikan aset dan aksi yang disebut benar-benar terlihat. Bandingkan data penonton pada umur tayang yang sama. Hasilnya membantu memilih eksperimen berikutnya dan tidak menjamin video viral.
+
 ## World Expansion V26–V35
 
 Setiap produksi baru wajib menjalankan [World Expansion](bounce/WORLD.md) di atas V11 dan V16–V25. Biarkan versi otomatis. Tinjau lokasi hasil `auto`, cuaca, pakaian, status benda, kontak tangan, temuan pengulangan di `world_report.json` dan bagian `v35` di `visual_review.json`. Riwayat hanya memakai produksi lokal yang sudah dicatat atau diimpor. Impor folder lama sebelum preview pertama agar pilihan awal mempertimbangkan episode sebelumnya.

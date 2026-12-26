@@ -21,7 +21,7 @@ def legacy(folder):
 def fingerprint(folder):
     root = Path(folder)
     h = hashlib.sha256()
-    for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"world_snapshot.json", root/"captions.json", dialogue_file(root)):
+    for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"world_snapshot.json", root/"story_snapshot.json", root/"script.txt", root/"captions.json", dialogue_file(root)):
         h.update(hashlib.sha256(path.read_bytes() if path.exists() else b"").digest())
     raw = json.loads((root/"plan.json").read_bytes())
     if resolve(raw, root).get("acting_version") in (7,8,9,10,11):
@@ -203,7 +203,7 @@ def enforce(plan, issues):
     for code,message in issues:
         reason = waivers.get(code)
         measured = re.search(r"\.(?:visibility|completion|contact|ending|window|timing)9(?:\.|$)",code)
-        required = code in {"world_version","acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
+        required = code in {"story_version","world_version","acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
         if not required and not measured and isinstance(reason,str) and len(reason.strip())>=15:
             print("WAIVER",code,message,reason)
         else:
@@ -247,6 +247,8 @@ def audit(folder,plan,final=False):
         signature = fingerprint(folder)
         if not historical(folder) and [row.get("beat") for row in review.get("v25",[])] != list(range(len(plan.get("beats",[])))):
             errors.append("run a fresh V25 preview covering every beat")
+        if not historical(folder) and [row.get("beat") for row in review.get("v45",[])] != list(range(len(plan.get("beats",[])))):
+            errors.append("run a fresh V45 preview covering every beat")
         if (review.get("source")!=signature or review.get("checked_beats")!=len(plan.get("beats",[]))
                 or review.get("production_errors") or review.get("v6",{}).get("errors")):
             errors.append("run and correct a complete preview for this plan and audio")

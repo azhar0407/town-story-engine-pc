@@ -1,5 +1,17 @@
 # Town Story Engine
 
+## Story writing and audience retention · V36–V45
+
+Every new production runs [Story V36–V45](bounce/STORY45.md), including episodes written by hand. Generate a draft from 30 ranked ideas or bring your own English script. Open `bounce/clips/my_episode/story_report.html` for opening alternatives, plot, repetition and timing checks. Stage the action and inspect the aligned preview before export.
+
+```sh
+python make_video.py new my_episode --generate
+python make_video.py story my_episode
+python make_video.py experiment
+```
+
+The default target is 65 seconds within a 55–75 second range. Select one of eight genres or a duration trial with `--slot 1` through `--slot 12`. Import completed stories and comparable YouTube CSV data locally **before** starting new drafts. The guide explains how to map older episodes, review retention drops and run the offline tests. Editorial scores cannot predict virality.
+
 ## World Expansion · V26–V35
 
 New productions automatically use V35 with all ten World Expansion stages, Cinematic V16–V25 and V11 acting. The engine now has 80 locations and 605 prop entries, including 266 handheld items and 82 wearables. Entries include variations within shared 3D design families. New beats use `set` = `auto`. Explicit staging takes priority.
@@ -197,7 +209,7 @@ python setup_check.py --fix                         install / check everything
 python make_video.py cast                           list the ten official characters
 python make_video.py new my_video --text "In this town, ..."
 # stage bounce/clips/my_video/plan.json with cast.hero and narrator set to noir
-python make_video.py voice my_video                 narration + word timings (145 s target)
+python make_video.py voice my_video                 narration + word timings (adaptive target)
 python make_video.py check my_video                 fix every problem it lists
 python make_video.py preview my_video               quick look
 python make_video.py final my_video                 full quality

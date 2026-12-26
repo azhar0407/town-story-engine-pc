@@ -126,6 +126,11 @@ world_report = getattr(story.build,"world_report",None)
 if production and not historical(clip):
     import world35
     from pathlib import Path
+    import story45
+    if not getattr(story.build,"story_report",None):
+        sys.exit("Production requires Story V45. Use the current plan_story loader.")
+    story_report=story45.publish(clip,_plan)
+    PERF_INPUTS.add(os.path.join(clip,"story_snapshot.json"))
     if not world_report:
         sys.exit("Production requires World V35. Use the current plan_story loader.")
     PERF_INPUTS.add(os.path.join(clip,"world_snapshot.json"))
@@ -319,4 +324,5 @@ if _plan.get("acting_version") in (9,10,11):
     inspect(clip,out,tuple(map(int,args.res.split("x"))))
     if world_report and production and not historical(clip) and args.res=="1080x1920" and not args.only_post:
         world35.record(clip,world_report)
+        story45.audience.record(clip,story_report)
 print("done ->", out)

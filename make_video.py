@@ -3,7 +3,11 @@
     python make_video.py new <name> --script my_script.txt      start a video from YOUR script (or --text "...")
                                                                 also creates an upload-metadata draft
     python make_video.py new <name>                             empty folder; write script.txt yourself / with the skill
-    python make_video.py voice <name> [--target 145]            makes the narration from script.txt (free voice by
+    python make_video.py new <name> --generate [--genre mystery]   create a ranked English story and staging draft
+    python make_video.py story <name>                         inspect story_report.json without rendering
+    python make_video.py experiment                           plan twelve duration trials
+    python make_video.py learn analytics.csv --window-days 7  import comparable local YouTube CSV data
+    python make_video.py voice <name> [--target seconds]            makes the narration from script.txt (free voice by
                                                                 default, see settings.json) -> vo.wav + word timings.
                                                                 Your own recording at audio/vo_raw.mp3 always wins.
                                                                 --redo makes a new voice even if one exists.
@@ -56,17 +60,36 @@ def clip_dir(name):
     return os.path.join(CLIPS, name)
 
 
+def draft_beats(text):
+    from bounce.tools.acting_director import sentences
+    from bounce.tools.crush_direction import split_line
+
+    return [dict(text=line, set="auto", place={}, do=[])
+            for sentence in sentences(text) for line in split_line(sentence)]
+
+
 def cmd_new(a):
     from bounce.tools.video_defaults import historical
     d = clip_dir(a.name)
     if historical(d):
         sys.exit("Reserved archive name. Use a new episode name.")
     os.makedirs(os.path.join(d, "audio"), exist_ok=True)
-    text = a.text or (open(a.script, encoding="utf8").read() if a.script else "")
+    from bounce.tools import story45, audience45
+    from pathlib import Path
+    genre = getattr(a, "genre", "auto")
+    slot = getattr(a, "slot", None)
+    target = getattr(a, "target", None)
+    generated = getattr(a, "generate", False)
+    if generated and (getattr(a,"text",None) or getattr(a,"script",None)):
+        sys.exit("Choose --generate or your own script.")
+    if generated and ((Path(d)/"plan.json").exists() or (Path(d)/"script.txt").exists()):
+        sys.exit("Generation requires a fresh episode name. Existing work preserved.")
+    if slot and genre not in ("auto",audience45.experiment()[slot-1]["genre"]):
+        sys.exit("Use the genre assigned to this experiment slot.")
+    draft = story45.describe(d,genre,slot,target) if generated else None
+    text = draft["script"] if draft else a.text or (Path(a.script).read_text(encoding="utf8") if a.script else "")
+    original_text = text
     text = re.sub(r"\s+", " ", text).strip()
-    if text:
-        with open(os.path.join(d, "script.txt"), "w", encoding="utf8") as file:
-            file.write(text)
     if not os.path.exists(os.path.join(d, "story.py")):
         with open(os.path.join(d, "story.py"), "w") as file:
             file.write(STUB)
@@ -74,20 +97,37 @@ def cmd_new(a):
     from bounce.tools.video_defaults import resolve
     template = dict(cast={}, beats=[])
     starter = resolve(template)
+    previous = {}
     create = not os.path.exists(pp)
     if not create and text:
         with open(pp, encoding="utf8") as file:
             previous = json.load(file)
             create = resolve(previous) == starter
+    script_path = Path(d) / "script.txt"
+    saved = script_path.read_text(encoding="utf8") if script_path.exists() else ""
+    if text and saved.strip() and saved.split() != text.split() and (create or not previous.get("beats")):
+        sys.exit("Existing script preserved. Use a new episode name.")
     if create:
         # Short staging units. Actual voice timings drive the reaction cuts.
-        from bounce.tools.acting_director import sentences
-        sents = sentences(text)
-        beats = [dict(text=s.strip(), set="auto", place={}, do=[]) for s in sents if s.strip()]
-        from bounce.tools.crush_direction import split_line
-        starter["beats"] = [dict(beat, text=line) for beat in beats for line in split_line(beat["text"])]
+        starter["beats"] = draft_beats(text)
+        if draft:
+            starter["story"]=draft["selected"]
+            starter["beats"]=story45.stage(draft["selected"])
+        elif text or genre != "auto" or slot or target is not None:
+            if slot:
+                genre = audience45.experiment()[slot - 1]["genre"]
+            goal = story45.target_for(genre, slot, target, audience45.snapshot(d)["audience"].get("recommend"))
+            starter["story"] = dict(genre=genre, slot=slot, target=goal)
+        if text and not saved.strip():
+            script_path.write_text(original_text, encoding="utf8")
         with open(pp,"w",encoding="utf8") as file:
             json.dump(starter,file,indent=2)
+    else:
+        if text:
+            print("Existing plan and script preserved. Choose a new name for a different story.")
+        text=(Path(d)/"script.txt").read_text(encoding="utf8") if (Path(d)/"script.txt").exists() else ""
+    if text:
+        story45.publish(d,json.loads(Path(pp).read_bytes()))
     upload_root = os.path.join(ROOT, "upload-packages")
     os.makedirs(upload_root, exist_ok=True)
     upload_slug = re.sub(r"[^a-z0-9]+", "-", a.name.lower()).strip("-") or "new-video"
@@ -108,7 +148,18 @@ def cmd_new(a):
         }
         upload_text = re.sub(r"## (Title|Description|Tags)\n\[.*?\]",
                              lambda m: "## "+m[1]+"\n"+fields[m[1]], upload_text)
-        upload_text += (f"\n## Pinned comment\nHow would you deal with this rule about {topic}?\n"
+        pinned=f"How would you deal with this rule about {topic}?"
+        if draft:
+            selected=draft["selected"]
+            alt=next((item["text"] for item in selected["hooks"] if item["text"]!=hook),hook)
+            alt=re.sub(r"^in this town,?\s*","",alt,flags=re.I).rstrip(".?!")
+            upload_text=upload_text.replace(f"Noir Learns the Rule About {topic} in This Town",
+                                            f"{alt[:78].strip().title()} in This Town")
+            pinned={"hidden_clue":"Which detail gave it away first?", "loop":"Did the first scene change for you the second time?",
+                    "dilemma":"What would you have chosen in my place?", "emotional":"Which moment stayed with you?",
+                    "comedy_payoff":"Who got the last laugh?", "mystery_ending":"What do you think the last clue means?"}[selected["ending"]]
+            upload_text=upload_text.replace("What would you do in Noir's place? ","")
+        upload_text += (f"\n## Pinned comment\n{pinned}\n"
                         "\n## Upload settings\nEnglish, vertical 9:16, 1080x1920. Review audience, "
                         "rights and visibility on YouTube Shorts, Facebook Reels and Instagram Reels.\n")
         with open(upload_path, "w", encoding="utf8") as file:
@@ -130,11 +181,32 @@ def cmd_voice(a):
     d = clip_dir(a.name)
     if not os.path.exists(os.path.join(d, "script.txt")):
         sys.exit("no script.txt in %s yet: run  python make_video.py new %s --script your_script.txt" % (d, a.name))
+    from pathlib import Path
+    from bounce.tools import story45, video_defaults
+    plan_path=Path(d)/"plan.json"
+    current=not video_defaults.historical(d) and plan_path.is_file()
+    if current:
+        raw=json.loads(plan_path.read_bytes())
+        if not raw.get("beats"):
+            script=(Path(d)/"script.txt").read_text(encoding="utf8").strip()
+            if not script:
+                sys.exit("An empty script cannot be narrated.")
+            raw["beats"] = draft_beats(script)
+            story45.audience.atomic(plan_path,raw)
+        if " ".join(b["text"] for b in raw["beats"]).split()!=(Path(d)/"script.txt").read_text(encoding="utf8").split():
+            sys.exit("Script differs from plan. Reconcile the words before making voice.")
+        if a.target is not None:
+            meta=raw.setdefault("story",{})
+            meta["target"]=story45.target_for(meta.get("genre","auto"),meta.get("slot"),a.target)
+            story45.audience.atomic(plan_path, raw)
+        a.target=story45.publish(d,raw)["target_seconds"]
     have = glob.glob(os.path.join(d, "audio", "vo_raw.*"))
     if not have or a.redo:
         make_voice(d)
     subprocess.run([sys.executable, os.path.join(B, "tools", "vo_prep.py"), d, os.path.join(d, "script.txt"),
-                    str(a.target)], check=True)
+                    str(a.target if a.target is not None else (145 if video_defaults.historical(d) else 65))], check=True)
+    if current:
+        story45.publish(d,raw)
 
 
 def cmd_dub(a):
@@ -224,6 +296,9 @@ def cmd_check(a):
         import production_check as policy
         with open(pp,encoding="utf8") as source:
             raw = json.load(source)
+        if getattr(st.build,"story_report",None):
+            import story45
+            story45.publish(d,raw)
         errors = policy.audit(d,raw)
         for message in errors:
             print("PRODUCTION",message)
@@ -379,14 +454,22 @@ def cmd_cast():
 
 
 def main():
+    from bounce.tools import story45, audience45
+    from pathlib import Path
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
+    ap.add_argument("cmd", choices=["new","story","learn","experiment","import-stories","voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--cinematic",action="store_true",help="Compatibility flag. V16–V25 are always enabled for production.")
     ap.add_argument("--script")
     ap.add_argument("--text")
-    ap.add_argument("--target", type=float, default=145.0,
-                    help="target narration length in seconds (default: 145; standard new-story range: 90-150)")
+    ap.add_argument("--target",type=float,help="Target seconds. Default follows story genre or experiment.")
+    ap.add_argument("--generate",action="store_true",help="Generate a new story with 30 ranked alternatives")
+    ap.add_argument("--genre",choices=list(audience45.GENRES),default="auto")
+    ap.add_argument("--slot",type=int,choices=range(1,13))
+    ap.add_argument("--retention",help="Optional retention curve CSV")
+    ap.add_argument("--mapping",help="Optional video_id,clip mapping CSV")
+    ap.add_argument("--window-days",type=int,help="Comparable days after publication for every CSV row")
+    ap.add_argument("--folders",nargs="+",help="Completed clip folders, oldest first")
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--samples", type=int, default=None,
                     help="render samples (final default 6 = locked setting; preview default 8; CPU-only: try 1-2)")
@@ -400,6 +483,30 @@ def main():
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
     a = ap.parse_args()
+    if a.generate and a.cmd!="new":
+        ap.error("--generate belongs to new")
+    if a.cmd=="experiment":
+        path=Path(CLIPS)/"production_history"/"experiment45.json"
+        audience45.atomic(path,audience45.experiment())
+        print(path)
+        return
+    if a.cmd=="learn":
+        if not a.name:ap.error("Supply the analytics CSV")
+        print(audience45.learn(CLIPS,a.name,a.retention,a.mapping,a.window_days))
+        return
+    if a.cmd=="import-stories":
+        if not a.folders:ap.error("Supply --folders with completed clips, oldest first")
+        return story45.import_history(a.folders,CLIPS)
+    if a.cmd=="story":
+        if not a.name:ap.error("Supply an episode name")
+        folder=Path(clip_dir(a.name))
+        from bounce.tools.video_defaults import production_plan,historical
+        if historical(folder):ap.error("Use import-stories for archive plans")
+        plan=production_plan(json.loads((folder/"plan.json").read_bytes()),folder)
+        if not plan.get("beats") and (folder / "script.txt").is_file():
+            plan["beats"] = draft_beats((folder / "script.txt").read_text(encoding="utf8"))
+        story45.publish(folder,plan)
+        return
     if a.cmd == "cast":
         return cmd_cast()
     if a.jobs is None and a.cmd not in ("new","check"):

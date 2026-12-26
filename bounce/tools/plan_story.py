@@ -149,6 +149,9 @@ class Plan:
         import cinematic
         import video_defaults
         if self.v11 and self.p.get("world_version")==35 and cinematic.enabled(self.p) and not video_defaults.historical(self.clip):
+            if self.p.get("story_version")==45:
+                import story45
+                story45.bind(self)
             import world35
             world35.prepare(self, _at)
         cinematic.prepare(self)
@@ -1261,6 +1264,8 @@ def build_beat(plan, i, *, inherit_pose=True):
         cinematic.bind(S,b,actors,at)
         if "_world" in b:
             S.performance["world35"] = b["_world"]
+        if "_story45" in b:
+            S.performance["story45"] = b["_story45"]
     return S
 
 
@@ -1339,6 +1344,7 @@ def load(clip):
         i = int(os.environ.get("SEG", "0")) if index is None else index
         return build_beat(plan, i)
 
+    build.story_report = getattr(plan,"story_report",None)
     build.world_report = getattr(plan,"world_report",None)
     build.direction_issues = plan.direction_issues
     return FPS, segs, frames_of, build

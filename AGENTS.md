@@ -9,8 +9,11 @@ commit and acting version. Never silently downgrade or overwrite local work.
 ## Mandatory production rules
 
 Every production requires the latest expressive pipeline (V11 acting, crush_jumps,
-all Cinematic V16–V25 modules and mandatory [World V26–V35](bounce/WORLD.md)). Leave the version and cinematic settings at
+all Cinematic V16–V25 modules and [World V26–V35](bounce/WORLD.md) and [Story V36–V45](bounce/STORY45.md)). Leave the version and cinematic settings at
 their defaults. Do not disable individual modules or use manual_direction.
+Review story_report.html with current word timings, check the first three seconds,
+story repetition, emotional turns, clues, gaps and ending. Resolve script and plan
+differences before voice. Respect authored scripts and the episode's frozen history.
 Review world_report.json, V35 staging, V25 findings and studio.html alongside the inherited checks. Keep continuity,
 expression continuity, 3D gaze, background actors, automatic camera (omit shots or
 use an empty list), automatic foley, visual review and frame validation enabled.
@@ -21,7 +24,7 @@ Noir is the hero and narrator. Use only the ten official cast members in AGENT.m
 Mark the opening, ending and every turning point with key_beat true and show Noir.
 Start the first sentence with “In this town” and end the title with “in This Town”.
 Use free English edge-tts en-US-AndrewNeural only. No ElevenLabs, paid voices or
-Indonesian dub. Target 90–150 seconds, default 145. Align real narration audio to
+Indonesian dub. Target 55–75 seconds by default (65 seconds), or use the genre or experiment range (30–150 seconds). Align real narration audio to
 words before staging captions, gestures, peaks, flight or sound. Never estimate timings.
 Final delivery stays at 1080x1920, 6 samples and 2 jobs.
 
