@@ -13,6 +13,8 @@ Grandma Rose dan Mayor Grant yang boleh tampil, termasuk di latar. Pertahankan k
 Principal Cole dan semua identitas visual resmi. Cast lama termasuk Milo, Mia, Jax, Nora,
 Ben, Zoe lama dan semua karakter bundel lain sudah pensiun. Jangan ubah episode arsip.
 
+Sebelum produksi, ukur perangkat dan pilih profil EEVEE melalui [Render V46–V55](bounce/RENDER55.md). Ikuti jumlah proses hasil pengukuran. Pertahankan 1080×1920 dan minimal 6 samples pada render final.
+
 Setiap produksi wajib menjalankan [Story V36–V45](bounce/STORY45.md). Tinjau `story_report.html` sebelum dan sesudah penyelarasan audio. Target awal 65 detik dalam rentang 55–75 detik. Ikuti rentang genre atau slot eksperimen bila dipilih. Pertahankan naskah manual, periksa pengulangan dan pastikan pembukaan terlihat jelas dalam tiga detik pertama.
 
 Setiap produksi wajib memakai [World Expansion V26–V35](bounce/WORLD.md) dan [semua modul V16–V25](bounce/CINEMATIC.md) di atas V11 dengan gaya

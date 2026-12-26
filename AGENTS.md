@@ -26,7 +26,12 @@ Start the first sentence with “In this town” and end the title with “in Th
 Use free English edge-tts en-US-AndrewNeural only. No ElevenLabs, paid voices or
 Indonesian dub. Target 55–75 seconds by default (65 seconds), or use the genre or experiment range (30–150 seconds). Align real narration audio to
 words before staging captions, gestures, peaks, flight or sound. Never estimate timings.
-Final delivery stays at 1080x1920, 6 samples and 2 jobs.
+Require [Render Intelligence V46–V55](bounce/RENDER55.md) for every new production.
+Before starting an episode, run `python make_video.py hardware` and `python make_video.py optimize`
+on the render machine. Check available storage and the episode estimate after alignment.
+Use measured concurrency. Keep final delivery at 1080x1920 with at least 6 samples.
+Check v55 on every beat, reference retries, monitor55.json and final_qc.json.
+Do not skip hardware checks or reuse another machine's profile.
 
 Match actions, counts, props, sets and expressions literally. Never stage token actions
 to satisfy a check. Negated actions must not be performed. Use native teleport with

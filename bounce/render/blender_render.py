@@ -125,6 +125,8 @@ cam.data.clip_end = 5000
 cam.rotation_mode = "QUATERNION"
 
 # ------------------------------------------------------------------ set
+if not final and "--textures55" in argv:
+    bsets.TEX = opt("--textures55", bsets.TEX)
 SET = bsets.build(SET_NAME, scene, LOOK)
 for p in data.get("props", []):
     prop_root=bsets.prop(p, data["fps"])
@@ -989,5 +991,12 @@ os.makedirs(outdir, exist_ok=True)
 scene.render.filepath = os.path.join(outdir, "")
 scene.render.use_file_extension = True
 print("LOOK", LOOK["name"], "quality", QUALITY, "dof", "auto" if DOF == 0 else DOF)
+if "--detail55" in argv:
+    import detail55
+    stats = detail55.apply(frames, RES[1], final)
+    with open(os.path.join(outdir, "detail55.json"),"w") as f:
+        json.dump(stats, f)
+if "--recover55" in argv:
+    scene.render.use_overwrite = False
 bpy.ops.render.render(animation=True)
 print("RENDERED", scene.frame_start, scene.frame_end, "->", outdir)

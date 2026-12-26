@@ -18,6 +18,7 @@ sys.path.insert(0, ROOT)
 WIN, MAC = sys.platform == "win32", sys.platform == "darwin"
 
 PACKAGES = [  # (import name, pip name, what it is for)
+    ("psutil", "psutil", "render resource monitoring"),
     ("numpy", "numpy", "maths"),
     ("scipy", "scipy", "sound"),
     ("PIL", "pillow", "pictures"),

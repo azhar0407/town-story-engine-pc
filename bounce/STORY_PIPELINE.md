@@ -756,10 +756,14 @@ walls with ivy, a real random grid maze, lanterns, moon fills, houses, the tiny 
 
 ## 4. Render
 
-```
-python bounce/tools/story_render.py bounce/clips/<name> --res 540x960 --samples 8 --jobs 4         # preview
-python bounce/tools/story_render.py bounce/clips/<name> --res 1080x1920 --samples 32 --quality final --jobs 3
-python bounce/tools/story_render.py bounce/clips/<name> --only-post        # re-grade / re-caption / re-mix only
+Follow [Render V46–V55](RENDER55.md). Run hardware and optimize before production. Estimate after alignment. Resolve check findings and complete visual inspection of the preview before final export.
+
+```sh
+python make_video.py estimate <name>
+python make_video.py check <name>
+python make_video.py preview <name>
+python make_video.py final <name>
+python make_video.py post <name>    # optional reassembly from valid final segments
 ```
 
 Steps, in order:

@@ -107,7 +107,7 @@ class StoryTests(unittest.TestCase):
             self.cli("new", "episode", "--text", "Another story.")
         self.cli("story", "episode")
         self.assertEqual(self.read("story_report.json")["words"], 10)
-        with patch.object(make_video, "make_voice"), patch.object(make_video.subprocess, "run"):
+        with patch.object(make_video, "make_voice"), patch.object(make_video, "subprocess"):
             self.cli("voice", "episode")
         self.assertTrue(self.read("plan.json")["beats"])
         self.assertEqual(self.read("story_report.json")["genre"], "mystery")
@@ -189,9 +189,9 @@ class StoryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 story.target_for("auto", target=n)
         self.cli("new", "episode", "--generate", "--genre", "horror")
-        with patch.object(make_video, "make_voice"), patch.object(make_video.subprocess, "run") as run:
+        with patch.object(make_video, "make_voice"), patch.object(make_video, "subprocess") as run:
             self.cli("voice", "episode", "--target", "62")
-            self.assertEqual(float(run.call_args.args[0][-1]), 62)
+            self.assertEqual(float(run.run.call_args.args[0][-1]), 62)
         self.assertEqual(self.read("story_report.json")["target_seconds"], 62)
 
     def test_experiment(self):

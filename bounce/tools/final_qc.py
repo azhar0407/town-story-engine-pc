@@ -83,6 +83,13 @@ def inspect(folder, video=None, resolution=(1080,1920)):
     count = expected = 0
     opening_frames = []
     previous = None
+    older = None
+    metrics55 = dict(duplicate_frames=0, dark_frames=0, color_flashes=0, soft_faces=0,
+                     block_artifacts=0, ghost_candidates=0)
+    def diagnostic(label, issue, message, limit=3):
+        if issue:
+            metrics55[label] += 1
+            flag(("v55",label),message,limit,True)
     still = 0
     active = {}
     def flag(key,problem,threshold=3,warning=False):
@@ -99,6 +106,7 @@ def inspect(folder, video=None, resolution=(1080,1920)):
             expected += len(data["frames"])
             if abs(data["fps"]-fps)>.025:
                 errors.append(f"beat {i}: wrong fps {fps}")
+            older=previous=None
             for j,f in enumerate(data["frames"],1):
                 ok,im = capture.read()
                 if not ok:
@@ -122,9 +130,33 @@ def inspect(folder, video=None, resolution=(1080,1920)):
                         warnings.append(f"frame {count-still}: check for frozen image")
                 else:
                     still = 0
-                previous = tiny
+                diagnostic("duplicate_frames",previous is not None and np.array_equal(previous,tiny),
+                           "duplicate frames, verify intended hold",max(4,round(fps*.6)))
+                diagnostic("dark_frames",float(tiny.max())<10,"near-black output",2)
+                # A one-frame excursion bounded by nearly identical neighbours can be a
+                # deliberate flash. Flag for review, do not erase it or auto-rewrite timing.
+                if older is not None:
+                    excursion=cv2.absdiff(older,tiny).mean()<6 and cv2.absdiff(previous,tiny).mean()>24
+                    diagnostic("color_flashes",excursion,"review flash or flicker one frame earlier",1)
+                    ghost=(cv2.absdiff(older,tiny).mean()>25 and
+                           cv2.absdiff(cv2.addWeighted(older,.5,tiny,.5,0),previous).mean()<3)
+                    diagnostic("ghost_candidates",ghost,"review temporal blending",2)
+                # Sample across codec block boundaries on the actual decoded frame.
+                plane=im[::8,:,1].astype(np.float32)
+                diffs=np.abs(np.diff(plane,axis=1))
+                if diffs.shape[1]>=16:
+                    diagnostic("block_artifacts",diffs[:,15::16].mean()>4*diffs.mean()+6,
+                               "inspect compression blocks")
+                older,previous=previous,tiny
                 view = dict(heads(f))
                 faces = {n:p for n,p in view.items() if n in perf.get("cast_v4",data["actors"]) and readable(n,view)}
+                soft=False
+                for u,v,_,radius,_ in faces.values():
+                    x,y,r=round(u*width),round(v*height),round(radius*height*.65)
+                    crop=im[max(y-r,0):y+r,max(x-r,0):x+r]
+                    if r>=16 and crop.size:
+                        soft |= bool(cv2.Laplacian(cv2.cvtColor(crop,cv2.COLOR_BGR2GRAY),cv2.CV_32F).var()<4)
+                diagnostic("soft_faces",soft,"inspect focus and face texture",6)
                 problem = production_check.blocked(tiny,list(faces.values()))
                 if problem:
                     flag("blocked",problem)
@@ -158,7 +190,7 @@ def inspect(folder, video=None, resolution=(1080,1920)):
         warnings.append(f"opening motion {motion:.3f}/255 is low; review first 3 seconds for a weak hook")
     if not audio or not fps or abs(float(audio.get("duration",0))-count/fps)>.20:
         errors.append("missing audio or audio/video length mismatch")
-    report = dict(video=str(path),sha256=h.hexdigest(),frames=count,expected=expected,fps=fps,
+    report = dict(v54=metrics55,video=str(path),sha256=h.hexdigest(),frames=count,expected=expected,fps=fps,
                   width=width,height=height,loudness=loudness_stats,opening_motion_3s=motion,
                   errors=errors,warnings=warnings,
                   status="failed" if errors else "review" if warnings else "passed")

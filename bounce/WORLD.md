@@ -7,7 +7,7 @@ Produksi baru memakai V11, Cinematic V16–V25 dan World Expansion V26–V35. Bu
 1. Rencanakan dari narasi Inggris. Periksa setiap lokasi, jumlah benda dan pemilik aksi. Untuk draf lama, ubah hanya placeholder yang memang ingin dipilih ulang ke `"set": "auto"`. Lokasi yang ditulis eksplisit termasuk `baseplate` tetap berlaku.
 2. Atur posisi aktor dan tandai beat kunci. Lengkapi interaksi yang kompleks secara eksplisit. Cocokkan timing dengan hasil penyelarasan audio sebelum memproduksi video. Gunakan `w0` untuk kata pertama di beat.
 3. Jalankan check dan preview. Periksa `world_report.json`, bagian `v35` pada `visual_review.json`, serta pemeriksaan versi sebelumnya. Pastikan objek terlihat, tangan mencapai objek yang tepat, dan pembukaan serta klimaks sesuai cerita. Periksa refleksi, tutupan kamera, kesesuaian aksesori dengan rambut, penetrasi objek dan pose saat duduk.
-4. Produksi final tetap 1080×1920, 6 sampel dan 2 pekerjaan. Riwayat diperbarui setelah ekspor ukuran penuh dan QC final tanpa error. Preview, segmen sebagian dan pengolahan ulang audio saja tidak menambah riwayat. Tinjau juga semua peringatan manual.
+4. Produksi final tetap 1080×1920, minimal 6 sampel dan jumlah pekerjaan adaptif melalui [V55](RENDER55.md). Riwayat diperbarui setelah ekspor ukuran penuh dan QC final tanpa error. Preview, segmen sebagian dan pengolahan ulang audio saja tidak menambah riwayat. Tinjau juga semua peringatan manual.
 
 ## V26 dan V27
 

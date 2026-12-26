@@ -1,5 +1,17 @@
 # Town Story Engine
 
+## Render Intelligence · V46–V55
+
+New episodes automatically use [Render Intelligence V55](bounce/RENDER55.md). Run setup once after updating. The first optimization measures real EEVEE throughput on the machine that runs Blender. It can take several minutes, especially with software graphics.
+
+```sh
+python setup_check.py --fix
+python make_video.py hardware
+python make_video.py optimize
+```
+
+Use `estimate <name>` after alignment, `monitor <name>` during a render and `resume <name>` after an interruption. The queue limits concurrent jobs using measured throughput, scene complexity and live memory pressure. The final stays at 1080×1920 with at least six samples. Check `v55` for every beat and inspect the decoded video after export. Run `python tools/check_render55.py` for offline tests.
+
 ## Story writing and audience retention · V36–V45
 
 Every new production runs [Story V36–V45](bounce/STORY45.md), including episodes written by hand. Generate a draft from 30 ranked ideas or bring your own English script. Open `bounce/clips/my_episode/story_report.html` for opening alternatives, plot, repetition and timing checks. Stage the action and inspect the aligned preview before export.
@@ -162,7 +174,7 @@ can be ambiguous. Mark the speaker explicitly and review the preview before expo
   length through escalation and resolution; shorter premises stay short.
 - **Voice:** free Microsoft Edge TTS with the English `en-US-AndrewNeural` voice. Kokoro is also available as a free,
   offline voice.
-- **Final render:** vertical 1080x1920, 6 samples, and 2 render jobs by default.
+- **Final render:** vertical 1080x1920, at least 6 samples and measured V55 parallelism.
 - **Upload copy:** `make_video.py new` creates a draft at `upload-packages/<slug>-upload-package.md`. Complete the
   title, description, and comma-separated tags before delivery.
 

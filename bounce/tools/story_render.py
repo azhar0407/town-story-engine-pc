@@ -32,6 +32,10 @@ import shutil
 import subprocess
 import sys
 import hashlib
+import time
+from pathlib import Path
+import render55 as R
+import dispatch55 as D
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.dirname(HERE)
@@ -48,7 +52,7 @@ ap.add_argument("--quality", default=None)
 ap.add_argument("--segs", default=None)
 ap.add_argument("--only-post", action="store_true")
 ap.add_argument("--ambience", action="store_true", help="add per-set ambience beds (off by default: user 2026-11-18)")
-ap.add_argument("--jobs", type=int, default=2, help="segments rendered at the same time")
+ap.add_argument("--jobs", type=int, default=6, help="segments rendered at the same time")
 ap.add_argument("--dof", type=float, default=0, help="0 auto, <0 off (much faster on CPU-only machines)")
 ap.add_argument("--grade", default="vivid", help="colour grade preset from grade.py, or none")
 ap.add_argument("--music-db", default="21", help="music bed level under the voice, dB")
@@ -74,6 +78,11 @@ except ValueError as exc:
 ANIM_STYLE=style(_plan)
 import production_check as policy
 production = not policy.legacy(clip)
+adaptive=production and not historical(clip)
+folder55=Path(clip)
+history55=folder55.parent/"production_history"
+if not adaptive and not args.samples:
+    args.samples=8
 final_export = args.quality=="final" or args.only_post or args.res=="1080x1920"
 if production:
     if not _plan.get("beats"):
@@ -83,9 +92,26 @@ if production:
         print("PRODUCTION",problem)
     if problems and final_export:
         sys.exit("Correct production problems before final export.")
+if adaptive:
+    if args.segs:
+        requested=[int(x) for x in args.segs.split(",")]
+        if len(set(requested))!=len(requested) or any(x<0 or x>=len(_plan["beats"]) for x in requested):
+            sys.exit("Expected distinct valid segment indices")
+    if args.samples<0 or args.jobs<1:sys.exit("Invalid render parameters")
+    if final_export and (args.res!="1080x1920" or args.samples<6):
+        sys.exit("Final requires 1080x1920 and at least 6 samples")
+    cfg55=R.prepare(history55)
+    cfg55["jobs"]=min(cfg55["jobs"],max(1,args.jobs))
+    args.quality="final" if final_export else "preview"
+    args.samples=max(args.samples,cfg55["final"]) if final_export else (args.samples or cfg55["preview"])
+    if not final_export:
+        cfg55["textures"]=R.texture_cache(history55)
+    if not args.only_post:
+        R.atomic(folder55/"run55.json",dict(quality=args.quality,samples=args.samples,dof=args.dof,
+            music_mood=args.music_mood,no_caption_highlight=args.no_caption_highlight))
 # Expressive clips depend on dialogue samples and inherited faces from prior beats.
 PERF_STAMP = {"fingerprint_version": 1} if ANIM_STYLE == "expressive" else {}
-PERF_INPUTS = {os.path.join(clip,"story.py")}
+PERF_INPUTS = {os.path.join(clip,"story.py"),os.path.join(B,"run.py")}
 if ANIM_STYLE == "expressive":
     PERF_INPUTS.add(os.path.join(clip,"timings.json"))
     if _plan.get("auto_lip_sync"):
@@ -147,7 +173,35 @@ if not args.only_post:
 segs = list(range(len(story.SEGMENTS))) if not args.segs else [int(s) for s in args.segs.split(",")]
 
 # ------------------------------------------------------------------ 1. render segments
-if not args.only_post:
+if adaptive:
+    counts55=[b-a for _,t,u,*_ in story.SEGMENTS for a,b in [story.frames_of(t,u)]]
+    plan55=R.estimate(_plan,counts55,cfg55,R.history(history55))
+    R.atomic(folder55/"estimate55.json",plan55)
+    print("V50 estimated seconds",plan55["estimated_seconds"],"disk MiB",plan55["estimated_disk_mib"])
+    assets55=R.digest([(p.name,p.stat().st_mtime_ns,p.stat().st_size)
+                       for p in sorted((Path(ROOT)/"assets"/"textures").glob("*.jpg"))])
+    stamps55=[dict(assets=assets55,res=args.res,samples=args.samples,quality=args.quality,dof=args.dof,fps=FPS,
+        anim_style=ANIM_STYLE,versions=R.VERSIONS,device=cfg55["device"],
+        segment_fingerprint=segment_fingerprint(_plan,story.SEGMENTS,i,PERF_INPUTS))
+        for i in range(len(counts55))]
+    if not args.only_post:
+        import atexit
+        def interrupted55():
+            current=R.read(folder55/"monitor55.json",{})
+            if current.get("pid")==os.getpid() and current.get("status")!="completed":
+                R.atomic(folder55/"monitor55.json",dict(current,status="interrupted"))
+        atexit.register(interrupted55)
+        run55=D.dispatch(folder55,cfg55,plan55,segs,stamps55,args.force)
+        studio_cine.board(clip,len(story.SEGMENTS))
+    for i,stamp in enumerate(stamps55):
+        path=folder55/"segs"/str(i)
+        prior=R.read(path/"render_stamp.json",{})
+        required=set(stamp)-({"samples","dof","device"} if args.only_post else set())
+        if (any(stamp[k]!=prior.get(k) for k in required)
+            or (final_export and (prior.get("actual_samples",0)<6 or not prior.get("reference")))
+            or not studio_cine.complete(path/"frames",counts55[i],args.res)):
+            sys.exit(f"V55 invalid segment {i}. Run a complete render before assembly.")
+elif not args.only_post:
     from concurrent.futures import ThreadPoolExecutor
 
     def seg_complete(i):
@@ -311,18 +365,20 @@ data = dict(fps=FPS, captions=caps, effects=[], caption_rows=caption_rows)
 post.captions(fdir, data)
 
 # ------------------------------------------------------------------ 4. audio + encode
-subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
+D.retry(subprocess.run,[sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
                check=True, env=dict(os.environ, TOWN_SPATIAL=str(int(spatial)), TOWN_ACCENTS=json.dumps(accents8), MUSIC_DB=args.music_db, MUSIC_MOOD=MUSIC_MOOD))
 post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
 silent = os.path.join(clip, "silent.mp4")
-post.encode(fdir, silent, FPS)
+D.retry(post.encode,fdir, silent, FPS)
 out = os.path.join(clip, "out.mp4")
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
+D.retry(subprocess.run,["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
 if _plan.get("acting_version") in (9,10,11):
     from final_qc import inspect
-    inspect(clip,out,tuple(map(int,args.res.split("x"))))
-    if world_report and production and not historical(clip) and args.res=="1080x1920" and not args.only_post:
+    qc55=inspect(clip,out,tuple(map(int,args.res.split("x"))))
+    if adaptive and not args.only_post:
+        R.finish(history55,folder55,cfg55,run55,qc55,args.quality,args.samples)
+    if world_report and production and not historical(clip) and args.res=="1080x1920" and not args.only_post and not args.segs:
         world35.record(clip,world_report)
         story45.audience.record(clip,story_report)
 print("done ->", out)

@@ -23,6 +23,10 @@ gambar lineup bundel hanya untuk referensi arsip.
 
 ## Staging
 
+## Pemeriksaan perangkat V46–V55
+
+Baca [panduan render](bounce/RENDER55.md). Sebelum produksi jalankan `python make_video.py hardware` dan `python make_video.py optimize` pada perangkat tujuan. Periksa estimasi ruang disk setelah penyelarasan. Verifikasi bukti `v55` per beat dan hasil perbandingan referensi. Periksa peringatan `v54` pada MP4 akhir. Laporkan waktu dan profil aktual serta setiap pemulihan render.
+
 ## Pengawasan produksi
 
 V9 membedakan seruan “Walking feet!” dari langkah nyata dan frasa “he held his hand up” dari kontak tangan. Periksa gerakan mengangkat tangan secara visual.

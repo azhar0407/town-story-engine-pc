@@ -212,6 +212,7 @@ def rendered(clip,segments,production=False,expected=None):
     cinematic_reports = []
     world_reports = []
     story_reports = []
+    render_reports = []
     pixel_notes = []
     issues = []
     if production:
@@ -238,6 +239,12 @@ def rendered(clip,segments,production=False,expected=None):
             if stage.get("versions")!=list(range(36,46)) or stage.get("beat")!=i:
                 raise ValueError(f"beat {i}: missing Story V45 bake, render a fresh preview")
             story_reports.append(stage)
+            stamp_file=folder/"render_stamp.json"
+            stamp=json.loads(stamp_file.read_bytes()) if stamp_file.exists() else {}
+            if stamp.get("versions")!=list(range(46,56)) or not stamp.get("actual_samples"):
+                raise ValueError(f"beat {i}: missing Render V55 evidence, run preview")
+            render_reports.append(dict(beat=i,samples=stamp["actual_samples"],
+                quality=stamp.get("quality"),reference=stamp.get("reference")))
         world=data.get("performance",{}).get("world35")
         if world:
             world_reports.append(dict(beat=i,location=world.get("location"),weather=world.get("weather"),
@@ -250,6 +257,8 @@ def rendered(clip,segments,production=False,expected=None):
         if production:
             issues.extend(policy.scan(folder/"frames",data,i,plan["beats"][i], pixel_notes, review.pixel_stats))
     result = review.report()
+    if render_reports:
+        result["v55"]=render_reports
     if story_reports:
         result["v45"]=story_reports
     if world_reports:

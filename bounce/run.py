@@ -58,6 +58,7 @@ def main():
     ap.add_argument("--dof", type=float, default=0)
     ap.add_argument("--out", default=None)
     ap.add_argument("--frames", default=None, help="a-b (1-based) render only these")
+    ap.add_argument("--bake-only", action="store_true", help="write scene data for a V55 worker")
     ap.add_argument("--curves", action="store_true", help="plot channel curves only, no render")
     ap.add_argument("--sheet-only", action="store_true")
     ap.add_argument("--quality", default=None, help="preview | final (renderer default: auto by resolution)")
@@ -77,6 +78,8 @@ def main():
     from expression import compile_layers
     compile_layers(data, out)
     anim.save(data, bake)
+    if args.bake_only:
+        return
     import plot_curves
     plot_curves.plot(sc, os.path.join(out, "curves.png"), fps=30)
     print("baked", len(data["frames"]), "frames ->", bake)

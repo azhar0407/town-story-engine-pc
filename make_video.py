@@ -4,6 +4,8 @@
                                                                 also creates an upload-metadata draft
     python make_video.py new <name>                             empty folder; write script.txt yourself / with the skill
     python make_video.py new <name> --generate [--genre mystery]   create a ranked English story and staging draft
+    python make_video.py hardware | benchmark | optimize | performance
+    python make_video.py estimate <name> | monitor <name> | resume <name>
     python make_video.py story <name>                         inspect story_report.json without rendering
     python make_video.py experiment                           plan twelve duration trials
     python make_video.py learn analytics.csv --window-days 7  import comparable local YouTube CSV data
@@ -16,10 +18,8 @@
                                                                 camera (back of head, blocked, tiny, edge, inside)
     python make_video.py preview <name>                         540x960 render + contact sheets (fast)
     python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
-                                                                default samples 6 (locked setting, 2026-12-15 samples
-                                                                test: ~3x faster than 24, near-identical frames);
-                                                                --samples N overrides, --jobs N parallel segments
-                                                                (default render_jobs from settings.json), --force
+                                                                V55 selects samples (at least 6) and concurrency.
+                                                                --jobs caps measured concurrency. --force
                                                                 re-renders complete segments (default: resume/skip),
                                                                 --music-mood playful|tense|triumphant,
                                                                 --no-caption-highlight for plain white captions
@@ -457,7 +457,7 @@ def main():
     from bounce.tools import story45, audience45
     from pathlib import Path
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["new","story","learn","experiment","import-stories","voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
+    ap.add_argument("cmd", choices=["hardware","benchmark","optimize","monitor","estimate","resume","performance","new","story","learn","experiment","import-stories","voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--cinematic",action="store_true",help="Compatibility flag. V16–V25 are always enabled for production.")
     ap.add_argument("--script")
@@ -470,9 +470,10 @@ def main():
     ap.add_argument("--mapping",help="Optional video_id,clip mapping CSV")
     ap.add_argument("--window-days",type=int,help="Comparable days after publication for every CSV row")
     ap.add_argument("--folders",nargs="+",help="Completed clip folders, oldest first")
+    ap.add_argument("--watch",action="store_true",help="Continuously display the active render with monitor")
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--samples", type=int, default=None,
-                    help="render samples (final default 6 = locked setting; preview default 8; CPU-only: try 1-2)")
+                    help="render samples (final minimum 6; preview follows V55)")
     ap.add_argument("--force", action="store_true",
                     help="preview/final: re-render segments even if their frames are already complete (default: resume)")
     ap.add_argument("--music-mood", default=None, choices=["playful", "tense", "triumphant"],
@@ -483,6 +484,44 @@ def main():
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
     a = ap.parse_args()
+    from bounce.tools import render55
+    history = Path(CLIPS)/"production_history"
+    if a.cmd in ("hardware", "benchmark", "optimize", "performance", "estimate", "monitor", "resume"):
+        if a.cmd in ("estimate", "monitor", "resume") and not a.name:
+            ap.error("Supply an episode name")
+        if a.cmd == "performance":
+            print(json.dumps(render55.history(history),indent=2))
+            return
+        if a.cmd in ("monitor","resume"):
+            folder=Path(clip_dir(a.name))
+            if a.cmd=="monitor":
+                render55.watch(folder/"monitor55.json",a.watch)
+                return
+            run=render55.read(folder/"run55.json")
+            if not run:
+                ap.error("No previous V55 render for this episode")
+            a.cmd=run["quality"]
+            a.samples=run["samples"]
+            a.dof=run["dof"]
+            a.music_mood=run["music_mood"]
+            a.no_caption_highlight=run["no_caption_highlight"]
+        else:
+            if a.cmd=="estimate" and not (Path(clip_dir(a.name))/"timings.json").is_file():
+                ap.error("Align the narration before estimating the render")
+            cfg=render55.prepare(history,force=a.cmd=="benchmark",probe_only=a.cmd=="hardware")
+            if a.cmd=="estimate":
+                folder=Path(clip_dir(a.name))
+                sys.path.insert(0,os.path.join(B,"tools"))
+                from plan_story import load
+                fps,segments,frames_of,_=load(str(folder))
+                counts=[b-a for _,t,u,*_ in segments for a,b in [frames_of(t,u)]]
+                cfg=render55.estimate(render55.read(folder/"plan.json"),counts,cfg,render55.history(history))
+                render55.atomic(folder/"estimate55.json",cfg)
+            print(json.dumps(cfg,indent=2))
+            return
+    if a.cmd in ("new","voice","check") and a.name:
+        hardware=render55.hardware(Path(clip_dir(a.name)).parent/"production_history")
+        print("V46 hardware",hardware["effective"],"CPU,",hardware["available_mib"],"MiB available")
     if a.generate and a.cmd!="new":
         ap.error("--generate belongs to new")
     if a.cmd=="experiment":
@@ -512,7 +551,7 @@ def main():
     if a.jobs is None and a.cmd not in ("new","check"):
         sys.path.insert(0, ROOT)
         import settings
-        a.jobs = str(settings.load().get("render_jobs", 2))
+        a.jobs = str(render55.read(settings.SETTINGS, {}).get("render_jobs", 2 if a.cmd=="demo" else 6))
     if a.cmd == "demo":
         return cmd_demo(a)
     if not a.name:
@@ -534,14 +573,14 @@ def main():
     elif a.cmd == "check":
         cmd_check(a)
     elif a.cmd == "preview":
-        _render(a, ["--res", "540x960", "--samples", str(a.samples or 8), "--jobs", a.jobs] + (["--dof", str(a.dof)] if a.dof is not None else []) + _extra(a))
+        _render(a, ["--res", "540x960", "--samples", str(a.samples or 0), "--jobs", a.jobs] + (["--dof", str(a.dof)] if a.dof is not None else []) + _extra(a))
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
     elif a.cmd == "final":
         _render(a, ["--res", "1080x1920", "--samples", str(a.samples or 6), "--quality", "final", "--jobs", a.jobs] + _extra(a))
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":
-        _render(a, ["--only-post"] + _extra(a))
+        _render(a, ["--only-post", "--res", "1080x1920", "--quality", "final"] + _extra(a))
 
 
 if __name__ == "__main__":

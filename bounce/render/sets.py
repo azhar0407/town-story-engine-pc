@@ -188,6 +188,7 @@ def box(name, loc, size, material, yaw=0.0, bevel=0.06):
     me.from_pydata(v, [], f)
     me.materials.append(material)
     ob = _link(bpy.data.objects.new(name, me))
+    ob["set_box_55"] = True
     ob.location = loc
     ob.rotation_euler = (0, 0, math.radians(yaw))
     if bevel:

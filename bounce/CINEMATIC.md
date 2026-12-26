@@ -15,7 +15,7 @@ python bounce/tools/studio_cine.py bounce/clips/episode_baru --storyboard
 python make_video.py preview episode_baru
 ```
 
-Buka `studio.html` dalam folder episode. Periksa juga `visual_review.json`, tulis `inspection.json`, selesaikan temuan dan ulangi preview bila plan berubah. Gunakan `python make_video.py final episode_baru` setelah pemeriksaan. Pengaturan akhir tetap 1080×1920, 6 samples, 2 jobs. Tinjau hasil akhir dan paket unggahan sesuai prosedur produksi.
+Buka `studio.html` dalam folder episode. Periksa juga `visual_review.json`, tulis `inspection.json`, selesaikan temuan dan ulangi preview bila plan berubah. Gunakan `python make_video.py final episode_baru` setelah pemeriksaan. Gunakan [V55](RENDER55.md) dengan 1080×1920, minimal 6 samples dan jumlah proses adaptif. Tinjau hasil akhir dan paket unggahan sesuai prosedur produksi.
 
 ## Kontrol
 

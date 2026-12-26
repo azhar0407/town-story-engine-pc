@@ -203,7 +203,7 @@ def enforce(plan, issues):
     for code,message in issues:
         reason = waivers.get(code)
         measured = re.search(r"\.(?:visibility|completion|contact|ending|window|timing)9(?:\.|$)",code)
-        required = code in {"story_version","world_version","acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
+        required = code in {"render_version","story_version","world_version","acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
         if not required and not measured and isinstance(reason,str) and len(reason.strip())>=15:
             print("WAIVER",code,message,reason)
         else:
@@ -249,6 +249,8 @@ def audit(folder,plan,final=False):
             errors.append("run a fresh V25 preview covering every beat")
         if not historical(folder) and [row.get("beat") for row in review.get("v45",[])] != list(range(len(plan.get("beats",[])))):
             errors.append("run a fresh V45 preview covering every beat")
+        if not historical(folder) and [row.get("beat") for row in review.get("v55",[])] != list(range(len(plan.get("beats",[])))):
+            errors.append("run a fresh V55 preview covering every beat")
         if (review.get("source")!=signature or review.get("checked_beats")!=len(plan.get("beats",[]))
                 or review.get("production_errors") or review.get("v6",{}).get("errors")):
             errors.append("run and correct a complete preview for this plan and audio")

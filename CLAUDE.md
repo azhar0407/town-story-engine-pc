@@ -31,6 +31,10 @@ Most people using this folder are beginners: often young, often new to coding an
 
 If `settings.json` does not exist yet, the user has not been set up: start with the `setup` skill before anything else.
 
+## Render checks on the production machine
+
+Follow [Render Intelligence V46–V55](bounce/RENDER55.md) on every new episode. Check hardware and optimize before production, estimate after alignment and inspect visual_review.json for v55 evidence. Use the measured job limit and at least 6 final samples.
+
 ## The commands (you run these)
 
 ```

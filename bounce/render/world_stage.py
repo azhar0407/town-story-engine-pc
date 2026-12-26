@@ -197,6 +197,8 @@ def decorate(name, lk):
             S.point((-2.4, -7, 1), "#ff772f", 380, 1)
         for j in range(5):
             bird = S.box("Bird", (0, 0, 0), (0.5, 0.24, 0.16), ink, bevel=0.06)
+            bird["distant_bird_55"] = j+1
+            bird["rate_55"] = fps
             for f in range(1, n + 6, 5):
                 key(
                     bird,
