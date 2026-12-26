@@ -24,11 +24,11 @@ class CameraV10(unittest.TestCase):
         with TemporaryDirectory() as root:
             plan = dict(acting_version=version, cast={'hero':'noir','rex':'rex'}, beats=[beat])
             (Path(root)/'plan.json').write_text(json.dumps(plan))
-            staged = plan_story.Plan(root)
+            staged = plan_story.Plan(root, production=False)
             return staged.p['beats'][0]['shots'], plan_story.build_beat(staged,0)
 
     def test_defaults_and_archives(self):
-        self.assertEqual(video_defaults.resolve({})['acting_version'],10)
+        self.assertEqual(video_defaults.resolve({})['acting_version'],11)
         for name in ('walking_feet','my_reflection_knocked_first','finish_twice','bell_hidden_classroom'):
             self.assertEqual(video_defaults.resolve({},video_defaults.CLIPS/name)['acting_version'],9)
         self.assertNotIn('camera10', self.build(9)[1].performance)

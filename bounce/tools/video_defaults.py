@@ -103,6 +103,19 @@ PRIOR_VERSIONS = {"crush_gravity": 2, "heartbeat_crush": 3, "lie_closer": 4,
                   "my_reflection_knocked_first_qcwork": 9, "finish_twice": 9,
                   "bell_hidden_classroom": 9, "bell_hidden_classroom_final": 9, "walking_feet": 9}
 
+CURRENT_ACTING = 11
+
+
+def historical(clip):
+    """Only original archive paths qualify. A same-named copy is a production."""
+    if clip is None:
+        return False
+    path = Path(clip).resolve()
+    return archived_clip(path) or (
+        path.parent == CLIPS and path.name.lower() in (PRIOR_VERSIONS.keys() | {"lunch_lie"})
+    )
+
+
 def resolve(plan,clip=None):
     if clip is not None:
         path=Path(clip).resolve()
@@ -114,14 +127,46 @@ def resolve(plan,clip=None):
         if expressive:
             settings.setdefault("direction", "crush_jumps")
             if clip is None or path != CLIPS / "lunch_lie":
-                version = PRIOR_VERSIONS.get(path.name, 10) if clip is not None and path.parent == CLIPS else 10
-                if plan.get("cinematic") is True or isinstance(plan.get("cinematic"), dict):
-                    version = 11
-                settings.setdefault("acting_version", version)
+                prior = PRIOR_VERSIONS.get(path.name.lower()) if clip is not None and path.parent == CLIPS else None
+                settings.setdefault("acting_version", prior or CURRENT_ACTING)
+                if not prior and settings["acting_version"] == CURRENT_ACTING:
+                    settings.setdefault("cinematic", True)
         if "beats" in plan:
             settings["cast"] = {"hero": "noir", **plan.get("cast", {})}
             settings.setdefault("narrator", "noir")
     return settings
+
+
+def production_requirements(plan):
+    """Check resolved settings. Kept separate from low-level archival/test bakes."""
+    if plan.get("acting_version") != CURRENT_ACTING:
+        yield "acting_version", f"use acting_version {CURRENT_ACTING}"
+    if style(plan) != "expressive" or plan.get("anim_style") != "expressive":
+        yield "anim_style", "use expressive and clear any conflicting TOWN_ANIM_STYLE"
+    if plan.get("direction") != "crush_jumps":
+        yield "direction", "use crush_jumps"
+    if __package__:
+        from .cinematic import FEATURES, features
+    else:
+        from cinematic import FEATURES, features
+    try:
+        active = features(plan)
+    except ValueError:
+        active = set()
+    if active != set(FEATURES):
+        yield "cinematic", "set cinematic to true to enable all V16–V25 modules"
+    for i, beat in enumerate(plan.get("beats", [])):
+        if beat.get("manual_direction"):
+            yield f"b{i}.manual_direction", "remove manual_direction to run cinematic staging"
+
+
+def production_plan(raw, clip):
+    plan = resolve(raw, clip)
+    if not historical(clip):
+        errors = [f"{key}: {message}" for key, message in production_requirements(plan)]
+        if errors:
+            raise ValueError("PRODUCTION " + " | ".join(errors))
+    return plan
 
 
 def lead_roles(plan, clip):

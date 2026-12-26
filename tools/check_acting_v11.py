@@ -25,7 +25,7 @@ class ActingV11(unittest.TestCase):
                         cast={"hero": "noir", "rex": "rex", "polly": "polly"},
                         beats=[beat])
             (Path(root) / "plan.json").write_text(json.dumps(plan))
-            staged = plan_story.Plan(root)
+            staged = plan_story.Plan(root, production=False)
             return staged, plan_story.build_beat(staged, 0)
 
     def test_character_latency_and_exclusions(self):

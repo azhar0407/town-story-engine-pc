@@ -2,7 +2,7 @@
 
 ## Cinematic production · V16–V25
 
-Create an opt-in project with `python make_video.py new episode_name --cinematic --script script.txt`. The extension uses the V11 acting base, optional performance, lighting, interaction, stereo foley and camera passes, plus a local storyboard and QC dashboard. Existing plans retain their version. See the [configuration and production guide](bounce/CINEMATIC.md) and run `python tools/check_cinematic_v25.py`.
+Every production uses all ten cinematic modules on the V11 acting base. Run `python make_video.py new episode_name --script script.txt`. No flag is required. For an existing draft, remove old version pins, disabled modules and `manual_direction`, then run a fresh preview and inspection. Original archive folders retain their historical settings. See the [configuration and production guide](bounce/CINEMATIC.md) and run `python tools/check_cinematic_v25.py`.
 
 V9 checks distinguish the quoted school command “Walking feet!” from walking and a raised hand from hand contact.
 
@@ -64,14 +64,14 @@ require independent narration alignment, a complete preview and written frame
 inspection before final export. Run `python tools/check_production.py` for offline
 policy tests. Set `TOWN_PUBLIC_CHECK=1` for setup checks without personal configuration.
 
-New expressive plans automatically use [acting version 10](bounce/STORY_PIPELINE.md#acting-version-10)
+New expressive plans automatically use [acting version 11](bounce/STORY_PIPELINE.md#acting-version-11)
 and the `crush_jumps` direction style. This applies to hand-written plans with no version.
 V10 varies ordinary automatic shots over a six-cut history, protects dialogue and action,
 frames named static props in free cuts and tries up to eight camera placements when a face
 is blocked. Check `v10` for repairs and remaining warnings. Both preview and MP4 review
 use projected eye patches; these are estimates, not proof that a face is clear.
 
-V11 adds character-specific listener reaction delays and a restrained head/torso micro-response over V9 gaze tracking. V10 camera repair remains active; authored actions and fixed/contact actors are excluded. V11 is opt-in; new plans still default to V10. Run `python tools/check_acting_v11.py`.
+V11 adds character-specific listener reaction delays and a restrained head/torso micro-response over V9 gaze tracking. V10 camera repair remains active; authored actions and fixed/contact actors are excluded. V11 is required for production. Run `python tools/check_acting_v11.py`.
 
 V12 adds a final-video QC warning for sustained near-white clipping in visible head regions. V13 reports integrated loudness and true peak measured from the delivered MP4 in `final_qc.json`; out-of-target values need review and are not automatically fixed. V14 warns when measured frame-to-frame motion across the first three seconds is very low. It cannot judge whether the story hook makes sense; review the opening manually. Run `python tools/check_cinematic_v14.py` to test opening motion and final-overlay obscuration thresholds.
 
@@ -79,7 +79,7 @@ V15 stamps expressive renders per segment. An edit to a beat invalidates that se
 
 The expressive gesture library includes `reach`; the prop library includes hand-held `bell` and `napkin` assets. Check with `python tools/check_last_bell_assets.py`.
 
-The production audit applies inherited V8/V9 action checks to opt-in V11 plans. Waivers must match active PRODUCTION codes exactly, include a reason of at least 15 characters, and cannot suppress measured V9 results. Check with `python tools/check_production_v11.py` and `python tools/check_waivers.py`.
+The production audit applies inherited V8/V9 action checks to V11 plans. Waivers must match active PRODUCTION codes exactly, include a reason of at least 15 characters, and cannot suppress measured V9 results. Check with `python tools/check_production_v11.py` and `python tools/check_waivers.py`.
 
 V9 retains V8 body-aware pointing, expression protection and measured English delivery. It adds
 narration-to-action matching, action and target visibility, contact solving, single-object handoffs,

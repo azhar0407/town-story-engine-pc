@@ -57,7 +57,10 @@ def clip_dir(name):
 
 
 def cmd_new(a):
+    from bounce.tools.video_defaults import historical
     d = clip_dir(a.name)
+    if historical(d):
+        sys.exit("Reserved archive name. Use a new episode name.")
     os.makedirs(os.path.join(d, "audio"), exist_ok=True)
     text = a.text or (open(a.script, encoding="utf8").read() if a.script else "")
     text = re.sub(r"\s+", " ", text).strip()
@@ -70,8 +73,6 @@ def cmd_new(a):
     pp = os.path.join(d, "plan.json")
     from bounce.tools.video_defaults import resolve
     template = dict(cast={}, beats=[])
-    if getattr(a,"cinematic",False):
-        template["cinematic"]=True
     starter = resolve(template)
     create = not os.path.exists(pp)
     if not create and text:
@@ -371,7 +372,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
     ap.add_argument("name", nargs="?")
-    ap.add_argument("--cinematic",action="store_true",help="Enable V16–V25 on a new plan")
+    ap.add_argument("--cinematic",action="store_true",help="Compatibility flag. V16–V25 are always enabled for production.")
     ap.add_argument("--script")
     ap.add_argument("--text")
     ap.add_argument("--target", type=float, default=145.0,
@@ -399,6 +400,16 @@ def main():
         return cmd_demo(a)
     if not a.name:
         ap.error("give the video's name, e.g.  python make_video.py %s my_video" % a.cmd)
+    if a.cmd in ("voice", "check", "preview", "final", "post"):
+        from bounce.tools.video_defaults import production_plan
+        folder = clip_dir(a.name)
+        path = os.path.join(folder, "plan.json")
+        if os.path.isfile(path):
+            with open(path, encoding="utf8") as src:
+                try:
+                    production_plan(json.load(src), folder)
+                except ValueError as exc:
+                    sys.exit(str(exc))
     if a.cmd == "new":
         cmd_new(a)
     elif a.cmd == "voice":

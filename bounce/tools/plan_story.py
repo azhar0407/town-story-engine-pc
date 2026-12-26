@@ -83,14 +83,15 @@ def _norm(w):
 
 
 class Plan:
-    def __init__(self, clip):
+    def __init__(self, clip, *, production=True):
         self.clip = clip
         with open(os.path.join(clip,"plan.json"),encoding="utf8") as f:
             raw = json.load(f)
             self.official = not archived_clip(clip)
             if self.official:
                 check_cast(raw)
-            self.p = resolve(raw,clip)
+            from video_defaults import production_plan
+            self.p = production_plan(raw,clip) if production else resolve(raw,clip)
         self.style = anim_style(self.p)
         W.set_style("natural" if self.style == "expressive" else self.style)
         tp = os.path.join(clip, "timings.json")

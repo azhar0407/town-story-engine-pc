@@ -3,10 +3,10 @@
 Mode ini memakai karakter resmi dan kontrak produksi lama. Buat proyek baru dari direktori utama.
 
 ```sh
-python make_video.py new episode_baru --cinematic --script script.txt
+python make_video.py new episode_baru --script script.txt
 ```
 
-Perintah ini membuat kerangka. Lengkapi lokasi, posisi pemeran, properti, aksi, penanda `key_beat` dan `story_cues` di `plan.json`. Ikuti aturan di [README-FINAL](../README-FINAL.md) untuk narasi, alignment dan pemeriksaan. Mode ini memakai V11 sebagai dasar saat versi tidak disebut. Plan V10 eksplisit juga dapat memakai ekstensi. Plan tanpa `cinematic` tetap memakai versi asal. Angka 16–25 mengacu ke modul. Jangan mengisi `acting_version` dengan 25.
+Perintah ini membuat kerangka. Lengkapi lokasi, posisi pemeran, properti, aksi, penanda `key_beat` dan `story_cues` di `plan.json`. Ikuti aturan di [README-FINAL](../README-FINAL.md) untuk narasi, alignment dan pemeriksaan. Setiap produksi memakai V11 dan kesepuluh modul V16–V25. Mesin mengisi pengaturan yang tidak ditulis, termasuk pada plan buatan tangan. Angka 16–25 mengacu ke modul. Jangan mengisi `acting_version` dengan 25.
 
 ```sh
 python make_video.py voice episode_baru
@@ -19,7 +19,9 @@ Buka `studio.html` dalam folder episode. Periksa juga `visual_review.json`, tuli
 
 ## Kontrol
 
-Tambahkan `"cinematic": true` pada level plan. Gunakan objek untuk menonaktifkan modul tertentu, misalnya `"cinematic": {"camera":false,"audio":false}`. Kunci lain tetap aktif. Gunakan `false` untuk mematikan seluruh ekstensi. Versi dasar tetap mengikuti `acting_version`. Beat dengan `manual_direction` melewati arahan tambahan. Kamera manual, aksi khusus dan kontak yang dilindungi tetap menggunakan koreografi lama.
+Perintah lama dengan `--cinematic` masih diterima. Semua modul sudah aktif tanpa flag itu. Produksi menolak versi lama, gaya selain `expressive`, arahan selain `crush_jumps`, modul yang dimatikan dan beat dengan `manual_direction: true`. Waiver tidak dapat mengecualikan aturan ini. Modul aktif menyesuaikan adegan, misalnya interaksi hanya terjadi ketika ada target dan waktu yang sesuai.
+
+Untuk melanjutkan draft lama, hapus `acting_version` dan `cinematic` dari plan agar mesin memilih versi terbaru, atau tulis `"acting_version": 11` dan `"cinematic": true`. Hapus `manual_direction` dan pertahankan aksi di `do`. Jalankan ulang pemeriksaan, preview dan inspeksi. Final memerlukan bukti V25 pada setiap beat. Post dan render parsial memeriksa stamp sebelum memakai kembali segmen lama. Nama folder arsip asli dicadangkan untuk pemutaran ulang. Gunakan nama baru untuk episode baru.
 
 | Versi dan kunci | Perilaku |
 |---|---|

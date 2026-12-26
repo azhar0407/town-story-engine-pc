@@ -27,7 +27,7 @@ class ActingV9(unittest.TestCase):
         self.assertIn("b0.action9.walk", dict(review_v9.defects(plan)))
 
     def test_default_archive_and_explicit_compatibility(self):
-        self.assertEqual(video_defaults.resolve({})["acting_version"],10)
+        self.assertEqual(video_defaults.resolve({})["acting_version"],11)
         self.assertEqual(video_defaults.resolve({},video_defaults.CLIPS/"shadow_tells_truth")["acting_version"],8)
         self.assertEqual(video_defaults.resolve({"acting_version":8})["acting_version"],8)
 
@@ -58,7 +58,7 @@ class ActingV9(unittest.TestCase):
             root=Path(temp)
             plan_data=self.fixture()
             (root/"plan.json").write_text(json.dumps(plan_data))
-            plan=plan_story.Plan(str(root))
+            plan=plan_story.Plan(str(root), production=False)
             self.assertTrue(plan.v9)
             from visual_review import Review
             for i in range(len(plan.p["beats"])):
@@ -111,7 +111,7 @@ class ActingV9(unittest.TestCase):
             words=data["beats"][0]["text"].replace(".","").split()
             (root/"timings.json").write_text(json.dumps(dict(words=words,
                 times=[[i*.05,i*.05+.04] for i in range(len(words))],duration=.4)))
-            plan=plan_story.Plan(str(root))
+            plan=plan_story.Plan(str(root), production=False)
             baked=plan_story.build_beat(plan,0).bake(24)
             self.assertEqual(baked["performance"]["actions9"],[])
             row=review_v9.inspect(baked,0)

@@ -29,7 +29,7 @@ def main():
     with TemporaryDirectory() as tmp:
         path = Path(tmp)/"plan.json"
         path.write_text(json.dumps(dict(beats=beats,romance=True,acting_version=4)))
-        plan = ps.Plan(tmp)
+        plan = ps.Plan(tmp, production=False)
         assert plan.v4 and plan.p["narrator"]=="noir"
         assert not plan.direction_issues,plan.direction_issues
         staged = plan.p["beats"]

@@ -44,7 +44,7 @@ def main():
         path = Path(tmp)/"plan.json"
         source = json.dumps(dict(beats=beats,romance=True,acting_version=5))
         path.write_text(source)
-        plan = ps.Plan(tmp)
+        plan = ps.Plan(tmp, production=False)
         assert plan.v5 and plan.p["narrator"]=="noir"
         assert not plan.direction_issues,plan.direction_issues
         assert set(acting_v5.STYLE)==set(video_defaults.OFFICIAL)
@@ -113,7 +113,7 @@ def main():
             dict(base,text="I felt sad about the whole thing.",
                  do=[dict(who="hero",do="react",emotion="sad",at=.13)])]
         path.write_text(json.dumps(dict(beats=overrides,acting_version=5)))
-        staged = ps.Plan(tmp).p["beats"]
+        staged = ps.Plan(tmp, production=False).p["beats"]
         assert not staged[0]["_reactions"] and not staged[0]["_notes"]
         assert next(a["at"] for a in staged[0]["do"] if a["do"]=="jump")==.67
         assert next(a["to"] for a in staged[1]["do"] if a["do"]=="walk")==[3,1]

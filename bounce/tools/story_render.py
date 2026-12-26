@@ -66,8 +66,11 @@ if os.path.exists(_pp):
     except Exception:
         _plan = {}
 MUSIC_MOOD = args.music_mood or _plan.get("music_mood") or "playful"
-from video_defaults import resolve,style,dialogue_file
-_plan=resolve(_plan,clip)
+from video_defaults import production_plan,style,dialogue_file,historical
+try:
+    _plan=production_plan(_plan,clip)
+except ValueError as exc:
+    sys.exit(str(exc))
 ANIM_STYLE=style(_plan)
 import production_check as policy
 production = not policy.legacy(clip)
@@ -196,6 +199,19 @@ if not args.only_post:
         studio_cine.board(clip,len(story.SEGMENTS))
     if not all(results):
         sys.exit(1)
+
+# Post and partial renders must never assemble stale segments from a different engine or plan.
+if not historical(clip) and (args.only_post or args.segs):
+    for i in range(len(story.SEGMENTS)):
+        if not args.only_post and i in segs:
+            continue
+        try:
+            with open(os.path.join(clip,"segs",str(i),"render_stamp.json"),encoding="utf8") as src:
+                stamp=json.load(src)
+        except (OSError,ValueError):
+            stamp={}
+        if stamp.get("segment_fingerprint") != segment_fingerprint(_plan,story.SEGMENTS,i,PERF_INPUTS):
+            sys.exit(f"PRODUCTION stale or missing segment {i}. Run a complete render before assembly.")
 
 if production or (_plan.get("acting_version") in (4,5,6,7,8,9,10) and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps"):
     from visual_review import rendered

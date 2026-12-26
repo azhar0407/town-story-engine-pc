@@ -8,7 +8,10 @@ commit and acting version. Never silently downgrade or overwrite local work.
 
 ## Mandatory production rules
 
-Use the current expressive defaults (currently V10, crush_jumps). Keep continuity,
+Every production requires the latest expressive pipeline (V11 acting, crush_jumps,
+all Cinematic V16–V25 modules). Leave the version and cinematic settings at
+their defaults. Do not disable individual modules or use manual_direction.
+Review V25 findings and studio.html alongside the inherited checks. Keep continuity,
 expression continuity, 3D gaze, background actors, automatic camera (omit shots or
 use an empty list), automatic foley, visual review and frame validation enabled.
 Protect important expressions with story_cues. Record any exception with a precise
@@ -71,6 +74,8 @@ Follow [AGENT.md](AGENT.md) and [README-FINAL.md](README-FINAL.md) for productio
 ## Finish every engine upgrade
 
 Unless the user explicitly asks otherwise, complete these steps automatically after an upgrade.
+For each release, update the production defaults, mandatory checks and regression tests
+together so the latest modules run without extra flags.
 Review the changes, verify the affected behavior, update README.md and relevant guides, and
 run `.venv\Scripts\python.exe tools/finish_upgrade.py -m "Describe the upgrade" README.md <other paths>`
 from the repository root. Supply only individual reviewed engine and documentation files.

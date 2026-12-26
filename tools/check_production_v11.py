@@ -14,7 +14,6 @@ class V11Audit(unittest.TestCase):
         calls = []
         plan = {"acting_version": 11, "key_beat": True, "beats": [{"text": "In this town, hello.", "key_beat": True, "place": {"hero": [0, 0, 0]}}]}
         with patch.object(production_check, "legacy", return_value=False), \
-             patch.object(production_check, "resolve", return_value={"acting_version": 11}), \
              patch("picture_check.check_plan", return_value=[]), \
              patch.object(production_check, "alignment", return_value={"coverage": 1, "median": 0, "late": 0}), \
              patch("review_v8.defects", side_effect=lambda p: calls.append("v8") or []), \

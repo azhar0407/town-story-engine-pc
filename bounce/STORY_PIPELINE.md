@@ -134,8 +134,9 @@ Keep a continuous stunt in one segment with multiple timed actions and cuts.
 
 The default `direction` is `crush_jumps`. Word timing drives supplemental gestures and reaction
 cuts in memory. Author prop inserts and special camera moves explicitly. Use beat-level
-`"no_reaction": ["name"]` for frozen actors or `"manual_direction": true` to preserve a complete
-choreography and its camera. Both remain subject to direction checks. Review DIRECTION messages
+`"no_reaction": ["name"]` for frozen actors. Production rejects `manual_direction`
+because it skips cinematic passes. Earlier version notes about disabling direction
+or pinning older versions only apply to historical workflows. Review DIRECTION messages
 in check and preview, then correct the staging before final export. Inspect the preview for emotion
 and sight lines since automatic word cues cannot infer every story twist.
 
@@ -157,12 +158,12 @@ Each segment cache stamp includes a fingerprint of its timing, generated segment
 
 ### Acting version 11
 
-V11 is opt-in with `acting_version: 11`; V10 remains the default. It inherits V10 camera behavior and V9 staging. During dialogue, free listeners receive character-specific delayed response windows based on their personality latency, followed by a small head/torso micro-response layered over V9 gaze. The speaker, fixed/contact actors and dialogue too short for a response are excluded. Authored actions remain unchanged. Run `python tools/check_acting_v11.py` plus the V10 and V9 regression checks.
+Production requires V11 with every cinematic module enabled. It inherits V10 camera behavior and V9 staging. During dialogue, free listeners receive character-specific delayed response windows based on their personality latency, followed by a small head/torso micro-response layered over V9 gaze. The speaker, fixed/contact actors and dialogue too short for a response are excluded. Authored actions remain unchanged. Run `python tools/check_acting_v11.py` plus the V10 and V9 regression checks.
 
 ### Acting version 10
 
-New expressive plans use `acting_version: 10` with `direction: "crush_jumps"`.
-Omit shots or use `shots: []`. Keep `manual_direction: true` for required choreography.
+V11 inherits this camera system from V10.
+Omit shots or use `shots: []`. Use explicit actions for required choreography.
 V10 keeps the V9 timeline, protected cues, dialogue windows, stunts, pointing and contacts.
 On ordinary automatic singles, six recent cuts guide angle and distance. Emotional cues
 adjust push or orbit. A free cut can show the listener just after a line, or a static
@@ -847,4 +848,4 @@ shy excited nervous tired surprised confident curious embarrassed.
 
 ## Cinematic V16–V25
 
-Gunakan [panduan modul dan QC](CINEMATIC.md) untuk produksi opsional dengan `--cinematic`. Ikuti prosedur pemeriksaan lama dan tinjau juga `V25 REVIEW`, `studio.html`, serta bagian `v25` pada `visual_review.json`.
+Gunakan [panduan modul dan QC](CINEMATIC.md) untuk setiap produksi. Semua modul aktif otomatis tanpa flag tambahan. Ikuti prosedur pemeriksaan lama dan tinjau juga `V25 REVIEW`, `studio.html`, serta bagian `v25` pada `visual_review.json`.

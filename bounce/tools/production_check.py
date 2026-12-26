@@ -7,7 +7,7 @@ import re
 import statistics
 from pathlib import Path
 
-from video_defaults import CLIPS, PRIOR_VERSIONS, DEFAULTS, OFFICIAL, archived_clip, resolve, dialogue_file, cast_issues, style
+from video_defaults import production_requirements, historical, CLIPS, DEFAULTS, OFFICIAL, archived_clip, resolve, dialogue_file, cast_issues
 
 PREVIOUS = set("""anim_test_10s blush_flight crush_gravity demo dont_waste_lunch empty_chair
 expressive_lab gesture_lab gesture_polish heartbeat_crush lie_closer lunch_lie say_name_behind""".split())
@@ -43,7 +43,7 @@ def fingerprint(folder):
                        "camera/shots.py", "core/propinfo.py", "tools/visual_review.py"):
             h.update((project/"bounce"/module).read_bytes())
     import cinematic
-    if cinematic.enabled(raw):
+    if cinematic.enabled(resolve(raw, root)):
         for path in cinematic.dependencies():
             h.update(path.read_bytes())
     return h.hexdigest()
@@ -102,19 +102,21 @@ def alignment(folder, plan):
     return result
 
 
-def defects(plan):
-    latest = resolve({})["acting_version"]
-    if plan.get("cinematic") is True or isinstance(plan.get("cinematic"),dict):
-        latest = 10 if plan.get("acting_version")==10 else 11
-    for key,value in dict(DEFAULTS,acting_version=latest,direction="crush_jumps",
-                          auto_foley=True,visual_review=True,frame_validation=True).items():
-        if plan.get(key,value)!=value:
+def defects(plan, folder=None):
+    if not historical(folder):
+        yield from production_requirements(resolve(plan,folder))
+    else:
+        # Preserve the original checks for the historical V2–V9 production folders.
+        if plan.get("direction","crush_jumps") != "crush_jumps":
+            yield "direction", "restore default crush_jumps"
+        if plan.get("anim_style","expressive") != "expressive":
+            yield "anim_style", "restore default expressive"
+    for key,value in dict(DEFAULTS,auto_foley=True,visual_review=True,frame_validation=True).items():
+        if key != "anim_style" and plan.get(key,value)!=value:
             yield key, "restore default "+str(value)
     beats = plan.get("beats",[])
     if "story_cues" in plan and not plan["story_cues"]:
         yield "story_cues","disabled"
-    if style(plan)!="expressive" and plan.get("anim_style","expressive")=="expressive":
-        yield "anim_style","runtime override"
     if not beats or not re.match(r"^\s*in this town\b",beats[0]["text"],re.I):
         yield "hook","missing In this town opening"
     cast = {"hero":"noir",**plan.get("cast",{})}
@@ -127,9 +129,10 @@ def defects(plan):
         avatars = [cast.get(n,n) for n in names]
         if (i in (0,len(beats)-1) or b.get("climax") or b.get("key")) and not b.get("key_beat"):
             yield prefix+"key","mark key_beat"
-        for k in ("manual_direction","shots"):
-            if b.get(k):
-                yield prefix+k,"custom direction"
+        if b.get("manual_direction") and historical(folder):
+            yield prefix+"manual_direction","custom direction"
+        if b.get("shots"):
+            yield prefix+"shots","custom direction"
         for k in ("auto_foley","dynamic_gaze","continuity","expression_continuity","blink","visual_review","frame_validation"):
             if k in b and not b[k]:
                 yield prefix+k,"disabled"
@@ -200,7 +203,8 @@ def enforce(plan, issues):
     for code,message in issues:
         reason = waivers.get(code)
         measured = re.search(r"\.(?:visibility|completion|contact|ending|window|timing)9(?:\.|$)",code)
-        if not measured and isinstance(reason,str) and len(reason.strip())>=15:
+        required = code in {"acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
+        if not required and not measured and isinstance(reason,str) and len(reason.strip())>=15:
             print("WAIVER",code,message,reason)
         else:
             errors.append(f"{code}: {message}")
@@ -212,7 +216,7 @@ def audit(folder,plan,final=False):
         return []
     import picture_check
     errors = list(cast_issues(plan))
-    issues = list(defects(plan))
+    issues = list(defects(plan,folder))
     acting_version = resolve(plan,folder).get("acting_version")
     if acting_version in (8,9,10,11):
         from review_v8 import defects as hand_defects
@@ -220,10 +224,6 @@ def audit(folder,plan,final=False):
     if acting_version in (9,10,11):
         from review_v9 import defects as action_defects
         issues.extend(action_defects(plan))
-    path = Path(folder).resolve()
-    prior = PRIOR_VERSIONS.get(path.name) if path.parent == CLIPS else None
-    if prior and plan.get("acting_version", prior) == prior:
-        issues = [(k, v) for k, v in issues if k != "acting_version"]
     for i,missing,waived,_ in picture_check.check_plan(plan):
         for word,need in missing:
             issues.append((f"b{i}.picture.{word}",str(need)))
@@ -242,6 +242,8 @@ def audit(folder,plan,final=False):
         report = Path(folder)/"visual_review.json"
         review = json.loads(report.read_bytes()) if report.exists() else {}
         signature = fingerprint(folder)
+        if not historical(folder) and [row.get("beat") for row in review.get("v25",[])] != list(range(len(plan.get("beats",[])))):
+            errors.append("run a fresh V25 preview covering every beat")
         if (review.get("source")!=signature or review.get("checked_beats")!=len(plan.get("beats",[]))
                 or review.get("production_errors") or review.get("v6",{}).get("errors")):
             errors.append("run and correct a complete preview for this plan and audio")

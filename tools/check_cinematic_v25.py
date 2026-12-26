@@ -38,12 +38,12 @@ def beat(**kw):
 
 
 class Tests(unittest.TestCase):
-    def plan(self, beats, **opts):
+    def plan(self, beats, *, production=True, **opts):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         root = Path(folder.name)
         (root / "plan.json").write_text(json.dumps({"cinematic": True, "beats": beats, **opts}))
-        return plan_story.Plan(str(root))
+        return plan_story.Plan(str(root), production=production)
 
     def bake(self, b, **opts):
         return plan_story.build_beat(self.plan([b], **opts), 0).bake(24)
@@ -51,7 +51,7 @@ class Tests(unittest.TestCase):
     def test_v16_v17_four_actors(self):
         src = beat()
         a = self.bake(src)
-        b = self.bake(src, cinematic=False, acting_version=11)
+        b = self.bake(src, cinematic=False, acting_version=11, production=False)
         self.assertNotIn("cinematic", b["performance"])
         self.assertTrue(a["performance"]["v11"])
         for n in src["place"]:
@@ -158,7 +158,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(studio_cine.complete(f.parent, 1, "9x16"))
 
     def test_compatibility(self):
-        self.assertEqual(video_defaults.resolve({})["acting_version"], 10)
+        self.assertEqual(video_defaults.resolve({})["acting_version"], 11)
         p = video_defaults.resolve({"cinematic": True})
         self.assertEqual(p["acting_version"], 11)
         self.assertNotIn("acting_version", dict(production_check.defects(p)))
@@ -166,7 +166,7 @@ class Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cinematic.features({"cinematic": {"typo": True}})
         self.assertTrue(production_check.enforce({}, iter([("a", "error")])))
-        self.assertNotIn("cinematic", self.bake(beat(manual_direction=True))["performance"])
+        self.assertNotIn("cinematic", self.bake(beat(manual_direction=True), production=False)["performance"])
 
 
 if __name__ == "__main__":

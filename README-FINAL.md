@@ -57,8 +57,8 @@ Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bek
    Indeks mulai nol. Alasan minimal 15 karakter setelah spasi luar dibuang dan wajib
    dilaporkan kepada pengguna. Waiver harus cocok persis dengan temuan PRODUCTION aktif;
    kode usang, alasan pendek dan format selain objek ditolak. Temuan terukur V9 tidak bisa di-waive.
-   Contoh kode lain adalah `continuity`, `acting_version`,
-   `alignment`, `b2.camera`, `b2.manual_direction`, `b2.life`. Jangan memakai pengecualian
+   Contoh kode lain adalah `continuity`,
+   `alignment`, `b2.camera`, `b2.life`. Jangan memakai pengecualian
    untuk menyembunyikan kesalahan. Cast, frame tidak lengkap, ekspresi terlindungi
    hilang, senyum Polly tertekan dan event suara otomatis tidak valid tetap memblokir.
 5. Tinjau production_metrics dan isi paket upload. Persentase lengan dihitung pada
@@ -74,11 +74,10 @@ Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bek
 
 V12 menambahkan peringatan QC untuk clipping putih berkepanjangan di area kepala yang terlihat pada MP4 final. V13 mencatat integrated loudness dan true peak MP4 final di `final_qc.json`; hasil di luar target -14 LUFS ±1 atau di atas -1 dBFS memerlukan tinjauan, bukan normalisasi otomatis. V14 juga memperingatkan jika gerakan rata-rata pada tiga detik pertama terlalu rendah. Ini hanya sinyal visual, bukan penilaian makna hook; tinjau pembuka secara manual. Uji dengan `python tools/check_cinematic_v14.py`.
 
-V11 opsional (`acting_version: 11`) mewarisi kamera V10 dan menambahkan jeda reaksi pendengar berbasis kepribadian, dengan gerak mikro kepala/badan yang halus di atas pelacakan tatapan V9. Aksi tertulis dan karakter yang terkunci/kontak tidak diubah; V10 tetap default. Uji dengan `python tools/check_acting_v11.py`.
+V11 wajib (`acting_version: 11`) mewarisi kamera V10 dan menambahkan jeda reaksi pendengar berbasis kepribadian, dengan gerak mikro kepala/badan yang halus di atas pelacakan tatapan V9. Aksi tertulis dan karakter yang terkunci/kontak tidak diubah. Uji dengan `python tools/check_acting_v11.py`.
 
-Video baru otomatis memakai [animasi V10](bounce/STORY_PIPELINE.md#acting-version-10)
-dengan kamera `crush_jumps`. Versi sebelumnya tetap tersedia untuk arsip dan plan yang
-secara eksplisit memilihnya. Biarkan `shots` kosong agar kamera mengatur dialog dan aksi.
+Video baru otomatis memakai [V11 dan seluruh modul V16–V25](bounce/CINEMATIC.md)
+dengan kamera `crush_jumps`. Versi sebelumnya tetap tersedia untuk arsip asli. Biarkan `shots` kosong agar kamera mengatur dialog dan aksi.
 Gunakan `peak_at` untuk memilih kata puncak yang diucapkan. Lindungi ekspresi utama dengan
 `story_cues` dan periksa beat sebelum final sesuai anggaran token AGENTS.md
 (contact sheet berkelompok, bukan frame per beat).
@@ -103,11 +102,11 @@ Periksa sendiri frame pada waktu yang ditandai. Perbaiki pembuka yang gagal `b0.
 sebelum final. Catat alasan spesifik dalam plan jika ada pengecualian. Uji dengan
 `python tools/check_acting_v7.py`. Episode `im_fine` tetap memakai V6.
 
-Video baru otomatis memakai [animasi V10](bounce/STORY_PIPELINE.md#acting-version-10)
+Video baru otomatis memakai [V11 dan seluruh modul V16–V25](bounce/CINEMATIC.md)
 dengan gaya kamera `crush_jumps`. V7 mempertahankan senyum Polly saat bicara dan saat jeda,
 mengikuti tinggi lawan bicara, memvariasikan gerak tubuh dan mengatur efek suara sesuai aksi.
 Biarkan `shots` kosong agar kamera otomatis memilih kapan menyorot pembicara, lawan bicara
-atau keduanya. Gunakan `manual_direction: true` untuk mempertahankan koreografi manual.
+atau keduanya. Tulis koreografi melalui aksi di `do` agar modul cinematic tetap aktif.
 
 Gunakan `peak_at` untuk menyelaraskan aksi dengan
 kata tertentu, `story_cues` untuk ekspresi penting dan `approach`, `retreat` atau
@@ -115,7 +114,7 @@ kata tertentu, `story_cues` untuk ekspresi penting dan `approach`, `retreat` ata
 Untuk `fly` dan `land`, `peak_at` menentukan waktu tiba di ketinggian tujuan. Gunakan
 `flight_style: "slow"` untuk gerak lambat dan `lock_time: true` untuk mengunci waktu manual.
 Tinjau peringatan `V10 REVIEW` dari `make_video.py check` dan bagian `v6`, `v7`, `v8`, `v9`, `v10`, `regression_v7` di `visual_review.json`
-setelah preview. Periksa hasil akhir V10 pada `final_qc.json` setelah MP4 selesai dibuat. Laporan QC akhir mencocokkan ukuran, jumlah frame, audio dan area penting dengan bake bersih. Pemeriksaan ini dapat menandai kemungkinan overlay atau frame beku. Nilai setiap peringatan `V10 REVIEW` sebelum diserahkan, membuka frame hanya
+setelah preview. Periksa hasil akhir pada `final_qc.json` setelah MP4 selesai dibuat. Laporan QC akhir mencocokkan ukuran, jumlah frame, audio dan area penting dengan bake bersih. Pemeriksaan ini dapat menandai kemungkinan overlay atau frame beku. Nilai setiap peringatan `V10 REVIEW` sebelum diserahkan, membuka frame hanya
 pada timestamp yang ditandai peringatan itu.
 Episode terdahulu tetap memakai versi masing-masing.
 
@@ -131,4 +130,4 @@ sebelum produksi. Perbaiki pesan CAST atau DIRECTION sebelum ekspor.
 
 ## Cinematic V16–V25
 
-Gunakan [panduan modul dan QC](bounce/CINEMATIC.md) untuk produksi opsional dengan `--cinematic`. Ikuti prosedur pemeriksaan lama dan tinjau juga `V25 REVIEW`, `studio.html`, serta bagian `v25` pada `visual_review.json`.
+Gunakan [panduan modul dan QC](bounce/CINEMATIC.md) untuk setiap produksi. Semua modul aktif otomatis tanpa flag tambahan. Ikuti prosedur pemeriksaan lama dan tinjau juga `V25 REVIEW`, `studio.html`, serta bagian `v25` pada `visual_review.json`.

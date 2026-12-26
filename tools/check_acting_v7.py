@@ -19,7 +19,7 @@ class Acting(unittest.TestCase):
     def test_profiles(self):
         self.assertEqual(set(acting.RHYTHM), set(defaults.OFFICIAL))
         self.assertEqual(len(set(acting.RHYTHM.values())), 10)
-        self.assertEqual(defaults.resolve({})["acting_version"], 10)
+        self.assertEqual(defaults.resolve({})["acting_version"], 11)
         self.assertEqual(defaults.resolve({}, defaults.CLIPS/"im_fine")["acting_version"], 6)
         director = acting.Direction()
         self.assertEqual(director.choose({"text": "Why?"}, "peek", ["shrug"], None, {}), "chin_touch")
@@ -61,7 +61,7 @@ class Acting(unittest.TestCase):
         with TemporaryDirectory() as temp:
             path = Path(temp)/"plan.json"
             path.write_text(json.dumps(dict(beats=beats, romance=True, acting_version=7)))
-            plan = ps.Plan(temp)
+            plan = ps.Plan(temp, production=False)
             self.assertTrue(plan.v7)
             self.assertEqual(plan.p["beats"][3]["shots"], beats[3]["shots"])
             data = [ps.build_beat(plan,i).bake(24) for i in range(4)]
@@ -74,7 +74,7 @@ class Acting(unittest.TestCase):
             self.assertEqual(len(result["v7"]), 4)
             self.assertTrue(qc.inspect(data[0], [{} for _ in data[0]["frames"]], 0, [])["issues"])
             path.write_text(json.dumps(dict(beats=beats, romance=True, acting_version=6)))
-            old = ps.Plan(temp)
+            old = ps.Plan(temp, production=False)
             for i in (0, 2):
                 sample = ps.build_beat(old, i).bake(24)
                 self.assertNotIn("v7", sample["performance"])

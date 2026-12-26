@@ -23,7 +23,7 @@ def main():
     with TemporaryDirectory() as folder:
         path = Path(folder) / "plan.json"
         path.write_text(json.dumps(dict(beats=beats, acting_version=3)))
-        plan = plan_story.Plan(folder)
+        plan = plan_story.Plan(folder, production=False)
         assert plan.v3 and plan.p["narrator"] == "noir"
         assert not plan.direction_issues, plan.direction_issues
         for index in range(len(beats)):
@@ -38,7 +38,7 @@ def main():
                 state["face"] = "shock"
                 assert acting_v3.check_frames(data), "Lost smile went undetected"
         path.write_text(json.dumps(dict(beats=beats, acting_version=2)))
-        assert not plan_story.Plan(folder).v3
+        assert not plan_story.Plan(folder, production=False).v3
     print("V3 defaults, cast, apology, protected smile, corruption detection, captions and V2 opt-out passed")
 
 

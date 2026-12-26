@@ -1,4 +1,4 @@
-"""Opt-in direction pass. Input plans stay immutable on disk; all clocks are beat local."""
+"""Production direction pass. Input plans stay immutable on disk; all clocks are beat local."""
 
 import re
 from pathlib import Path
@@ -132,6 +132,7 @@ def prepare(plan):
                         sign = -1 if event["kind"] in ("push", "pull") else 1
                         bonds[key] = max(-3, min(3, bonds.get(key, 0) + sign))
         b["_cine"] = dict(
+            acting_version=p["acting_version"],
             features=sorted(flags),
             intent=motive,
             subject=subject,

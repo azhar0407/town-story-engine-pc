@@ -57,7 +57,7 @@ def main():
         path = root/"plan.json"
         source = json.dumps(dict(beats=beats,romance=True,acting_version=6))
         path.write_text(source)
-        plan = ps.Plan(tmp)
+        plan = ps.Plan(tmp, production=False)
         assert plan.v6 and plan.p["narrator"]=="noir"
         staged = plan.p["beats"]
         assert staged[3]["shots"] == beats[3]["shots"]

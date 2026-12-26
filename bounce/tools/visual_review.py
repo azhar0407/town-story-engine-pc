@@ -223,6 +223,13 @@ def rendered(clip,segments,production=False,expected=None):
             raise ValueError(f"beat {i}: incomplete timeline")
         review.add(data,i,folder/"frames")
         cfg=data.get("performance",{}).get("cinematic",{})
+        if production and not policy.historical(clip):
+            from cinematic import FEATURES
+            from video_defaults import CURRENT_ACTING
+            if (cfg.get("acting_version") != CURRENT_ACTING
+                    or set(cfg.get("features", [])) != set(FEATURES)
+                    or cfg.get("review", {}).get("frames") != len(data["frames"])):
+                raise ValueError(f"beat {i}: missing current cinematic bake, render a fresh preview")
         if "review" in cfg:
             cinematic_reports.append(dict(beat=i,**cfg["review"]))
             for code,count in cfg["review"]["counts"].items():

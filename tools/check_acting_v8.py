@@ -15,7 +15,7 @@ import visual_review
 
 class V8(unittest.TestCase):
     def test_defaults_and_archive_versions(self):
-        self.assertEqual(video_defaults.resolve({})["acting_version"],10)
+        self.assertEqual(video_defaults.resolve({})["acting_version"],11)
         self.assertEqual(video_defaults.resolve({},video_defaults.CLIPS/"secret_hands")["acting_version"],7)
         self.assertEqual(video_defaults.resolve({},video_defaults.CLIPS/"im_fine")["acting_version"],6)
 
@@ -36,7 +36,7 @@ class V8(unittest.TestCase):
         with TemporaryDirectory() as temp:
             clip=Path(temp)
             (clip/"plan.json").write_text(json.dumps({"cast":{"hero":"noir"},"beats":[beat],"acting_version":8}))
-            plan=plan_story.Plan(str(clip))
+            plan=plan_story.Plan(str(clip), production=False)
             self.assertEqual(plan.p["acting_version"],8)
             self.assertTrue(plan.p["beats"][0].get("_v8"))
             data=plan_story.build_beat(plan,0).bake(24)

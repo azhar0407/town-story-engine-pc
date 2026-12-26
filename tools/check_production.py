@@ -58,6 +58,47 @@ class Policy(unittest.TestCase):
                       "Upload settings",self.beat["text"]):
             self.assertIn(value,package)
 
+    def test_latest_is_mandatory(self):
+        import cinematic
+        from video_defaults import production_plan
+        current = production_plan(self.plan, self.root)
+        self.assertEqual(current["acting_version"], 11)
+        self.assertEqual(cinematic.features(current), set(cinematic.FEATURES))
+        stage = plan_story.Plan(self.root)
+        baked = plan_story.build_beat(stage,0).bake(24)
+        evidence = baked["performance"]["cinematic"]
+        self.assertEqual(evidence["acting_version"], 11)
+        self.assertEqual(set(evidence["features"]), set(cinematic.FEATURES))
+        self.assertEqual(evidence["review"]["frames"], len(baked["frames"]))
+        for override in [dict(acting_version=10),dict(cinematic=False),dict(cinematic=None),
+                         dict(cinematic={"typo":True}),dict(direction="old"),dict(anim_style="legacy"),
+                         *[dict(cinematic={key:False}) for key in cinematic.FEATURES]]:
+            with self.subTest(override=override):
+                plan = dict(self.plan, **override)
+                with self.assertRaisesRegex(ValueError,"PRODUCTION"):
+                    production_plan(plan,self.root)
+                plan["waivers"]={k:"Attempted waiver for production." for k,_ in qc.defects(plan)}
+                self.assertTrue(qc.enforce(plan,qc.defects(plan)))
+        with patch.dict("os.environ",TOWN_ANIM_STYLE="natural"):
+            with self.assertRaisesRegex(ValueError,"anim_style"):
+                production_plan(self.plan,self.root)
+        self.beat["manual_direction"]=True
+        (self.root/"plan.json").write_text(json.dumps(self.plan))
+        with self.assertRaisesRegex(ValueError,"manual_direction"):
+            plan_story.Plan(self.root)
+
+    def test_downgrade_stops_before_render(self):
+        import subprocess
+        plan = dict(self.plan, cinematic={"audio":False})
+        (self.root/"plan.json").write_text(json.dumps(plan))
+        renderer = Path(make_video.B)/"tools/story_render.py"
+        for options in [[],["--quality","final"],["--only-post"]]:
+            result = subprocess.run([sys.executable,str(renderer),str(self.root),*options],
+                                    capture_output=True,text=True)
+            self.assertNotEqual(result.returncode,0)
+            self.assertIn("PRODUCTION cinematic",result.stderr)
+            self.assertFalse((self.root/"segs").exists())
+
     def test_policy(self):
         for key,value in (("continuity",False),("expression_continuity",False),
                           ("auto_foley",False),("visual_review",False),("frame_validation",False),
@@ -114,11 +155,26 @@ class Policy(unittest.TestCase):
         with patch.object(qc,"alignment",side_effect=FileNotFoundError):
             self.assertTrue(qc.audit(self.root,self.plan))
 
+    def test_stale_bake_is_rejected(self):
+        import cinematic
+        folder = self.root/"segs/0"
+        folder.mkdir(parents=True)
+        data = plan_story.build_beat(plan_story.Plan(self.root),0).bake(24)
+        cfg = data["performance"]["cinematic"]
+        for bad in [{},dict(cfg,acting_version=10),dict(cfg,features=list(cinematic.FEATURES[:-1])),
+                    dict(cfg,review={"frames":0})]:
+            data["performance"]["cinematic"]=bad
+            (folder/"bake.json").write_text(json.dumps(data))
+            with patch.object(visual_review.Review,"add"), self.assertRaisesRegex(ValueError,"missing current cinematic bake"):
+                visual_review.rendered(self.root,[0],production=True)
+
     def test_manual_pixels(self):
         folder = self.root/"segs/0/frames"
         folder.mkdir(parents=True)
         frames = [dict(t=i/24,actors={},cam={},cut=1) for i in range(4)]
-        data = dict(actors={},performance={},fps=24,frames=frames)
+        import cinematic
+        cfg=dict(acting_version=11,features=list(cinematic.FEATURES),review=dict(frames=4,counts={}))
+        data = dict(actors={},performance=dict(cinematic=cfg),fps=24,frames=frames)
         (folder.parent/"bake.json").write_text(json.dumps(data))
         im = np.random.default_rng(1).integers(0,255,(256,144,3),dtype=np.uint8)
         self.assertFalse(qc.blocked(im,[]))
@@ -144,6 +200,8 @@ class Policy(unittest.TestCase):
             signature = qc.fingerprint(self.root)
             (self.root/"visual_review.json").write_text(json.dumps(dict(source=signature,checked_beats=1)))
             (self.root/"inspection.json").write_text(json.dumps(dict(source=signature,beats=["Noir visible"])))
+            self.assertIn("run a fresh V25 preview covering every beat",qc.audit(self.root,self.plan,True))
+            (self.root/"visual_review.json").write_text(json.dumps(dict(source=signature,checked_beats=1,v25=[dict(beat=0)])))
             self.assertFalse(qc.audit(self.root,self.plan,True))
             (self.root/"timings.json").write_text("{}")
             self.assertTrue(qc.audit(self.root,self.plan,True))

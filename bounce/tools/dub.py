@@ -103,8 +103,8 @@ print("aligned %d/%d spoken words (%d filled by weight)" % (len(toks) - miss, le
 
 # ---------------------------------------------------------------- 3. stretch the source staging onto the new beats
 plan = json.load(open(os.path.join(src, "plan.json"), encoding="utf8"))
-from video_defaults import resolve
-plan = resolve(plan,dst)
+from video_defaults import production_plan
+plan = production_plan(plan,dst)
 beats = plan["beats"]
 assert len(beats) == len(cfg["beats"]), "need one translated line per source beat (%d)" % len(beats)
 sw, st = src_tm["words"], src_tm["times"]
