@@ -83,7 +83,7 @@ def cmd_new(a):
         # Short staging units. Actual voice timings drive the reaction cuts.
         from bounce.tools.acting_director import sentences
         sents = sentences(text)
-        beats = [dict(text=s.strip(), set="baseplate", place={}, do=[]) for s in sents if s.strip()]
+        beats = [dict(text=s.strip(), set="auto", place={}, do=[]) for s in sents if s.strip()]
         from bounce.tools.crush_direction import split_line
         starter["beats"] = [dict(beat, text=line) for beat in beats for line in split_line(beat["text"])]
         with open(pp,"w",encoding="utf8") as file:
@@ -230,7 +230,17 @@ def cmd_check(a):
         bad += len(errors)
         sys.path.insert(0, os.path.join(B, "tools"))
         import picture_check
-        for i, missing, waived, warn in picture_check.check_plan(raw):
+        inspection = raw
+        world_report = getattr(st.build,"world_report",None)
+        if world_report:
+            from pathlib import Path
+            import world35
+            inspection = world35.evidence(raw,d)
+            world35.atomic(Path(d)/"world_report.json",world_report)
+            print("WORLD V35",world_report["novelty_percent"])
+            for note in world_report["review"]:
+                print("WORLD REVIEW",note)
+        for i, missing, waived, warn in picture_check.check_plan(inspection):
             for word, need in missing:
                 if policy.legacy(d):
                     bad += 1

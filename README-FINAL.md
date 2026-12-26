@@ -128,6 +128,10 @@ pandang Noir karena pemeriksaan metadata tidak dapat menilai makna narasi.
 Gunakan `python make_video.py cast` untuk daftar resmi dan `python make_video.py check <nama>`
 sebelum produksi. Perbaiki pesan CAST atau DIRECTION sebelum ekspor.
 
+## World Expansion V26–V35
+
+Setiap produksi baru wajib menjalankan [World Expansion](bounce/WORLD.md) di atas V11 dan V16–V25. Biarkan versi otomatis. Tinjau lokasi hasil `auto`, cuaca, pakaian, status benda, kontak tangan, temuan pengulangan di `world_report.json` dan bagian `v35` di `visual_review.json`. Riwayat hanya memakai produksi lokal yang sudah dicatat atau diimpor. Impor folder lama sebelum preview pertama agar pilihan awal mempertimbangkan episode sebelumnya.
+
 ## Cinematic V16–V25
 
 Gunakan [panduan modul dan QC](bounce/CINEMATIC.md) untuk setiap produksi. Semua modul aktif otomatis tanpa flag tambahan. Ikuti prosedur pemeriksaan lama dan tinjau juga `V25 REVIEW`, `studio.html`, serta bagian `v25` pada `visual_review.json`.

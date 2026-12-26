@@ -27,6 +27,7 @@ BOUNCE = os.path.dirname(HERE)
 ROOT = os.path.dirname(BOUNCE)
 sys.path.insert(0, os.path.join(ROOT, "blender"))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(BOUNCE, "core"))
 import rbx_import  # noqa: E402
 import sets as bsets  # noqa: E402  (bounce/render/sets.py)
 
@@ -63,6 +64,11 @@ if cine:
     LOOK["panel_timing"]=(len(frames),data["fps"])
     import cine_light
     cine_light.configure(LOOK,cine)
+world=data.get("performance",{}).get("world35")
+if world:
+    import world_fx
+    LOOK["world35"]=world
+    world_fx.configure(LOOK,world)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 try:
@@ -121,7 +127,11 @@ cam.rotation_mode = "QUATERNION"
 # ------------------------------------------------------------------ set
 SET = bsets.build(SET_NAME, scene, LOOK)
 for p in data.get("props", []):
-    bsets.prop(p, data["fps"])
+    prop_root=bsets.prop(p, data["fps"])
+    if world and (p.get("events") or p.get("initial")):
+        world_fx.animate(prop_root,p,data["fps"])
+if world:
+    world_fx.weather(scene,world,frames,data["fps"])
 bsets.finish(LOOK)
 if cine:
     cine_light.build(scene,cine,frames,data["fps"])
@@ -140,6 +150,9 @@ for name, avatar in data["actors"].items():
     for ob in rig["collection"].objects:
         if ob.type == "MESH":
             ob.visible_shadow = True
+
+if world:
+    world_fx.costumes(rigs,world)
 
 # hand props (phone / camera) on the right hand, shown in their windows; belly shell for heavy characters
 HELD = {}

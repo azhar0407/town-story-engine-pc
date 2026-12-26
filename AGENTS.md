@@ -9,9 +9,9 @@ commit and acting version. Never silently downgrade or overwrite local work.
 ## Mandatory production rules
 
 Every production requires the latest expressive pipeline (V11 acting, crush_jumps,
-all Cinematic V16–V25 modules). Leave the version and cinematic settings at
+all Cinematic V16–V25 modules and mandatory [World V26–V35](bounce/WORLD.md)). Leave the version and cinematic settings at
 their defaults. Do not disable individual modules or use manual_direction.
-Review V25 findings and studio.html alongside the inherited checks. Keep continuity,
+Review world_report.json, V35 staging, V25 findings and studio.html alongside the inherited checks. Keep continuity,
 expression continuity, 3D gaze, background actors, automatic camera (omit shots or
 use an empty list), automatic foley, visual review and frame validation enabled.
 Protect important expressions with story_cues. Record any exception with a precise

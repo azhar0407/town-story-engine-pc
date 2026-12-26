@@ -1,5 +1,11 @@
 # Town Story Engine
 
+## World Expansion · V26–V35
+
+New productions automatically use V35 with all ten World Expansion stages, Cinematic V16–V25 and V11 acting. The engine now has 80 locations and 605 prop entries, including 266 handheld items and 82 wearables. Entries include variations within shared 3D design families. New beats use `set` = `auto`. Explicit staging takes priority.
+
+Read the [World guide and import instructions](bounce/WORLD.md) before the first preview to include past episodes in local repetition checks. Inspect `world_report.json` and the `v35` section of visual review. Run `python tools/check_world35.py` for regression tests.
+
 ## Cinematic production · V16–V25
 
 Every production uses all ten cinematic modules on the V11 acting base. Run `python make_video.py new episode_name --script script.txt`. No flag is required. For an existing draft, remove old version pins, disabled modules and `manual_direction`, then run a fresh preview and inspection. Original archive folders retain their historical settings. See the [configuration and production guide](bounce/CINEMATIC.md) and run `python tools/check_cinematic_v25.py`.

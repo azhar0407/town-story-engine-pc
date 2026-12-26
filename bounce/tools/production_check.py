@@ -21,7 +21,7 @@ def legacy(folder):
 def fingerprint(folder):
     root = Path(folder)
     h = hashlib.sha256()
-    for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"captions.json", dialogue_file(root)):
+    for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"world_snapshot.json", root/"captions.json", dialogue_file(root)):
         h.update(hashlib.sha256(path.read_bytes() if path.exists() else b"").digest())
     raw = json.loads((root/"plan.json").read_bytes())
     if resolve(raw, root).get("acting_version") in (7,8,9,10,11):
@@ -203,7 +203,7 @@ def enforce(plan, issues):
     for code,message in issues:
         reason = waivers.get(code)
         measured = re.search(r"\.(?:visibility|completion|contact|ending|window|timing)9(?:\.|$)",code)
-        required = code in {"acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
+        required = code in {"world_version","acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
         if not required and not measured and isinstance(reason,str) and len(reason.strip())>=15:
             print("WAIVER",code,message,reason)
         else:
@@ -215,6 +215,9 @@ def audit(folder,plan,final=False):
     if legacy(folder):
         return []
     import picture_check
+    if not historical(folder) and any(b.get("set","auto")=="auto" for b in plan.get("beats",[])):
+        import world35
+        plan=world35.evidence(plan,folder)
     errors = list(cast_issues(plan))
     issues = list(defects(plan,folder))
     acting_version = resolve(plan,folder).get("acting_version")

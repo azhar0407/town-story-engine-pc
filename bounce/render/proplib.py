@@ -742,6 +742,9 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "present candy_cane cage speed_dial off_switch bell napkin").split()}
 
 
+import world_items
+BUILDERS.update(dict.fromkeys(world_items.ITEMS, world_items.build))
+
 def build(name, parent=None, variant=None):
     k = Kit("prop_" + name)
     fn = BUILDERS[name]

@@ -78,7 +78,8 @@ def _load_setlib():
         return
     for f in os.listdir(SETLIB):
         if f.endswith(".json"):
-            d = json.load(open(os.path.join(SETLIB, f), encoding="utf8"))
+            with open(os.path.join(SETLIB, f), encoding="utf8") as file:
+                d = json.load(file)
             d["ambience"] = tuple(d["ambience"]) if d.get("ambience") else None
             d["lanes"] = [tuple(x) for x in d.get("lanes", [])]
             d["spots"] = [tuple(x) for x in d.get("spots", [])]
@@ -102,3 +103,17 @@ def surface(name, x, y):
         if x0 <= x <= x1 and y0 <= y <= y1:
             return kind
     return info["surface"]
+
+
+if __package__:
+    from .world_catalog import LOCATIONS
+else:
+    from world_catalog import LOCATIONS
+
+for _name, _spec in LOCATIONS.items():
+    _public = _spec["group"] in ("urban", "transport") or _name in ("town_square", "beach", "soccer_field")
+    SETS[_name] = dict(
+        use=_name.replace("_", " "), look="day" if _spec["outdoor"] else "room",
+        surface="grass" if _spec["arch"] in ("woods", "camp", "pitch") else "concrete",
+        ambience=(_spec["ambience"], 32), regions=[], stage=(-8, -5, 8, 6),
+        lanes=[(-14,-5.6,14,-5.6)] if _public else [], spots=[(-10, -3, 45)] if _public else [])

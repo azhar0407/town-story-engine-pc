@@ -40,6 +40,13 @@ def candidate(frame, style, u, who, other, first, ahead):
     if style == "hold":
         cam = dict(first)
         pos, target = cam["pos"], cam["target"]
+    elif style=="establish":
+        x,y,z=actor["loc"]
+        angle=math.atan2(pos[0]-x,pos[1]-y)
+        distance=14.5-1.1*smooth(u)
+        pos=(x+distance*math.sin(angle),y+distance*math.cos(angle),z+5.6)
+        target=(x,y,z+3.2)
+        cam.update(sx=0,sy=.025,fov=48)
     elif style in ("push", "reveal", "snap"):
         delta = dict(push=0.061, reveal=0.105, snap=0.14)[style] * smooth(
             u * (4 if style == "snap" else 1)
@@ -118,10 +125,14 @@ def direct(scene, frames, cfg, fps):
         style = mode
         if mode == "auto":
             style = STYLES[cfg["intent"]]
+            if not cfg["cuts"] and cfg["intent"]=="listen":
+                style=scene.performance.get("world35",{}).get("camera",style)
             if cfg["authored"].get(who) in ("walk", "run", "scurry"):
                 style = "track"
             elif style == "hold" and other and len(group) > fps and cut % 2 == 0:
                 style = "shoulder"
+            if not cfg["cuts"] and scene.performance.get("world35",{}).get("establish"):
+                style="establish"
         if style == "static":
             style = "hold"
         safe = bool("camera" in flags and not cfg["locked_camera"] and who)

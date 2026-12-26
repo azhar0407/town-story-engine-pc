@@ -84,12 +84,23 @@ PROPS = {
     "speed_dial":   dict(size=(1.15, 0.4, 1.15), wear="belt"),
     "off_switch":   dict(size=(0.6, 0.35, 0.85), wear="neck"),
 }
+if __package__:
+    from . import world_catalog as catalog
+else:
+    import world_catalog as catalog
+
+PROPS.update(catalog.ITEMS)
+# Centre the handle in the fist and keep the canopy above the character's face.
+for _info in PROPS.values():
+    if _info.get("shape")=="umbrella":
+        _info["grip"]=(0,-.12,-1.57)
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 WEAR = {k: v["wear"] for k, v in PROPS.items() if v.get("wear")}
 
 # Wearable attach points in Torso-part local space (torso centre = origin, front face y=+0.5,
 # torso spans x -1..1, z -1..1; the head sits above z=1). -> (part, loc, rot_deg)
 _WEAR_POINTS = {
+    **catalog.SOCKETS,
     "belt": ("Torso", (0.0, 0.52, -0.72), (0.0, 0.0, 0.0)),     # front of the belt line, below the belly
     "neck": ("Torso", (0.62, 0.52, 0.6), (0.0, 0.0, 0.0)),      # front-right of the neck base, pressable + visible
 }
@@ -123,6 +134,10 @@ SEATS = {
             for r, y in enumerate((-3.5, 1.5, 6.5)) for c, x in enumerate((-11.0, -4.2, 4.2, 11.0))},
          "teacher_chair": (0.0, -11.3, 0.0, 1.55)}),
 }
+for _set in catalog.LOCATIONS:
+    SURFACES[_set] = {"world_table": catalog.TABLE}
+    SEATS[_set] = {"world_chair": catalog.CHAIR}
+
 SWING_SEATS = ((-2.2, 0.0), (2.2, 0.0))       # seat offsets inside a swing_set prop; seat top 1.66
 
 

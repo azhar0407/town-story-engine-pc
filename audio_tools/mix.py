@@ -124,6 +124,15 @@ sfx = np.zeros((n,2) if spatial else n)
 for ev in (json.load(open('sfx.json')) if os.path.exists('sfx.json') else []):
     t, name, gain = ev[:3]
     x = sample(name, t)
+    if name in ("world_light_rain","world_heavy_rain","world_thunderstorm","world_wind"):
+        duration=ev[3]
+        clock=np.arange(int(SR*duration))/SR
+        weather_noise=np.random.default_rng(int(t*1000)+35).normal(size=len(clock))
+        x=weather_noise*.24 if name!="world_wind" else np.convolve(weather_noise,np.ones(100)/38,mode="same")
+        if name=="world_thunderstorm":
+            x+=np.convolve(weather_noise,np.ones(180)/23,mode="same")*np.exp(-4*np.abs(clock-duration*.37))
+        x*=np.clip(np.minimum(clock,duration-clock)*7,0,1)
+
     if x is None and name in SFX:
         x = SFX[name](); x = x / (np.abs(x).max() + 1e-9) * 0.9
     if x is None:

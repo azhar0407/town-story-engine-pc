@@ -105,7 +105,8 @@ class Director:
                 if a["gesture"] not in ("whisper","write","hand_over","grab_shoulder"):
                     ratio = (self.active[n]+.5*length)/max(.5,self.seconds[n])
                     a["gesture"] = min(pool,key=lambda g: (
-                        (ratio>.40 and g not in REST) or (ratio<.32 and g in REST), self.recent[n].count(g)))
+                        (ratio>.40 and g not in REST) or (ratio<.32 and g in REST), self.recent[n].count(g),
+                        g in b.get("_world",{}).get("recent_gestures",[])))
                 a["intensity"] = min(1.05 if n==actor else .74,a.get("intensity",1.))
                 if context and a.get("face") and a["face"] in context[1]:
                     a["face"] = min(context[1],key=self.faces[n].count)

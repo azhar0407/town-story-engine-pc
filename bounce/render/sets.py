@@ -91,7 +91,10 @@ LOOKS["dusk"] = dict(          # sunset: orange-pink sky, low warm sun, long sha
     clouds=[(0.5, "#d9879a"), (0.75, "#ffd2a8")])
 LOOKS["aerial"] = dict(LOOKS["day"], haze=None,
                        dof=((18.0, 0.0), (10.0, 0.0), (5.5, 0.0)))     # high aerials: no haze wash, no blur
-SET_LOOK = {"baseplate": "day", "baseplate_night": "night", "driveway": "day", "interior": "interior",
+sys.path.insert(0, os.path.join(os.path.dirname(HERE),"core"))
+from world_catalog import LOCATIONS
+
+SET_LOOK = {**{n: "day" if spec["outdoor"] else "room" for n,spec in LOCATIONS.items()}, "baseplate": "day", "baseplate_night": "night", "driveway": "day", "interior": "interior",
             "school_hall": "hall", "school_hall_night": "hall_night", "cafeteria": "hall", "classroom": "hall",
             "bedroom": "room",
             "park": "day", "school_front": "day"}
@@ -1024,15 +1027,18 @@ SCHOOL_SETS = ("school_hall", "cafeteria", "classroom", "bedroom", "park", "scho
 
 
 def build(name, scene, look=None):
-    rng = random.Random(7)
     lk = look or look_for(name)
+    rng = random.Random(lk.get("world35",{}).get("seed",7))
     night = lk["name"] == "night" or bool(lk.get("night"))
     sky(scene, "night" if night else "day", lk)
     s = lk["sun"]
     if s["energy"] > 0:
         sun(s["energy"], s["elev"], s["az"], s["color"], s["angle"], s.get("shadow", True))
     base = name[:-6] if name.endswith("_night") and name != "baseplate_night" else name
-    if base == "driveway":
+    if base in LOCATIONS:
+        import world_stage
+        world_stage.decorate(base,lk)
+    elif base == "driveway":
         _driveway_set(rng)
     elif base in SCHOOL_SETS:
         import sets_school
@@ -1074,11 +1080,12 @@ def _all_children(ob):
 OCCLUDERS = []
 
 
-def occluder(objs, pad=0.15):
+def occluder(objs, pad=0.15, update=True):
     """Free-standing props (tables, benches, lamps, bins): hidden on frames where they stand between the camera
     and the shot's subject (segment camera -> target crosses their box), so a prop never blocks the hero."""
     objs = [o for o in objs if o is not None]
-    bpy.context.view_layer.update()
+    if update:
+        bpy.context.view_layer.update()
     lo, hi = [1e9] * 3, [-1e9] * 3
     for o in objs:
         for oo in _all_children(o):

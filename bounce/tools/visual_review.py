@@ -210,6 +210,7 @@ def rendered(clip,segments,production=False,expected=None):
     import production_check as policy
     review = Review()
     cinematic_reports = []
+    world_reports = []
     pixel_notes = []
     issues = []
     if production:
@@ -230,6 +231,12 @@ def rendered(clip,segments,production=False,expected=None):
                     or set(cfg.get("features", [])) != set(FEATURES)
                     or cfg.get("review", {}).get("frames") != len(data["frames"])):
                 raise ValueError(f"beat {i}: missing current cinematic bake, render a fresh preview")
+            if data["performance"].get("world35",{}).get("versions") != list(range(26,36)):
+                raise ValueError(f"beat {i}: missing World V35 bake, render a fresh preview")
+        world=data.get("performance",{}).get("world35")
+        if world:
+            world_reports.append(dict(beat=i,location=world.get("location"),weather=world.get("weather"),
+                                      layout=world.get("layout"),cuts=[c["style"] for c in cfg.get("cuts",[])]))
         if "review" in cfg:
             cinematic_reports.append(dict(beat=i,**cfg["review"]))
             for code,count in cfg["review"]["counts"].items():
@@ -238,6 +245,8 @@ def rendered(clip,segments,production=False,expected=None):
         if production:
             issues.extend(policy.scan(folder/"frames",data,i,plan["beats"][i], pixel_notes, review.pixel_stats))
     result = review.report()
+    if world_reports:
+        result["v35"]=world_reports
     if cinematic_reports:
         result["v25"]=cinematic_reports
     if production:

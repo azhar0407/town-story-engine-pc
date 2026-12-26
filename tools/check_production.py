@@ -70,7 +70,7 @@ class Policy(unittest.TestCase):
         self.assertEqual(evidence["acting_version"], 11)
         self.assertEqual(set(evidence["features"]), set(cinematic.FEATURES))
         self.assertEqual(evidence["review"]["frames"], len(baked["frames"]))
-        for override in [dict(acting_version=10),dict(cinematic=False),dict(cinematic=None),
+        for override in [dict(world_version=34),dict(world_version=False),dict(acting_version=10),dict(cinematic=False),dict(cinematic=None),
                          dict(cinematic={"typo":True}),dict(direction="old"),dict(anim_style="legacy"),
                          *[dict(cinematic={key:False}) for key in cinematic.FEATURES]]:
             with self.subTest(override=override):
@@ -174,7 +174,7 @@ class Policy(unittest.TestCase):
         frames = [dict(t=i/24,actors={},cam={},cut=1) for i in range(4)]
         import cinematic
         cfg=dict(acting_version=11,features=list(cinematic.FEATURES),review=dict(frames=4,counts={}))
-        data = dict(actors={},performance=dict(cinematic=cfg),fps=24,frames=frames)
+        data = dict(actors={},performance=dict(cinematic=cfg,world35=dict(versions=list(range(26,36)))),fps=24,frames=frames)
         (folder.parent/"bake.json").write_text(json.dumps(data))
         im = np.random.default_rng(1).integers(0,255,(256,144,3),dtype=np.uint8)
         self.assertFalse(qc.blocked(im,[]))

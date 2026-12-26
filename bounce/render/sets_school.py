@@ -779,16 +779,18 @@ CL_ROWS = (-3.5, 1.5, 6.5)
 
 
 def classroom(rng, lk):
+    world=lk.get("world35",{})
+    layout=world.get("layout","rows")
     lights = lk.get("lights", 1.0)
     plane("class_floor", -CL_X - 30, -CL_Y - 30, CL_X + 30, CL_Y + 30, 0.0,
           checker_mat("class_floor", "#f3ead6", "#b7d3c8", 3.0, rough=0.18))
     cream = mat("class_upper", "#fdf6e3", 0.75)
-    band = mat("class_band", "#3f9db8", 0.6)
+    band = mat("class_band", world.get("paint","#3f9db8"), 0.6)
     trim = mat("trim", "#ffffff", 0.5)
     wood = mat("class_wood", "#c98a4b", 0.55)
     wood_dk = mat("class_wood_dk", "#9c6633", 0.6)
     metal = mat("class_metal", "#8d97a8", 0.3)
-    board_m = mat("blackboard", "#1e4d3b", 0.85)
+    board_m = mat("blackboard", "#343137" if layout=="chalkboard" else "#1e4d3b", 0.85)
     chalk = mat("chalk", "#f4fbf4", 0.9)
     win = emit_mat("class_window", "#cfeaff", 1.6)
     pcols = [mat("clposter%d" % i, c, 0.6) for i, c in enumerate(
@@ -847,14 +849,16 @@ def classroom(rng, lk):
 
     def left():                                  # x = -CL_X: tall windows with daylight + curtains
         B = Batch("class_left")
-        for k in range(3):
-            yy = -7.5 + k * 7.5
-            B.box((-CL_X + 0.18, yy, 6.9), (0.14, 5.4, 6.2), win)
+        count=world.get("windows",3)
+        width=min(5.4,21/count)
+        for k in range(count):
+            yy=(k-(count-1)*.5)*(22.5/count)
+            B.box((-CL_X + 0.18, yy, 6.9), (0.14, width, 6.2), win)
             B.box((-CL_X + 0.26, yy, 6.9), (0.12, 0.25, 6.4), trim)
-            B.box((-CL_X + 0.26, yy, 6.9), (0.12, 5.6, 0.25), trim)
-            B.box((-CL_X + 0.35, yy, 3.65), (0.7, 5.8, 0.25), trim)             # sill
-            B.box((-CL_X + 0.45, yy - 3.0, 6.9), (0.5, 0.9, 7.0), mat("class_curtain", "#ff8a5c", 0.85))
-            B.box((-CL_X + 0.45, yy + 3.0, 6.9), (0.5, 0.9, 7.0), mat("class_curtain", "#ff8a5c", 0.85))
+            B.box((-CL_X + 0.26, yy, 6.9), (0.12, width+.2, 0.25), trim)
+            B.box((-CL_X + 0.35, yy, 3.65), (0.7, width+.4, 0.25), trim)             # sill
+            B.box((-CL_X + 0.45, yy - width*.55, 6.9), (0.5, 0.9, 7.0), mat("class_curtain", "#ff8a5c", 0.85))
+            B.box((-CL_X + 0.45, yy + width*.55, 6.9), (0.5, 0.9, 7.0), mat("class_curtain", "#ff8a5c", 0.85))
         return B.build()
 
     def right():                                 # x = +CL_X: cork board, posters, bookshelf, globe shelf
@@ -928,6 +932,22 @@ def classroom(rng, lk):
         ("#2f6fe0", "#e2543e", "#22a06b", "#f2a03c"))]
     for r, dy in enumerate(CL_ROWS):
         for c, dx in enumerate(CL_COLS):
+            if layout=="empty_rain":
+                continue
+            if not world.get("fixed_desks"):
+                if layout=="clusters":
+                    dx += (1 if c%2==0 else -1)*1.3
+                if layout=="exam" and c in (1,2):
+                    continue
+                if layout=="messy":
+                    dx+=rng.uniform(-.85,.85)
+            if layout=="festival":
+                box("Bunting",(dx,dy,8),(.8,.12,1.3),rng.choice(pcols))
+            if layout=="computers":
+                box("Monitor",(dx,dy-.63,3.5),(2.3,.18,1.55),metal)
+                box("Display",(dx,dy-.74,3.5),(2.1,.06,1.35),win)
+            if layout=="floating":
+                box("HoverBook",(dx,dy,4.4),(1.6,1,.25),rng.choice(book_cols),yaw=rng.uniform(-40,40))
             D = Batch("student_desk")
             D.box((dx, dy, 2.45), (3.4, 2.0, 0.22), wood)                        # desktop (top z=2.56)
             D.box((dx, dy - 0.75, 1.9), (3.1, 0.16, 0.95), wood_dk)              # modesty panel / book box front
@@ -935,7 +955,7 @@ def classroom(rng, lk):
                 for sy in (-0.8, 0.8):
                     D.box((dx + sx, dy + sy, 1.17), (0.2, 0.2, 2.34), metal)     # legs
             cy = dy + 1.75                                                       # chair (seat mark in propinfo)
-            cc = chair_cols[(r + c) % len(chair_cols)]
+            cc = chair_cols[(r + c + (2 if world.get("mirrored") else 0)) % len(chair_cols)]
             D.box((dx, cy, 1.42), (2.1, 1.9, 0.2), cc)                           # seat (top ~1.52)
             D.box((dx, cy + 0.95, 2.9), (2.1, 0.2, 2.8), cc)                     # chair back
             for sx in (-0.9, 0.9):

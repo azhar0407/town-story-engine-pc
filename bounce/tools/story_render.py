@@ -122,6 +122,17 @@ spec = importlib.util.spec_from_file_location("story", os.path.join(clip, "story
 story = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(story)
 FPS = story.FPS
+world_report = getattr(story.build,"world_report",None)
+if production and not historical(clip):
+    import world35
+    from pathlib import Path
+    if not world_report:
+        sys.exit("Production requires World V35. Use the current plan_story loader.")
+    PERF_INPUTS.add(os.path.join(clip,"world_snapshot.json"))
+    world35.atomic(Path(clip)/"world_report.json",world_report)
+    print("WORLD V35",world_report["novelty_percent"],flush=True)
+    for note in world_report["review"]:
+        print("WORLD REVIEW",note,flush=True)
 if not args.only_post:
     issues = getattr(story.build, "direction_issues", [])
     for issue in issues:
@@ -231,6 +242,7 @@ accents8 = []
 prev_set = None
 spatial = "audio" in cinematic.features(_plan)
 quiet = []
+rendered_cameras = []
 for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     f0, f1 = story.frames_of(t0, t1)
     src = sorted(glob.glob(os.path.join(clip, "segs", str(i), "frames", "*.png")))
@@ -244,15 +256,23 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     base = f0 / FPS
     accents8.extend([[base+t,kind] for t,kind in bake.get("performance",{}).get("accents8",[])])
     cfg = bake.get("performance",{}).get("cinematic",{})
+    rendered_cameras.extend(c["style"] for c in cfg.get("cuts",[]))
     quiet.extend([[base+a,base+b] for a,b in cfg.get("quiet",[])])
     fx, bed = foley.segment(bake, base, set_name, prev_set)
     sfx += fx
-    if bed and args.ambience:          # ambience beds read as hiss/noise to the user: off unless asked for
-        amb.append(bed)
+    w=bake.get("performance",{}).get("world35",{})
+    if w.get("outside") and w.get("weather") in ("heavy_rain","light_rain","thunderstorm","wind"):
+        sfx.append([base,"world_"+w["weather"],.17 if w["weather"]=="light_rain" else .32,(f1-f0)/FPS])
+    if bed and (args.ambience or (world_report and w.get("location") in world35.LOCATIONS)):
+        amb.append(bed if args.ambience else [*bed[:3],42])
     prev_set = set_name
     for e in bake.get("effects", []):
         if e["kind"] == "sfx":
             sfx.append([round(base + e["t"], 3), e["name"], e.get("gain", 1.0), e.get("dur")])
+if world_report and production and not historical(clip) and rendered_cameras:
+    world_report["patterns"]["camera"]=list(dict.fromkeys(rendered_cameras))
+    world_report=world35.score(world_report["patterns"],world35.snapshot(clip),world_report["beats"])
+    world35.atomic(Path(clip)/"world_report.json",world_report)
 if args.grade != "none":
     import grade
     grade.grade_files(pairs, args.grade)
@@ -297,4 +317,6 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(
 if _plan.get("acting_version") in (9,10,11):
     from final_qc import inspect
     inspect(clip,out,tuple(map(int,args.res.split("x"))))
+    if world_report and production and not historical(clip) and args.res=="1080x1920" and not args.only_post:
+        world35.record(clip,world_report)
 print("done ->", out)

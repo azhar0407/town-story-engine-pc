@@ -314,6 +314,9 @@ def apply(scene, frames, fps):
     if not frames:
         return
     animate(scene, frames, cfg, fps)
+    if "world35" in scene.performance:
+        import world35
+        world35.animate(scene, frames, cfg)
     direct(scene, frames, cfg, fps)
     if "qc" in cfg["features"]:
         cfg["review"] = inspect(scene, frames, cfg, fps)

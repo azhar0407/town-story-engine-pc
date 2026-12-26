@@ -147,6 +147,10 @@ class Plan:
         self.v10 = self.v9 and self.p["acting_version"] >= 10
         self.v11 = self.v10 and self.p["acting_version"] == 11
         import cinematic
+        import video_defaults
+        if self.v11 and self.p.get("world_version")==35 and cinematic.enabled(self.p) and not video_defaults.historical(self.clip):
+            import world35
+            world35.prepare(self, _at)
         cinematic.prepare(self)
         if self.v9:
             import acting_v9
@@ -164,6 +168,8 @@ class Plan:
         if self.style == "expressive" and self.p.get("direction") == "crush_jumps":
             import crush_direction
             self.direction_issues = crush_direction.stage(beats, _at, leads, self.p if self.enhanced else None)
+        if hasattr(self,"world_report"):
+            self.world_report=world35.report(beats,world35.snapshot(self.clip))
         if leads and beats:
             screen_time = {}
             for b in beats:
@@ -789,7 +795,13 @@ def build_beat(plan, i, *, inherit_pose=True):
             if on == "floor":
                 st_ = dict(h=0.0)
             else:
-                st_ = propinfo.seat(b.get("set", "baseplate"), on, S.props)
+                seat_prop = next((p for p in b.get("props",[]) if p.get("name",p.get("prop")) == on
+                                  and propinfo.PROPS.get(p.get("prop"),{}).get("shape") in ("seat","sofa")), None)
+                if seat_prop:
+                    x,y = seat_prop["pos"][:2]
+                    st_ = dict(x=x,y=y,yaw=seat_prop.get("yaw",0),h=1.5)
+                else:
+                    st_ = propinfo.seat(b.get("set", "baseplate"), on, S.props)
             st_["box"] = False
             done = SI.sit(a, t, seat=st_, scene=S, face=d.get("face"))
             if on.startswith("swing"):
@@ -1110,6 +1122,8 @@ def build_beat(plan, i, *, inherit_pose=True):
                 lp["vis"] = [[0.0, sh <= 0.0]] + ([[sh, True]] if sh > 0 else [])
                 if pr.get("hide") is not None:
                     lp["vis"].append([at(pr["hide"]), False])
+            if "events" in pr:
+                lp.update(events=pr["events"],initial=pr["initial"])
             S.props.append(lp)
             continue
         # simple boxes: {"pos": [x, y, z_bottom], "size": [...], "color"}
@@ -1245,6 +1259,8 @@ def build_beat(plan, i, *, inherit_pose=True):
     if "_cine" in b:
         import cinematic
         cinematic.bind(S,b,actors,at)
+        if "_world" in b:
+            S.performance["world35"] = b["_world"]
     return S
 
 
@@ -1323,5 +1339,6 @@ def load(clip):
         i = int(os.environ.get("SEG", "0")) if index is None else index
         return build_beat(plan, i)
 
+    build.world_report = getattr(plan,"world_report",None)
     build.direction_issues = plan.direction_issues
     return FPS, segs, frames_of, build

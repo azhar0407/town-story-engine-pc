@@ -13,9 +13,9 @@ Grandma Rose dan Mayor Grant yang boleh tampil, termasuk di latar. Pertahankan k
 Principal Cole dan semua identitas visual resmi. Cast lama termasuk Milo, Mia, Jax, Nora,
 Ben, Zoe lama dan semua karakter bundel lain sudah pensiun. Jangan ubah episode arsip.
 
-Setiap produksi wajib memakai [semua modul V16–V25](bounce/CINEMATIC.md) di atas V11 dengan gaya
+Setiap produksi wajib memakai [World Expansion V26–V35](bounce/WORLD.md) dan [semua modul V16–V25](bounce/CINEMATIC.md) di atas V11 dengan gaya
 `crush_jumps`. Biarkan mesin memilih versi otomatis dan susunan kamera untuk adegan biasa.
-Periksa bagian `v25`, `v10`, `v9`, `v8`, `v7`, `regression_v7`, temuan V6 yang diwarisi, `V10 REVIEW` dan hasil preview setiap kali memproduksi episode. Episode arsip mempertahankan versi asalnya.
+Periksa `world_report.json`, bagian `v35`, `v25`, `v10`, `v9`, `v8`, `v7`, `regression_v7`, temuan V6 yang diwarisi, `V10 REVIEW` dan hasil preview setiap kali memproduksi episode. Episode arsip mempertahankan versi asalnya.
 
 Tandai setiap beat kunci dengan `key_beat: true`, hadirkan Noir, tulis narasi dari sudut
 pandangnya dan jalankan `make_video.py check`. Contoh staging lama tidak mengubah aturan ini.

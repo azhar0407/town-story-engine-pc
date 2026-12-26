@@ -131,6 +131,7 @@ def resolve(plan,clip=None):
                 settings.setdefault("acting_version", prior or CURRENT_ACTING)
                 if not prior and settings["acting_version"] == CURRENT_ACTING:
                     settings.setdefault("cinematic", True)
+                    settings.setdefault("world_version", 35)
         if "beats" in plan:
             settings["cast"] = {"hero": "noir", **plan.get("cast", {})}
             settings.setdefault("narrator", "noir")
@@ -153,6 +154,8 @@ def production_requirements(plan):
         active = features(plan)
     except ValueError:
         active = set()
+    if plan.get("world_version") != 35:
+        yield "world_version", "use World Expansion V26–V35"
     if active != set(FEATURES):
         yield "cinematic", "set cinematic to true to enable all V16–V25 modules"
     for i, beat in enumerate(plan.get("beats", [])):
