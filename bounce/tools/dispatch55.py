@@ -53,11 +53,20 @@ def difference(a, b):
         return float(cv2.Laplacian(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), cv2.CV_32F).var())
 
     loss = edges(x) / max(1, edges(y))
+    gray = cv2.cvtColor(delta, cv2.COLOR_BGR2GRAY)
+    residual = float(cv2.absdiff(gray, cv2.GaussianBlur(gray, (5, 5), 0)).mean())
     return dict(
+        detail_error=residual,
         mean=float(delta.mean()),
         outliers=float((delta > 36).mean()),
         sharpness_ratio=loss,
-        retry=bool(delta.mean() > 5 or (delta > 36).mean() > 0.03 or loss < 0.55 and edges(y) > 15),
+        retry=bool(
+            residual > 4
+            or delta.mean() > 5
+            or (delta > 36).mean() > 0.03
+            or loss < 0.55
+            and edges(y) > 15
+        ),
     )
 
 
@@ -91,7 +100,8 @@ class Worker:
             self.proc = None
 
     def render(self, out, args):
-        if not self.proc or self.proc.poll() is not None or self.calls >= 8:
+        recycle = self.cfg.get("hardware", {}).get("ram_mib", 16384) * 0.50 / self.cfg["jobs"]
+        if not self.proc or self.proc.poll() is not None or self.calls >= 8 or self.peak > recycle:
             self.close()
             self.log = tempfile.TemporaryFile()
             self.proc = subprocess.Popen(
@@ -110,7 +120,7 @@ class Worker:
                 stderr=subprocess.STDOUT,
                 text=True,
             )
-            self.calls = 0
+            self.calls = self.peak = 0
         self.calls += 1
         receipt = out / "worker55.json"
         receipt.unlink(missing_ok=True)
@@ -138,6 +148,59 @@ class Worker:
             raise RuntimeError(result.get("error", "worker failed"))
 
 
+def reference_frames(data):
+    count = len(data["frames"])
+    points = {1, (count + 1) // 2, count}
+    for event in data.get("performance", {}).get("actions9", []):
+        peak = event.get("peak", (event["start"] + event["end"]) / 2)
+        points.add(min(count, max(1, 1 + round(peak * data["fps"]))))
+    return sorted(points)
+
+
+def materials(folder):
+    return {p.name: R.sha(p) for p in (folder / "materials").glob("layer_*.png")}
+
+
+def intact(out, previous, count, final):
+    """A trusted manifest is written only after post and the quality comparison."""
+    if not previous.get("bake_sha") or previous["bake_sha"] != R.sha(out / "bake.json"):
+        return False
+    slot = previous.get("material_slot")
+    if slot not in (".", "work55", "swap55") or previous.get("material_sha") != materials(out / slot):
+        return False
+    if not isinstance(previous.get("png_sha"), dict) or len(previous["png_sha"]) != count:
+        return False
+    if final:
+        ref = previous.get("reference") or {}
+        if not isinstance(ref, dict) or ref.get("retry", True) or ref.get("samples", 0) < 12:
+            return False
+        indices = reference_frames(R.read(out / "bake.json"))
+        checks = ref.get("checks", {})
+        if ref.get("indices") != indices or any(
+            checks.get(str(j), {}).get("retry", True) for j in indices
+        ):
+            return False
+    return True
+
+
+def damaged(folder, count, previous):
+    return [
+        i
+        for i in range(1, count + 1)
+        if not previous["png_sha"].get(str(i))
+        or R.sha(folder / f"{i:04d}.png") != previous["png_sha"][str(i)]
+    ]
+
+
+def verified(out, count, previous, final):
+    folder = out / "frames"
+    return (
+        intact(out, previous, count, final)
+        and len(list(folder.glob("*.png"))) == count
+        and not damaged(folder, count, previous)
+    )
+
+
 def render_one(worker, clip, row, stamp, force):
     import post
 
@@ -147,57 +210,85 @@ def render_one(worker, clip, row, stamp, force):
     folder.mkdir(parents=True, exist_ok=True)
     count = row["frames"]
     target = out / "render_stamp.json"
-    state = out / "checkpoint55.json"
     previous = R.read(target, {})
-    same = all(previous.get(k) == v for k, v in stamp.items())
-    if (
+    final = stamp["quality"] == "final"
+    repair = (
         not force
-        and same
+        and all(previous.get(k) == v for k, v in stamp.items())
         and previous.get("actual_samples", 0) >= stamp["samples"]
-        and (stamp["quality"] != "final" or previous.get("reference"))
-        and (out / "bake.json").exists()
-        and len(list(folder.glob("*.png"))) == count
-        and studio_cine.complete(folder, count, stamp["res"])
-    ):
-        return dict(row, seconds=0, cached=True, samples=previous["actual_samples"])
+        and intact(out, previous, count, final)
+    )
+    needed = damaged(folder, count, previous) if repair else list(range(1, count + 1))
+    if repair and not needed and len(list(folder.glob("*.png"))) == count:
+        return dict(
+            row,
+            seconds=0,
+            cached=True,
+            samples=previous["actual_samples"],
+            detail=R.read(out / "benchmark.json", {}).get("detail", {}),
+        )
     started = time.monotonic()
-    raw = not force and R.read(state) == stamp
-    if not raw:
-        (folder / "detail55.json").unlink(missing_ok=True)
-    target.unlink(missing_ok=True)
-    if not raw:
-        state.unlink(missing_ok=True)
-    clean_frames(folder, count, stamp["res"], raw)
-    R.atomic(state, stamp)
-    bake = out / "bake.json"
-    cmd = [
-        sys.executable,
-        str(R.B / "run.py"),
-        str(clip / "story.py"),
-        "--bake-only",
-        "--fps",
-        str(stamp["fps"]),
-        "--out",
-        str(out),
-    ]
-    child = subprocess.run(cmd, env=dict(os.environ, SEG=str(i)), capture_output=True, timeout=600)
-    if child.returncode:
-        raise RuntimeError((child.stdout + child.stderr)[-1200:].decode(errors="replace"))
+    # Keep published frames untouched until every replacement is ready. A new
+    # segment can still resume a legacy raw checkpoint in its original folder.
+    # Bakes reference absolute generated face-layer paths. A failed new bake
+    # must not replace any material still referenced by the published bake.
+    slot = "swap55" if previous.get("material_slot") == "work55" else "work55"
+    work = out / slot if target.exists() else out
+    material_slot = previous["material_slot"] if repair else str(work.relative_to(out))
+    dest = work / "frames"
+    dest.mkdir(parents=True, exist_ok=True)
+    bake = (out if repair else work) / "bake.json"
+    state = work / "checkpoint55.json"
+    samples = previous["actual_samples"] if repair else stamp["samples"]
+    optimized = previous.get("optimized", True) if repair else True
+    checkpoint = dict(stamp, repair=needed, prior=previous["bake_sha"]) if repair else stamp
+    prior_bake = R.sha(bake)
+    raw = not force and R.read(state) == checkpoint
+    if not repair:
+        child = subprocess.run(
+            [
+                sys.executable,
+                str(R.B / "run.py"),
+                str(clip / "story.py"),
+                "--bake-only",
+                "--fps",
+                str(stamp["fps"]),
+                "--out",
+                str(work),
+            ],
+            env=dict(os.environ, SEG=str(i)),
+            capture_output=True,
+            timeout=600,
+        )
+        if child.returncode:
+            raise RuntimeError((child.stdout + child.stderr)[-1200:].decode(errors="replace"))
+    raw = raw and prior_bake == R.sha(bake)
     data = R.read(bake)
-    if len(data["frames"]) != count:
+    if not data or len(data["frames"]) != count:
         raise ValueError("Frame count differs from plan")
+    if not raw:
+        (dest / "detail55.json").unlink(missing_ok=True)
+    clean_frames(dest, count, stamp["res"], raw)
+    R.atomic(state, checkpoint)
 
-    def draw(dest, samples, *extra):
-        dest.mkdir(exist_ok=True)
+    def draw(where, n, indices, detail=False):
+        where.mkdir(exist_ok=True)
+        extra = []
+        if detail:
+            extra = ["--detail55", "--recover55"]
+            if worker.cfg.get("textures"):
+                extra.extend(["--textures55", worker.cfg["textures"]])
+        if len(indices) < count:
+            extra.extend(["--indices55", ",".join(map(str, indices))])
         worker.render(
             out,
             [
                 bake,
-                dest,
+                where,
                 "--res",
                 stamp["res"],
                 "--samples",
-                samples,
+                n,
                 "--quality",
                 stamp["quality"],
                 "--blur",
@@ -208,47 +299,92 @@ def render_one(worker, clip, row, stamp, force):
             ],
         )
 
-    samples = stamp["samples"]
-    if not studio_cine.complete(folder, count, stamp["res"]):
-        extra = ["--textures55", worker.cfg["textures"]] if worker.cfg.get("textures") else []
-        draw(folder, samples, "--detail55", "--recover55", *extra)
-    if not studio_cine.complete(folder, count, stamp["res"]):
-        raise RuntimeError("Invalid EEVEE output")
-    check = {}
-    if stamp["quality"] == "final":
-        j = max(1, (count + 1) // 2)
-        ref = out / "reference55"
-        name = f"{j:04d}.png"
-        high = max(12, samples + 2)
-        (ref / name).unlink(missing_ok=True)
-        draw(ref, high, "--frames", f"{j}-{j}")
-        check = difference(folder / name, ref / name)
-        if check["retry"]:
+    def validate():
+        if clean_frames(dest, count, stamp["res"], True) != len(needed) or any(
+            not (dest / f"{j:04d}.png").exists() for j in needed
+        ):
+            raise RuntimeError("Invalid EEVEE sequence")
+
+    if any(not (dest / f"{j:04d}.png").exists() for j in needed):
+        draw(dest, samples, needed, optimized)
+    validate()
+    check = previous.get("reference", {}) if repair else {}
+    if final and needed:
+        points = reference_frames(data)
+        compare = sorted(set(points).intersection(needed)) if repair else points
+        if repair and not compare:
+            compare = [needed[len(needed) // 2]]
+        ref = work / "reference55"
+        high = max(12, stamp["samples"] + 2)
+        for j in compare:
+            (ref / f"{j:04d}.png").unlink(missing_ok=True)
+        draw(ref, high, compare)
+
+        def evaluate():
+            return {str(j): difference(dest / f"{j:04d}.png", ref / f"{j:04d}.png") for j in compare}
+
+        tests = evaluate()
+        if any(x["retry"] for x in tests.values()):
             state.unlink(missing_ok=True)
-            clean_frames(folder, count, stamp["res"], False)
-            samples = high
-            draw(folder, samples)
-            if (
-                not studio_cine.complete(folder, count, stamp["res"])
-                or difference(folder / name, ref / name)["retry"]
-            ):
+            # Never mix sampling levels within a completed segment.
+            samples, optimized = high, False
+            needed = list(range(1, count + 1))
+            if compare != points:
+                compare = points
+                draw(ref, high, compare)
+            clean_frames(dest, count, stamp["res"], False)
+            draw(dest, samples, needed)
+            validate()
+            tests = evaluate()
+            if any(x["retry"] for x in tests.values()):
                 raise RuntimeError("Reference mismatch after quality retry")
-    # A partially composited sequence must never be mistaken for raw frames.
+        checks = {**check.get("checks", {}), **tests}
+        check = dict(
+            indices=points,
+            checks=checks,
+            retry=False,
+            mean=max(x["mean"] for x in checks.values()),
+            samples=high,
+        )
     state.unlink(missing_ok=True)
-    post.captions(str(folder), data)
-    post.sheet(str(folder), str(out), data["fps"])
+    post.captions(str(dest), data)
+    validate()
+    if dest != folder:
+        for j in needed:
+            name = f"{j:04d}.png"
+            os.replace(dest / name, folder / name)
+        if not repair:
+            os.replace(bake, out / "bake.json")
+    clean_frames(folder, count, stamp["res"], True)
     if not studio_cine.complete(folder, count, stamp["res"]):
         raise RuntimeError("Invalid post frames")
+    post.sheet(str(folder), str(out), data["fps"])
     stats = dict(
         row,
+        estimated_seconds=row.get("seconds"),
         seconds=round(time.monotonic() - started, 3),
+        repaired_frames=needed if repair else [],
+        rendered_frames=len(needed),
         peak_process_tree_mib=worker.peak,
         samples=samples,
         reference=check,
-        detail=R.read(folder / "detail55.json", {}),
+        detail=R.read(dest / "detail55.json", {}),
     )
+    hashes = {str(j): R.sha(folder / f"{j:04d}.png") for j in range(1, count + 1)}
     R.atomic(out / "benchmark.json", stats)
-    R.atomic(target, dict(stamp, actual_samples=samples, reference=check))
+    R.atomic(
+        target,
+        dict(
+            stamp,
+            actual_samples=samples,
+            optimized=optimized,
+            reference=check,
+            bake_sha=R.sha(out / "bake.json"),
+            png_sha=hashes,
+            material_slot=material_slot,
+            material_sha=materials(out / material_slot),
+        ),
+    )
     return stats
 
 
@@ -260,6 +396,7 @@ def dispatch(clip, cfg, estimate, indices, stamps, force):
     active = {}
     done = []
     cap = len(workers)
+    stable = 0
     attempts = {}
     errors = []
     peak_ram = peak_gpu = 0
@@ -291,6 +428,7 @@ def dispatch(clip, cfg, estimate, indices, stamps, force):
                 else estimate["estimated_seconds"],
                 telemetry=h,
                 retries=errors,
+                jobs_cap=cap,
             ),
         )
 
@@ -346,13 +484,19 @@ def dispatch(clip, cfg, estimate, indices, stamps, force):
                     i = row["beat"]
                     try:
                         done.append(future.result())
+                        stable += 1
+                        if stable >= 2 and pressure(h, cfg) > cap:
+                            cap += 1
+                            stable = 0
                         print("V55 segment", i, "ok", flush=True)
                     except (OSError, RuntimeError, subprocess.SubprocessError) as err:
                         w.close()
+                        stable = 0
                         cap = 1
                         errors.append(dict(beat=i, reason=str(err)[-700:]))
                         attempts[i] = attempts.get(i, 0) + 1
                         if attempts[i] >= 3:
+                            monitor("failed")
                             raise
                         queue.insert(0, row)
         monitor("assembling")
@@ -375,7 +519,7 @@ def retry(call, *args, **kwargs):
     for attempt in range(3):
         try:
             return call(*args, **kwargs)
-        except subprocess.CalledProcessError:
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             if attempt == 2:
                 raise
             time.sleep(1 + attempt)

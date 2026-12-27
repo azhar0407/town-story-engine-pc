@@ -3,7 +3,6 @@ import json
 import os
 import re
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,7 +13,7 @@ import plan_story
 import video_defaults as defaults
 
 ROOT=Path(__file__).resolve().parents[2]
-FIXTURE=ROOT/"bounce/clips/gesture_lab/explain.wav"
+from regression_fixtures import speech
 
 class Defaults(unittest.TestCase):
     def setUp(self):
@@ -67,7 +66,7 @@ class Defaults(unittest.TestCase):
 
     def test_bake(self):
         p=self.create("--text","Look over here now.")
-        shutil.copyfile(FIXTURE,self.clip/"audio/vo.wav")
+        speech(self.clip/"audio/vo.wav")
         # Simulate staging software replacing the entire starter plan.
         p={"cast":{"kid":"noir","friend":"polly"},"beats":p["beats"]}
         p["beats"][0].update(set="school_hall",life=[0,0],place={"kid":[0,0,0],"friend":[3,3,0]},

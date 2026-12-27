@@ -7,7 +7,14 @@ import anim
 import performance as perf
 import expression
 
-CLIPS=Path(__file__).resolve().parents[1]/"clips"
+import tempfile, regression_fixtures
+
+def setUpModule():
+    global CLIPS
+    temp = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(temp.cleanup)
+    CLIPS = Path(temp.name)
+    regression_fixtures.labs(CLIPS)
 
 class Acting(unittest.TestCase):
     def test_priority(self):
@@ -21,7 +28,7 @@ class Acting(unittest.TestCase):
         self.assertEqual([a.blink_at(t) for t in (.4,.5,.6)],[False,True,False])
 
     def test_rex(self):
-        p=story.Plan(str(CLIPS/"never_blink"))
+        p=story.Plan(str(CLIPS/"never_blink"), production=False)
         for index in (0,4,6,14,20,27):
             data=story.build_beat(p,index).bake(24)
             beat=p.p["beats"][index]
@@ -35,7 +42,7 @@ class Acting(unittest.TestCase):
                 self.assertLessEqual(abs(frame/24-t),1/24)
 
     def test_continuity(self):
-        p=story.Plan(str(CLIPS/"expressive_lab"))
+        p=story.Plan(str(CLIPS/"expressive_lab"), production=False)
         p.p["beats"][0]["do"]=[dict(who="noir",do="face",face="joy",at=.1)]
         p.p["beats"][1]["place"]={"noir":[0,0,0]}
         p.p["beats"][1]["do"]=[dict(who="noir",do="face",face="terror",at=1)]
@@ -44,7 +51,7 @@ class Acting(unittest.TestCase):
         self.assertEqual(p.p["beats"][2]["_inherit_face"]["noir"],"terror")
 
     def test_gestures(self):
-        p=story.Plan(str(CLIPS/"expressive_lab"))
+        p=story.Plan(str(CLIPS/"expressive_lab"), production=False)
         for kind in perf.GESTURES:
             d=dict(who="noir",do="gesture",at=.05,gesture=kind)
             if kind in ("hand_over","grab_shoulder"):
@@ -56,7 +63,7 @@ class Acting(unittest.TestCase):
             json.dumps(data,allow_nan=False)
 
     def test_sound_and_gaze(self):
-        p=story.Plan(str(CLIPS/"expressive_lab"))
+        p=story.Plan(str(CLIPS/"expressive_lab"), production=False)
         data=story.build_beat(p,1).bake(24)
         self.assertTrue({"REST","A","E"}<={f["actors"]["polly"].get("mouth") for f in data["frames"]})
         data=story.build_beat(p,3).bake(24)
@@ -71,7 +78,7 @@ class Acting(unittest.TestCase):
             expression.validate("noir","missing_eyes_test")
 
     def test_gesture_lab(self):
-        plan=story.Plan(str(CLIPS/"gesture_lab"))
+        plan=story.Plan(str(CLIPS/"gesture_lab"), production=False)
         beats=plan.p["beats"]
         self.assertEqual([b["text"] for b in beats],list(perf.GESTURES))
         self.assertEqual(len({a["face"] for b in beats for a in b["do"] if "face" in a}),41)

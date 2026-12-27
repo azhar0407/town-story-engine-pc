@@ -375,11 +375,11 @@ def cmd_check(a):
             policy.metrics(result,raw)
             for i,b in enumerate(raw["beats"]):
                 if b.get("key_beat") and i not in result["noir_visible"]:
-                    for issue in policy.enforce(raw,[(f"b{i}.noir","Noir unreadable throughout key beat")]):
+                    for issue in policy.enforce(raw,[(f"b{i}.noir","Noir unreadable throughout key beat")], partial=True):
                         print("PRODUCTION",issue)
                         bad += 1
         if result.get("v7"):
-            for issue in policy.enforce(raw, [p for row in result.get("v7", [])+result.get("v8", [])+result.get("v9", []) for p in row["issues"]]):
+            for issue in policy.enforce(raw, [p for row in result.get("v7", [])+result.get("v8", [])+result.get("v9", []) for p in row["issues"]], partial=True):
                 print("PRODUCTION",issue)
                 bad += 1
         version = "V10" if "v10" in result else "V9" if "v9" in result else "V8" if "v8" in result else "V7" if "v7" in result else "V6" if "v6" in result else "V5" if "v5" in result else "V4"
@@ -404,6 +404,13 @@ def cmd_check(a):
         for warning in result["warnings"]:
             print(version,"REVIEW",warning)
     print("\n%d problem(s)" % bad)
+    if os.path.exists(pp) and not policy.legacy(d) and not policy.historical(d):
+        from bounce.tools import render55
+        from pathlib import Path
+        render55.atomic(Path(d)/"check55.json",dict(source=policy.fingerprint(d),problems=bad,
+                                                     revision=render55.REVISION))
+    if bad:
+        raise SystemExit(1)
 
 
 def _render(a, extra):
@@ -471,6 +478,7 @@ def main():
     ap.add_argument("--window-days",type=int,help="Comparable days after publication for every CSV row")
     ap.add_argument("--folders",nargs="+",help="Completed clip folders, oldest first")
     ap.add_argument("--watch",action="store_true",help="Continuously display the active render with monitor")
+    ap.add_argument("--if-interrupted", action="store_true",help="resume only if the last render did not complete")
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--samples", type=int, default=None,
                     help="render samples (final minimum 6; preview follows V55)")
@@ -484,6 +492,8 @@ def main():
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
     a = ap.parse_args()
+    if a.if_interrupted and a.cmd!="resume":
+        ap.error("--if-interrupted belongs to resume")
     from bounce.tools import render55
     history = Path(CLIPS)/"production_history"
     if a.cmd in ("hardware", "benchmark", "optimize", "performance", "estimate", "monitor", "resume"):
@@ -497,9 +507,16 @@ def main():
             if a.cmd=="monitor":
                 render55.watch(folder/"monitor55.json",a.watch)
                 return
+            if a.if_interrupted:
+                state=render55.read(folder/"monitor55.json",{})
+                if not state or state.get("status")=="completed":
+                    print("No interrupted render.")
+                    return
             run=render55.read(folder/"run55.json")
             if not run:
                 ap.error("No previous V55 render for this episode")
+            if "jobs" in run:
+                a.jobs=str(min(int(a.jobs or run["jobs"]),int(run["jobs"])))
             a.cmd=run["quality"]
             a.samples=run["samples"]
             a.dof=run["dof"]
@@ -515,7 +532,10 @@ def main():
                 from plan_story import load
                 fps,segments,frames_of,_=load(str(folder))
                 counts=[b-a for _,t,u,*_ in segments for a,b in [frames_of(t,u)]]
-                cfg=render55.estimate(render55.read(folder/"plan.json"),counts,cfg,render55.history(history))
+                plan=render55.read(folder/"plan.json")
+                for beat,segment in zip(plan["beats"],segments):
+                    beat["set"]=segment[3]
+                cfg=render55.estimate(plan,counts,cfg,render55.history(history,cfg["key"]))
                 render55.atomic(folder/"estimate55.json",cfg)
             print(json.dumps(cfg,indent=2))
             return
@@ -576,7 +596,7 @@ def main():
         _render(a, ["--res", "540x960", "--samples", str(a.samples or 0), "--jobs", a.jobs] + (["--dof", str(a.dof)] if a.dof is not None else []) + _extra(a))
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
     elif a.cmd == "final":
-        _render(a, ["--res", "1080x1920", "--samples", str(a.samples or 6), "--quality", "final", "--jobs", a.jobs] + _extra(a))
+        _render(a, ["--res", "1080x1920", "--samples", str(a.samples or 6), "--quality", "final", "--jobs", a.jobs] + (["--dof", str(a.dof)] if a.dof is not None else []) + _extra(a))
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":

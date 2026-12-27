@@ -510,3 +510,14 @@ upside_down_world inverted 985aaf dream_tree magic_mirror magic_balloon compass 
 
 TABLE = (-2.5, -9.25, 2.5, -6.75, 3)
 CHAIR = (9, -4, 0, 1.5)
+
+
+def table_style(location):
+    """Optional dressing, preserving the exact world_table top on interaction beats."""
+    special = {"kitchen":"counter", "polly_room":"vanity", "rex_room":"workbench",
+               "teachers_lounge":"teacher_desk","music_room":"teacher_desk",
+               "secret_lab":"magic_table","electronics_store":"counter"}
+    return special.get(location, {
+        "study":"writing_desk","stacks":"writing_desk","lab":"lab_table","cozy":"writing_desk",
+        "diner":"cafe_table","shop":"counter","clinic":"reception_desk","civic":"reception_desk",
+    }.get(LOCATIONS.get(location,{}).get("arch")))

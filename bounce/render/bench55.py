@@ -105,7 +105,15 @@ if "probe" not in sys.argv:
     s.eevee.use_raytracing = True
     s.eevee.shadow_ray_count = 3
     s.eevee.shadow_step_count = 12
-    render("final", 1080, 6)
+    # The full-size measurement runs the same renderer, lights, rig and set as production.
+    import runpy
+    bake = sys.argv[-1]
+    sys.argv = ["blender","--",bake,str(folder),"--res","1080x1920","--quality","final",
+                "--samples","6","--frames","6-6","--detail55","--blur","0","--dof","0"]
+    before = time.monotonic()
+    runpy.run_path(str(Path(__file__).with_name("blender_render.py")),run_name="__main__")
+    (folder/"0006.png").replace(folder/"final.png")
+    data["final"] = time.monotonic()-before
 (folder / "results.json").write_text(
     json.dumps(dict(device=device, times=data, total=time.monotonic() - start)), encoding="utf8"
 )

@@ -133,7 +133,13 @@ class ActingV9(unittest.TestCase):
                  "anullsrc=r=48000:cl=stereo","-t","1","-c:v","libx264","-pix_fmt",
                  "yuv420p","-c:a","aac","-shortest",str(video)],
                  stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True)
-            report=final_inspect(root)
+            with self.assertRaisesRegex(ValueError,"silent audio track"):
+                final_inspect(root)
+            audible=root/"audible.mp4"
+            subprocess.run(["ffmpeg","-v","error","-y","-i",str(video),"-f","lavfi","-i",
+                "sine=frequency=1000:sample_rate=48000:duration=1,volume=7dB",
+                "-map","0:v","-map","1:a","-c:v","copy","-c:a","aac",str(audible)],check=True)
+            report=final_inspect(root,audible)
             self.assertEqual(report["status"],"passed")
             self.assertEqual(report["frames"],3)
 

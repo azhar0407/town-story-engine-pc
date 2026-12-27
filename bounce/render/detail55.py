@@ -9,11 +9,42 @@ import bpy
 import shots
 
 
+def decor(ob, frames, height, counts):
+    from mathutils import Vector
+    if ob.constraints or ob.parent.constraints or ob.animation_data or ob.parent.animation_data:
+        return
+    corners = [tuple(ob.matrix_world @ Vector(v)) for v in ob.bound_box]
+    visible = False
+    extent = 0
+    for frame in frames:
+        xyz = [shots.project(frame["cam"], p) for p in corners]
+        if min(v[2] for v in xyz) <= .1:
+            return
+        x, y, _ = zip(*xyz)
+        extent = max(extent, (max(x)-min(x))*height*shots.ASPECT, (max(y)-min(y))*height)
+        if extent > 30:
+            return
+        visible |= min(x)<1.12 and max(x)>-.12 and min(y)<1.12 and max(y)>-.12
+    if not visible:
+        ob.hide_render = True
+        counts["culled"] += 1
+    elif extent < 12:
+        ob.visible_shadow = False
+        counts["small_shadows"] += 1
+        for mod in ob.modifiers:
+            if mod.type == "BEVEL" and mod.segments > 1:
+                mod.segments = 1
+                counts["lod"] += 1
+
+
 def apply(frames, height, final):
     counts = dict(shared=0, culled=0, lod=0, small_shadows=0, scaled=0)
+    bpy.context.view_layer.update()
     meshes = {}
     # Set boxes have fixed winding, a single material and no vertex attributes.
     for ob in bpy.context.scene.objects:
+        if not final and ob.get("decor55") and ob.parent:
+            decor(ob, frames, height, counts)
         if not ob.get("set_box_55") or ob.type != "MESH":
             continue
         me = ob.data

@@ -25,6 +25,7 @@ PACKAGES = [  # (import name, pip name, what it is for)
     ("cv2", "opencv-python-headless", "video frames"),
     ("soundfile", "soundfile", "sound files"),
     ("pocketsphinx", "pocketsphinx", "lines the captions up with the voice"),
+    ("faster_whisper", "faster-whisper", "independent production audio check"),
     ("edge_tts", "edge-tts", "the free voice"),
 ]
 

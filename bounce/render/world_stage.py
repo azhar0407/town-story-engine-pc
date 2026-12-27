@@ -5,7 +5,7 @@ import random
 import bpy
 import sets as S
 import proplib
-from world_catalog import LOCATIONS, PALETTE, CHAIR
+from world_catalog import table_style, LOCATIONS, PALETTE, CHAIR
 
 
 def key(ob, attribute, frame, value):
@@ -282,15 +282,16 @@ def decorate(name, lk):
         prop("beach_ball", -3.3, -3, 0, 0, 1.6)
         prop("beach_tent", 4.9, -7, 0, 20, 1.3)
     # Interaction furniture is requested by the planner or replaced by location-specific scenery.
-    if cfg.get("seat", True):
+    style = table_style(name)
+    if cfg.get("seat", bool(style)):
         prop("chair", *CHAIR[:2])
-    if cfg.get("table", True):
+    if cfg.get("table", bool(style)):
         prop(
-            "picnic_table" if wild else "counter" if arch in ("shop", "diner") else "writing_desk", 0, -8
+            style or ("picnic_table" if wild else "writing_desk"), 0, -8
         )
     for j, item in enumerate(cfg.get("details", spec["details"][:3])):
         z = 3 if layout != "floating" else 4 + j * 0.42
-        if not cfg.get("table", True) and layout != "floating":
+        if not cfg.get("table", bool(style)) and layout != "floating":
             prop(item, (-5, 5, -6)[j], -4 - j * 0.78, 0, rng.randint(-30, 30), 0.86)
             continue
         obj = prop(
@@ -346,6 +347,11 @@ def decorate(name, lk):
                 )
     bpy.context.view_layer.update()
     for obj in roots:
+        # These are set dressing, separate from the interactive prop collection.
+        if not obj.animation_data and not obj.parent:
+            for part in obj.children:
+                if part.type == "MESH" and not part.animation_data:
+                    part["decor55"] = True
         S.occluder(list(obj.children), update=False)
 
 

@@ -18,7 +18,7 @@ if __name__ == "__main__":
 
 import propinfo
 import setinfo
-from world_catalog import ITEMS, LOCATIONS, OUTFITS, WEATHER, LAYOUTS, PALETTE
+from world_catalog import table_style, ITEMS, LOCATIONS, OUTFITS, WEATHER, LAYOUTS, PALETTE
 from world_motion import compile_events
 
 VERSIONS = list(range(26, 36))
@@ -211,7 +211,8 @@ def patterns(beats):
         opening=[beats[0].get("set")],
         hook=[" ".join(tokens(beats[0]["text"])[3:9])],
         climax=[
-            next((b.get("set") for b in reversed(beats[:-1]) if b.get("key_beat")), beats[-1].get("set"))
+            next((b["set"] for b in reversed(beats) if b.get("story_role")=="climax" and b.get("set")), None)
+            or next((b.get("set") for b in reversed(beats[:-1]) if b.get("key_beat")), beats[-1].get("set"))
         ],
         locations=unique(b.get("set") for b in beats),
         props=unique(
@@ -437,18 +438,7 @@ def prepare(plan, at):
                 "layout", "festival" if "festival" in words else pick(layouts, recent("layouts"), local)
             )
             details = dressing(spec, recent("props", 10), local)
-            use_table = spec.get("arch") in (
-                "study",
-                "lab",
-                "stacks",
-                "lounge",
-                "cozy",
-                "diner",
-                "shop",
-                "clinic",
-                "civic",
-                "tile",
-            )
+            use_table = bool(table_style(loc))
             places[loc] = dict(
                 seed=variant,
                 layout=layout,

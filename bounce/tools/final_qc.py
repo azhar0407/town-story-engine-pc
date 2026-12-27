@@ -55,7 +55,7 @@ def inspect(folder, video=None, resolution=(1080,1920)):
     # Never leave a successful report attached to a failed rerun.
     result.write_text(json.dumps(dict(video=str(path),status="incomplete")),encoding="utf8")
     plan = json.loads((folder/"plan.json").read_bytes())
-    version = "V10" if resolve(plan,folder).get("acting_version")==10 else "V9"
+    version = "V"+str(resolve(plan,folder).get("acting_version",9))
     with path.open("rb") as stream:
         h = hashlib.sha256()
         for block in iter(lambda:stream.read(1024*1024),b""):
@@ -68,10 +68,12 @@ def inspect(folder, video=None, resolution=(1080,1920)):
         errors.append(f"wrong size {width}x{height}, expected {resolution}")
     meta = json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-of","json",str(path)]))
     audio = next((s for s in meta["streams"] if s["codec_type"]=="audio"),None)
-    loudness_text = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", "ebur128=framelog=verbose",
+    loudness_text = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", "ebur128=peak=true:framelog=verbose",
                                     "-f", "null", "-"], capture_output=True, text=True, check=True).stderr
     integrated, peak = parse_loudness(loudness_text)
     silent = bool(re.search(r"I:\s*(?:-inf|-70(?:\.0+)?) LUFS", loudness_text))
+    if silent:
+        errors.append("silent audio track")
     if integrated is None and audio and not silent:
         warnings.append("could not measure integrated loudness")
     elif integrated is not None and abs(integrated + 14) > 1.0:

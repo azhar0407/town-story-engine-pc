@@ -991,12 +991,23 @@ os.makedirs(outdir, exist_ok=True)
 scene.render.filepath = os.path.join(outdir, "")
 scene.render.use_file_extension = True
 print("LOOK", LOOK["name"], "quality", QUALITY, "dof", "auto" if DOF == 0 else DOF)
+stats = {}
 if "--detail55" in argv:
     import detail55
     stats = detail55.apply(frames, RES[1], final)
-    with open(os.path.join(outdir, "detail55.json"),"w") as f:
-        json.dump(stats, f)
+visible_meshes = [ob for ob in scene.objects if ob.type=="MESH" and not ob.hide_render]
+stats.update(meshes=len(visible_meshes), vertices=sum(len(ob.data.vertices) for ob in visible_meshes),
+             materials=len(bpy.data.materials), lights=sum(ob.type=="LIGHT" for ob in scene.objects))
+with open(os.path.join(outdir, "detail55.json"),"w") as f:
+    json.dump(stats, f)
 if "--recover55" in argv:
     scene.render.use_overwrite = False
-bpy.ops.render.render(animation=True)
+if "--indices55" in argv:
+    for index in sorted(set(map(int, opt("--indices55", "").split(",")))):
+        if not 1 <= index <= len(frames):
+            raise ValueError("Frame outside the baked segment")
+        scene.frame_start = scene.frame_end = index
+        bpy.ops.render.render(animation=True)
+else:
+    bpy.ops.render.render(animation=True)
 print("RENDERED", scene.frame_start, scene.frame_end, "->", outdir)

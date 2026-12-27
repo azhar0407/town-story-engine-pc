@@ -2,6 +2,7 @@
 
 import json
 import random
+import math
 import re
 from pathlib import Path
 from collections import Counter
@@ -428,6 +429,38 @@ def describe(clip, genre="auto", slot=None, target=None):
     return dict(ideas=ranked, selected=meta, script=" ".join(sections))
 
 
+def speaker(line, quote, previous=""):
+    """Only accept explicit speech attribution, leaving unsigned notes with Noir."""
+    names = ("grandma rose","miss hart","principal cole","mayor grant",
+             "polly","finn","rex","zoe","mom","noir","i")
+    subject = r"\b("+"|".join(names)+r")\b"
+    verb = r"(?:said|asked|shouted|yelled|whispered|replied|cried|called|warned|told me|was saying)"
+    before = line[:quote.start()].strip() or previous
+    after = line[quote.end():].strip()
+    match = (re.search(subject+r"\s+"+verb+r"\b[.,:!\s]*$",before,re.I)
+             or re.match(subject+r"\s+"+verb+r"\b",after,re.I)
+             or re.match(verb+r"\s+"+subject,after,re.I))
+    role = match[1].lower().replace(" ","_") if match else "hero"
+    return "hero" if role in ("i","noir") else role
+
+
+def valid_timing(tm, total):
+    if not tm or len(tm.get("words",[]))!=total or len(tm.get("times",[]))!=total:
+        return False
+    try:
+        duration = tm["duration"]
+        if not math.isfinite(duration) or duration<=0:
+            return False
+        last = 0
+        for start, end in tm["times"]:
+            if not last <= start < end <= duration+.05:
+                return False
+            last = start
+    except (TypeError,KeyError,ValueError):
+        return False
+    return True
+
+
 def stage(meta):
     if __package__:
         from .crush_direction import split_line
@@ -449,7 +482,7 @@ def stage(meta):
                     "principal_cole",
                     "mayor_grant",
                 ):
-                    if role.replace("_", " ") in line.lower():
+                    if re.search(r"\b"+role.replace("_"," ")+r"\b", line, re.I):
                         place[role] = [
                             (-1 if len(place) % 2 else 1) * 3.4 * ((len(place) + 1) // 2),
                             0,
@@ -464,8 +497,9 @@ def stage(meta):
                 )
                 # The narrator reads written notes. Assign spoken quotes to their actual speaker.
                 for quote in re.finditer(r'["“]([^"”]+)["”]', line):
-                    actor = {"trophy": "rex", "light": "mom"}.get(meta["card"], "hero")
-                    place.setdefault(actor, [3.4, 0, 0])
+                    actor = speaker(line,quote,result[-1]["text"] if result else "")
+                    if actor not in place:
+                        place[actor]=[(-1 if len(place)%2 else 1)*3.4*((len(place)+1)//2),0,0]
                     first_word = len(line[: quote.start()].split())
                     beat.setdefault("dialogue", []).append(
                         dict(
@@ -504,9 +538,7 @@ def outline(beats, tm=None):
     # Percentages classify unmarked drafts only. Never create animation clocks from word counts.
     total = sum(len(b["text"].split()) for b in beats)
     aligned = bool(
-        tm
-        and tm.get("duration")
-        and len(tm.get("times", [])) == total
+        valid_timing(tm,total)
         and words(" ".join(tm.get("words", []))) == words(" ".join(b["text"] for b in beats))
     )
     rows = []
@@ -569,6 +601,13 @@ def analysis(clip, plan, tm=None, *, full=False):
     def note(code, message, indices=()):
         notes.append(dict(code=code, review=message, beats=list(indices)))
 
+    for i,b in enumerate(beats):
+        for quote in re.finditer(r'["“]([^"”]+)["”]', b["text"]):
+            actor = speaker(b["text"],quote,beats[i-1]["text"] if i else "")
+            at = "w"+str(len(b["text"][:quote.start()].split()))
+            if actor!="hero" and not any(d.get("at")==at and plan.get("cast",{}).get(d.get("who"),d.get("who"))==actor
+                                         for d in b.get("dialogue",[])):
+                note("speaker",f"Check the quoted line by {actor} at {at}.",[i])
     if not text:
         note("script", "Write a script before narration.")
     if not re.match(r"^in this town\b", head, re.I):
@@ -779,6 +818,12 @@ def bind(plan):
 
 
 def import_history(paths, clips):
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"core"))
+    if __package__:
+        from . import world35
+    else:
+        import world35
     for raw in paths:
         path = Path(raw)
         plan = json.loads((path / "plan.json").read_bytes())
@@ -799,4 +844,19 @@ def import_history(paths, clips):
                 actual_seconds=stages[-1]["end"],
             ),
         )
+        # For automatic locations only trust a stored, resolved staging report.
+        report_path = path/"world_report.json"
+        stored = json.loads(report_path.read_bytes()) if report_path.exists() else {}
+        resolved = stored.get("beats",[])
+        staged = []
+        for i, beat in enumerate(beats):
+            stage = resolved[i] if len(resolved)==len(beats) else {}
+            location = beat.get("set","auto")
+            if location=="auto":
+                location=stage.get("location")
+            staged.append(dict(beat,set=location,_world=stage))
+        if all(b["set"] for b in staged):
+            world35.record(Path(clips)/path.name,dict(patterns=world35.patterns(staged)))
+        else:
+            print("WORLD REVIEW unresolved archive locations, story only",path.name)
         print("Imported", path.name)

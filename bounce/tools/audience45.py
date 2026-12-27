@@ -251,7 +251,7 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
         if item.get("group"):
             expected = experiment()[int(item["slot"]) - 1]["genre"]
             item["slot_match"] = (
-                item.get("band") == item["group"] and item.get("genre", expected) == expected
+                item.get("band") == item["group"] and item.get("genre") == expected
             )
     curves = defaultdict(dict)
     if retention:
@@ -294,7 +294,10 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
         best = {}
     if best.get("band") == "other":
         best.pop("band")
-    complete = len(slots) == 12 and all(x["slot_match"] for x in catalog.values() if "group" in x)
+    pilot = [x for x in catalog.values() if "group" in x]
+    validated = sum(x["slot_match"] for x in pilot)
+    paired = sum("stayed" in x and "apv" in x for x in pilot)
+    complete = validated == paired == 12 and window_days is not None
     if not complete:
         best.pop("group", None)
     declines = defaultdict(list)
@@ -310,6 +313,11 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
         groups=groups,
         recommend=best,
         review_sections=review,
+        slots_filled=len(slots),
+        slots_validated=validated,
+        slots_paired=paired,
+        data_ready=paired == 12,
+        comparison_ready=complete,
         experiment_complete=complete,
         items=catalog,
     )

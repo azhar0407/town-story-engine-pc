@@ -81,15 +81,23 @@ production = not policy.legacy(clip)
 adaptive=production and not historical(clip)
 folder55=Path(clip)
 history55=folder55.parent/"production_history"
+if adaptive:
+    render_lock=R.exclusive(folder55/".render55.lock")
 if not adaptive and not args.samples:
     args.samples=8
 final_export = args.quality=="final" or args.only_post or args.res=="1080x1920"
 if production:
     if not _plan.get("beats"):
         sys.exit("Production requires plan.json with beats")
-    problems = policy.audit(clip,_plan,final_export)
+    static_codes=set()
+    problems = policy.audit(clip,_plan,final_export,static_codes=static_codes)
     for problem in problems:
         print("PRODUCTION",problem)
+    if adaptive and final_export:
+        check55=R.read(folder55/"check55.json",{})
+        if (check55.get("problems")!=0 or check55.get("revision")!=R.REVISION
+                or check55.get("source")!=policy.fingerprint(clip)):
+            sys.exit("Run make_video.py check for this plan and fix all problems before final export.")
     if problems and final_export:
         sys.exit("Correct production problems before final export.")
 if adaptive:
@@ -107,7 +115,7 @@ if adaptive:
     if not final_export:
         cfg55["textures"]=R.texture_cache(history55)
     if not args.only_post:
-        R.atomic(folder55/"run55.json",dict(quality=args.quality,samples=args.samples,dof=args.dof,
+        R.atomic(folder55/"run55.json",dict(quality=args.quality,samples=args.samples,dof=args.dof,jobs=cfg55["jobs"],
             music_mood=args.music_mood,no_caption_highlight=args.no_caption_highlight))
 # Expressive clips depend on dialogue samples and inherited faces from prior beats.
 PERF_STAMP = {"fingerprint_version": 1} if ANIM_STYLE == "expressive" else {}
@@ -175,12 +183,15 @@ segs = list(range(len(story.SEGMENTS))) if not args.segs else [int(s) for s in a
 # ------------------------------------------------------------------ 1. render segments
 if adaptive:
     counts55=[b-a for _,t,u,*_ in story.SEGMENTS for a,b in [story.frames_of(t,u)]]
-    plan55=R.estimate(_plan,counts55,cfg55,R.history(history55))
+    staged55=dict(_plan,beats=[dict(beat,set=segment[3]) for beat,segment in zip(_plan["beats"],story.SEGMENTS)])
+    plan55=R.estimate(staged55,counts55,cfg55,R.history(history55,cfg55["key"]))
     R.atomic(folder55/"estimate55.json",plan55)
     print("V50 estimated seconds",plan55["estimated_seconds"],"disk MiB",plan55["estimated_disk_mib"])
-    assets55=R.digest([(p.name,p.stat().st_mtime_ns,p.stat().st_size)
-                       for p in sorted((Path(ROOT)/"assets"/"textures").glob("*.jpg"))])
-    stamps55=[dict(assets=assets55,res=args.res,samples=args.samples,quality=args.quality,dof=args.dof,fps=FPS,
+    assets55=R.assets()
+    source55=policy.fingerprint(clip)
+    if not args.only_post and plan55["estimated_disk_mib"]+256 > R.telemetry(folder55)["disk_mib"]:
+        print("V55 REVIEW Estimated disk use exceeds free space. Cached frames may reduce the requirement.")
+    stamps55=[dict(revision=R.REVISION,assets=assets55,res=args.res,samples=args.samples,quality=args.quality,dof=args.dof,fps=FPS,
         anim_style=ANIM_STYLE,versions=R.VERSIONS,device=cfg55["device"],
         segment_fingerprint=segment_fingerprint(_plan,story.SEGMENTS,i,PERF_INPUTS))
         for i in range(len(counts55))]
@@ -189,17 +200,21 @@ if adaptive:
         def interrupted55():
             current=R.read(folder55/"monitor55.json",{})
             if current.get("pid")==os.getpid() and current.get("status")!="completed":
-                R.atomic(folder55/"monitor55.json",dict(current,status="interrupted"))
+                R.atomic(folder55/"monitor55.json",dict(current,status="interrupted",updated=time.time()))
+                R.failure(history55,folder55,cfg55,current)
         atexit.register(interrupted55)
+        R.atomic(folder55/"monitor55.json",dict(pid=os.getpid(),status="starting",updated=time.time()))
         run55=D.dispatch(folder55,cfg55,plan55,segs,stamps55,args.force)
         studio_cine.board(clip,len(story.SEGMENTS))
+    if source55!=policy.fingerprint(clip) or assets55!=R.assets():
+        sys.exit("Production inputs changed while rendering. Check the plan and resume.")
     for i,stamp in enumerate(stamps55):
         path=folder55/"segs"/str(i)
         prior=R.read(path/"render_stamp.json",{})
         required=set(stamp)-({"samples","dof","device"} if args.only_post else set())
         if (any(stamp[k]!=prior.get(k) for k in required)
             or (final_export and (prior.get("actual_samples",0)<6 or not prior.get("reference")))
-            or not studio_cine.complete(path/"frames",counts55[i],args.res)):
+            or not D.verified(path,counts55[i],prior,final_export)):
             sys.exit(f"V55 invalid segment {i}. Run a complete render before assembly.")
 elif not args.only_post:
     from concurrent.futures import ThreadPoolExecutor
@@ -285,7 +300,7 @@ if not historical(clip) and (args.only_post or args.segs):
 
 if production or (_plan.get("acting_version") in (4,5,6,7,8,9,10) and ANIM_STYLE=="expressive" and _plan.get("direction")=="crush_jumps"):
     from visual_review import rendered
-    rendered(clip,story.SEGMENTS,production=production,
+    rendered(clip,story.SEGMENTS,production=production,static_codes=static_codes if production else None,
              expected=[b-a for _,start,end,*_ in story.SEGMENTS
                        for a,b in [story.frames_of(start,end)]] if production else None)
 
@@ -365,17 +380,30 @@ data = dict(fps=FPS, captions=caps, effects=[], caption_rows=caption_rows)
 post.captions(fdir, data)
 
 # ------------------------------------------------------------------ 4. audio + encode
+def progress55(stage):
+    if adaptive and not args.only_post:
+        current=R.read(folder55/"monitor55.json",{})
+        R.atomic(folder55/"monitor55.json",dict(current,status=stage,updated=time.time()))
+
+progress55("mixing")
 D.retry(subprocess.run,[sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
-               check=True, env=dict(os.environ, TOWN_SPATIAL=str(int(spatial)), TOWN_ACCENTS=json.dumps(accents8), MUSIC_DB=args.music_db, MUSIC_MOOD=MUSIC_MOOD))
+               check=True, timeout=900, env=dict(os.environ, TOWN_SPATIAL=str(int(spatial)), TOWN_ACCENTS=json.dumps(accents8), MUSIC_DB=args.music_db, MUSIC_MOOD=MUSIC_MOOD))
 post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
 silent = os.path.join(clip, "silent.mp4")
+progress55("encoding")
 D.retry(post.encode,fdir, silent, FPS)
 out = os.path.join(clip, "out.mp4")
+candidate = os.path.join(clip,"pending55.mp4") if adaptive else out
 D.retry(subprocess.run,["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
-                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", candidate], check=True, timeout=900)
 if _plan.get("acting_version") in (9,10,11):
     from final_qc import inspect
-    qc55=inspect(clip,out,tuple(map(int,args.res.split("x"))))
+    progress55("decoding for QC")
+    qc55=inspect(clip,candidate,tuple(map(int,args.res.split("x"))))
+    if adaptive:
+        os.replace(candidate,out)
+        qc55["video"]=out
+        R.atomic(folder55/"final_qc.json",qc55)
     if adaptive and not args.only_post:
         R.finish(history55,folder55,cfg55,run55,qc55,args.quality,args.samples)
     if world_report and production and not historical(clip) and args.res=="1080x1920" and not args.only_post and not args.segs:

@@ -10,7 +10,7 @@ Jika tersedia, masukkan folder video selesai dari yang paling lama ke paling bar
 python make_video.py import-stories --folders bounce/clips/episode_01 bounce/clips/episode_02
 ```
 
-Impor membaca arsip tanpa mengubahnya. Nama folder menjadi identitas unik. Impor ulang memperbarui catatan. Riwayat naskah terpisah dari [riwayat lokasi dan properti](WORLD.md). Setelah render final penuh 1080×1920, mesin mencatat episode secara lokal di `bounce/clips/production_history/story45.sqlite`. Saat menganalisis episode baru untuk pertama kalinya, mesin menyimpan `story_snapshot.json` agar riwayat dan rekomendasi tetap sama sepanjang produksi. Masukkan data lama dan analitik sebelum membuat draf baru.
+Impor membaca arsip tanpa mengubahnya. V55.1 turut mengimpor pola dunia ke basis data lokasi bila lokasi setiap beat diketahui. Untuk `set: auto`, sertakan `world_report.json` yang sesuai. Jika bukti belum cukup, mesin hanya mengimpor riwayat naskah. Nama folder menjadi identitas unik. Impor ulang memperbarui catatan. Riwayat naskah terpisah dari [riwayat lokasi dan properti](WORLD.md). Setelah render final penuh 1080×1920, mesin mencatat episode secara lokal di `bounce/clips/production_history/story45.sqlite`. Saat menganalisis episode baru untuk pertama kalinya, mesin menyimpan `story_snapshot.json` agar riwayat dan rekomendasi tetap sama sepanjang produksi. Masukkan data lama dan analitik sebelum membuat draf baru.
 
 ## Membuat dan memeriksa draf
 
@@ -100,3 +100,9 @@ python tools/check_story45.py
 python tools/check_production.py
 python tools/check_world35.py
 ```
+
+## Pemeriksaan V55.1
+
+Verifikasi nama pembicara dan waktu dialog pada kutipan. Pengenalan atribusi memakai pola bahasa Inggris. Catatan tertulis tanpa pembicara dibaca Noir. Urutan waktu yang mundur, durasi kata tidak sah dan ketidaksesuaian naskah harus diperbaiki sebelum final.
+
+Periksa `slots_filled`, `slots_validated`, `slots_paired`, `data_ready` dan `comparison_ready` di `audience45.json`. Untuk membandingkan kelompok, semua 12 episode perlu genre yang cocok, durasi sesuai kelompok, nilai stayed dan APV serta `--window-days` positif yang berlaku sama untuk semua baris. Stayed dapat dihitung dari swiped. Pastikan sendiri rentang waktu ekspor CSV benar. Nilai seri dapat menghasilkan eksperimen lengkap tanpa pemenang.

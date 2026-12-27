@@ -205,7 +205,7 @@ class Review:
         return result
 
 
-def rendered(clip,segments,production=False,expected=None):
+def rendered(clip,segments,production=False,expected=None,static_codes=None):
     import json
     import production_check as policy
     review = Review()
@@ -213,6 +213,7 @@ def rendered(clip,segments,production=False,expected=None):
     world_reports = []
     story_reports = []
     render_reports = []
+    motion_reports, prior = [], {}
     pixel_notes = []
     issues = []
     if production:
@@ -241,9 +242,13 @@ def rendered(clip,segments,production=False,expected=None):
             story_reports.append(stage)
             stamp_file=folder/"render_stamp.json"
             stamp=json.loads(stamp_file.read_bytes()) if stamp_file.exists() else {}
-            if stamp.get("versions")!=list(range(46,56)) or not stamp.get("actual_samples"):
+            if (stamp.get("versions")!=list(range(46,56)) or not stamp.get("actual_samples")
+                    or stamp.get("revision")!="55.1" or not stamp.get("png_sha")):
                 raise ValueError(f"beat {i}: missing Render V55 evidence, run preview")
-            render_reports.append(dict(beat=i,samples=stamp["actual_samples"],
+            import motion_review55
+            metrics,prior=motion_review55.observe(data,i,prior,pixel_notes)
+            motion_reports.append(metrics)
+            render_reports.append(dict(beat=i,revision=stamp["revision"],samples=stamp["actual_samples"],
                 quality=stamp.get("quality"),reference=stamp.get("reference")))
         world=data.get("performance",{}).get("world35")
         if world:
@@ -258,6 +263,7 @@ def rendered(clip,segments,production=False,expected=None):
             issues.extend(policy.scan(folder/"frames",data,i,plan["beats"][i], pixel_notes, review.pixel_stats))
     result = review.report()
     if render_reports:
+        result["motion55"]=motion_reports
         result["v55"]=render_reports
     if story_reports:
         result["v45"]=story_reports
@@ -273,7 +279,9 @@ def rendered(clip,segments,production=False,expected=None):
             if b.get("key_beat") and i not in result["noir_visible"]:
                 issues.append((f"b{i}.noir","Noir unreadable throughout key beat"))
         result.update(source=policy.fingerprint(clip),checked_beats=len(segments),
-                      production_errors=policy.enforce(plan,issues))
+                      finding_codes=sorted({code for code, _ in issues}),
+                      production_errors=policy.enforce(plan,issues,partial=static_codes is None,
+                                                       active_codes=static_codes or ()))
     (Path(clip)/"visual_review.json").write_text(json.dumps(result,indent=2),encoding="utf8")
     for warning in result["warnings"]:
         print("V10 REVIEW" if "v10" in result else "V9 REVIEW" if "v9" in result else "V8 REVIEW" if "v8" in result else "V7 REVIEW" if "v7" in result else "V6 REVIEW" if "v6" in result else "V5 REVIEW" if "v5" in result else "V4 REVIEW",warning)

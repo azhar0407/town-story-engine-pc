@@ -135,6 +135,9 @@ def analytics(path, result):
             videos=result["videos"],
             matched=result["matched"],
             window_days=result["window_days"],
+            slots=result["slots_filled"],
+            validated=result["slots_validated"],
+            paired=result["slots_paired"],
             pilot="Complete" if result["experiment_complete"] else "Partial",
         )
     )

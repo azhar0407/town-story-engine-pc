@@ -23,7 +23,7 @@ gambar lineup bundel hanya untuk referensi arsip.
 
 ## Staging
 
-## Pemeriksaan perangkat V46–V55
+## Pemeriksaan perangkat V46–V55.1
 
 Baca [panduan render](bounce/RENDER55.md). Sebelum produksi jalankan `python make_video.py hardware` dan `python make_video.py optimize` pada perangkat tujuan. Periksa estimasi ruang disk setelah penyelarasan. Verifikasi bukti `v55` per beat dan hasil perbandingan referensi. Periksa peringatan `v54` pada MP4 akhir. Laporkan waktu dan profil aktual serta setiap pemulihan render.
 
@@ -34,14 +34,14 @@ V9 membedakan seruan “Walking feet!” dari langkah nyata dan frasa “he held
 Semua agen wajib membaca [aturan produksi](AGENTS.md) dan [aturan cast](AGENT.md).
 Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bekerja.
 
-1. Jalankan `python make_video.py check <clip>` setelah alignment. Perbaiki setiap
+1. Jalankan `python make_video.py check <clip>` setelah alignment. Final dan post mewajibkan `check55.json` terkini dengan nol masalah. Perbaiki setiap
    PRODUCTION dan tinjau V10 REVIEW (V9/V8/V7/V6 untuk versi lama). Pemeriksaan memakai faster-whisper small secara
    independen pada WAV PCM 16-bit asli. Model perlu tersedia lokal atau diunduh saat
    pertama dipakai. Minimal 80% kata cocok secara berurutan. Median galat absolut
    awal kata maksimal 0,20 detik dan maksimal 10% pasangan meleset lebih dari 0,5 detik.
    Perbedaan durasi maksimal 0,5 detik. Jika ada captions.json, timing itu juga diuji.
    Bukti audio hilang, transkrip berbeda atau model gagal menjadi masalah produksi.
-2. Jalankan preview lengkap. QC visual hemat token: pemeriksaan programatis dulu,
+2. Jalankan preview lengkap. Periksa `motion55` untuk kemungkinan kaki bergeser dan pose meloncat. Periksa referensi awal, tengah, akhir dan puncak aksi pada render final. Trek audio hening menggagalkan QC. QC visual hemat token: pemeriksaan programatis dulu,
    lalu beat diperiksa lewat contact sheet kecil (beberapa beat per gambar,
    maks ±720px) sebelum assembly pada 144×256. Frame individual hanya untuk
    key beat, shot manual, dan beat yang ditandai peringatan atau tidak jelas di sheet. Tiga frame berturut-turut memicu masalah bila ≥72% piksel

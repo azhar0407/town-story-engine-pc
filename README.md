@@ -1,6 +1,6 @@
 # Town Story Engine
 
-![Versi V55](https://img.shields.io/badge/versi-V55-155E75)
+![Versi V55.1](https://img.shields.io/badge/versi-V55.1-155E75)
 ![Status produksi aktif](https://img.shields.io/badge/status-produksi_aktif-166534)
 ![Blender 4.2+](https://img.shields.io/badge/Blender-4.2%2B-B45309)
 ![Format 1080 × 1920](https://img.shields.io/badge/format-1080%C3%971920-4338CA)
@@ -111,7 +111,7 @@ python make_video.py estimate episode_41
 python make_video.py check episode_41
 ```
 
-Baca temuan `PRODUCTION`, perbaiki masalah dan ulangi pemeriksaan. Kemudian jalankan `python make_video.py preview episode_41`. Tinjau semua adegan dan tulis [bukti inspeksi](#kontrol-kualitas). Preview juga menulis `out.mp4`, jadi keberadaan berkas itu saja belum menandakan video siap tayang.
+Jika `check` gagal, baca temuan `PRODUCTION`, perbaiki masalah dan ulangi pemeriksaan. Final dan post membutuhkan `check55.json` yang lulus dan sesuai dengan sumber terbaru. Kemudian jalankan `python make_video.py preview episode_41`. Tinjau semua adegan dan tulis [bukti inspeksi](#kontrol-kualitas). Preview juga menulis `out.mp4`, jadi keberadaan berkas itu saja belum menandakan video siap tayang.
 
 **4. Ekspor setelah preview lulus.**
 
@@ -196,16 +196,17 @@ Target awal `auto` adalah **65 detik**. Periksa pembuka, aturan, masalah pertama
 
 [World V26–V35](bounce/WORLD.md) menyediakan 80 lokasi dan 605 entri properti, termasuk variasi bentuk dalam keluarga yang sama. Gunakan `set: auto` untuk pemilihan otomatis. Tentukan lokasi, benda dan pemilik aksi secara eksplisit jika cerita memerlukannya. Periksa [katalog dunia](bounce/core/world_catalog.py) dan laporan `world_report.json`.
 
-Untuk memanfaatkan episode lama, jalankan **kedua impor** dari yang terlama ke terbaru. Ganti contoh dengan folder episode selesai yang memiliki `plan.json`. Sertakan `timings.json` yang sesuai bila tersedia.
+Untuk memanfaatkan episode lama, jalankan impor gabungan dari yang terlama ke terbaru. Ganti contoh dengan folder episode selesai yang memiliki `plan.json`. Sertakan `timings.json` yang sesuai bila tersedia.
 
 ```sh
 python make_video.py import-stories --folders bounce/clips/episode_01 bounce/clips/episode_02
-python bounce/tools/world35.py bounce/clips/episode_01 bounce/clips/episode_02
 ```
 
 Arsip tetap memakai konfigurasi aslinya. Gunakan nama baru untuk episode berikutnya. Riwayat di `bounce/clips/production_history/` tersimpan lokal dan ikut diperbarui setelah ekspor final penuh yang lolos QC.
 
 ## Render adaptif
+
+[V55.1](bounce/STABILIZATION55.md) berlaku otomatis pada produksi baru. Tetap gunakan `render_version` 55 dan Acting V11. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
 
 [Render V46–V55](bounce/RENDER55.md) memilih ECO, BALANCED, PERFORMANCE, ULTRA atau CLOUD dari kemampuan perangkat dan pengujian EEVEE. Kalibrasi diulang ketika konfigurasi penting berubah. Perintah `benchmark` memaksa pengukuran penuh. Gunakan `optimize` untuk pemeriksaan rutin.
 
@@ -214,7 +215,7 @@ Arsip tetap memakai konfigurasi aslinya. Gunakan nama baru untuk episode berikut
 | Preview | 540 × 960, biasanya 1, 2 atau 4 samples sesuai profil |
 | Final | 1080 × 1920, minimal 6 samples, 8 pada profil ULTRA |
 | Antrean | Proses paralel mengikuti pengukuran dan tekanan memori. `--jobs` membatasi jumlahnya. |
-| Validasi | Satu frame tengah per segmen final baru dibandingkan dengan referensi minimal 12 samples. Perbedaan besar memicu render ulang segmen. |
+| Validasi | Frame awal, tengah, akhir dan puncak aksi V9 setiap segmen final baru dibandingkan dengan referensi minimal 12 samples. Perbedaan besar memicu render ulang segmen. |
 
 Pantau dari terminal kedua dengan `python make_video.py monitor episode_41 --watch`. Estimasi bisa berubah mengikuti kompleksitas adegan, suhu dan ketersediaan memori. Gunakan riwayat pada perangkat yang sama untuk mengevaluasi waktu render.
 
@@ -250,24 +251,24 @@ Awali setiap baris tabel berikut dengan `python make_video.py`. Gunakan `python 
 | `optimize` | Memvalidasi kalibrasi dan memilih profil |
 | `estimate episode_41` | Menghitung estimasi setelah penyelarasan suara |
 | `monitor episode_41 --watch` | Menampilkan perkembangan langsung. Hapus `--watch` untuk satu laporan |
-| `resume episode_41` | Melanjutkan pekerjaan preview atau final sebelumnya |
+| `resume episode_41` | Melanjutkan preview atau final dengan batas pekerjaan tersimpan. Tambahkan `--if-interrupted` untuk mengabaikan render yang sudah selesai |
 | `performance` | Membaca riwayat performa lokal |
 | `new episode_41 --generate` | Membuat draf. Pilih `--genre mystery`, `--target 70` atau `--slot 1` sesuai kebutuhan |
 | `new episode_42 --script cerita.txt` | Memakai berkas naskah. Alternatifnya gunakan `--text "In this town..."` atau tanpa opsi untuk folder kosong |
 | `story episode_41` | Memeriksa naskah dari rencana dan membuat laporan HTML serta JSON |
-| `import-stories --folders bounce/clips/episode_01` | Mengimpor riwayat cerita |
+| `import-stories --folders bounce/clips/episode_01` | Mengimpor cerita dan lokasi yang dapat dipastikan dari arsip |
 | `experiment` | Menyiapkan rencana eksperimen 12 episode |
 | `learn analytics.csv --window-days 7` | Memperbarui analitik lokal |
 | `cast` | Menampilkan daftar pemeran resmi |
 | `voice episode_41` | Membuat narasi dan waktu kata. Gunakan `--redo` setelah revisi |
-| `check episode_41` | Memeriksa setiap beat tanpa render penuh |
+| `check episode_41` | Memeriksa setiap beat dan menyimpan `check55.json`. Kode keluar 1 menandakan masalah |
 | `preview episode_41` | Membuat preview dan lembar kontak |
 | `final episode_41` | Mengekspor MP4 setelah inspeksi |
 | `post episode_41` | Merakit ulang dari segmen final valid untuk perubahan komposisi, caption atau audio |
 | `demo` | Menjalankan contoh bawaan. `--final` memilih kualitas penuh untuk demo |
 | `dub` | Perintah lama yang dapat menimpa naskah. Hindari pada produksi baru yang wajib memakai narasi Inggris |
 
-Opsi tambahan meliputi `--samples`, `--jobs`, `--dof` untuk preview, `--music-mood` dengan pilihan `playful`, `tense` atau `triumphant`, serta `--no-caption-highlight`. Gunakan `--force` hanya untuk menggambar ulang semua segmen. `--cinematic` dipertahankan untuk kompatibilitas. Semua modul sinematik sudah wajib.
+Opsi tambahan meliputi `--samples`, `--jobs`, `--dof` untuk preview dan final, `--music-mood` dengan pilihan `playful`, `tense` atau `triumphant`, serta `--no-caption-highlight`. Gunakan `--force` hanya untuk menggambar ulang semua segmen. `--cinematic` dipertahankan untuk kompatibilitas. Semua modul sinematik sudah wajib.
 
 ## Kontrol kualitas
 
@@ -298,6 +299,8 @@ Gunakan kolom `video_id,clip` untuk pemetaan dan `video_id,seconds,retention` un
 
 Untuk eksperimen durasi, jalankan `python make_video.py experiment` lalu baca `experiment45.json` di folder riwayat. Buat 12 episode unik dengan `--generate --slot 1` hingga `--slot 12`. Kelompok durasi mencakup 35–45, 50–65, 70–90 dan 110–145 detik. Periksa [syarat rekomendasi dan interpretasi data](bounce/STORY45.md).
 
+Laporan membedakan slot yang terisi, slot dengan genre dan durasi sesuai, serta slot dengan pasangan data `stayed` dan `apv`. Eksperimen lengkap membutuhkan seluruh 12 slot tervalidasi dan jendela pengamatan yang sama. Skor seri tidak menghasilkan rekomendasi kelompok.
+
 ## Pemecahan masalah
 
 | Gejala | Langkah berikutnya |
@@ -309,7 +312,7 @@ Untuk eksperimen durasi, jalankan `python make_video.py experiment` lalu baca `e
 | Pemeriksaan audio gagal | Periksa WAV, model Whisper `small`, `faster-whisper` dan `timings.json`. Periksa apakah pengunduhan model pertama berhasil. |
 | Disk penuh atau Blender berhenti | Pastikan proses lama berhenti. Sediakan ruang, lalu jalankan `python make_video.py resume episode_41`. Hindari dua render bersamaan pada folder yang sama. |
 | Final menolak bukti inspeksi | Tinjau log, buat ulang preview lengkap, periksa semua beat dan tulis ulang catatan berdasarkan gambar terbaru. |
-| Cerita atau lokasi berulang | Periksa kedua impor riwayat sebelum membuat episode baru. Draf yang sudah diproses menyimpan acuan riwayatnya sendiri. |
+| Cerita atau lokasi berulang | Periksa riwayat cerita dan lokasi sebelum membuat episode baru. Draf yang sudah diproses menyimpan acuan riwayatnya sendiri. |
 
 ## Riwayat versi
 
@@ -324,6 +327,7 @@ Untuk eksperimen durasi, jalankan `python make_video.py experiment` lalu baca `e
 | [V26–V35](https://github.com/azhar0407/town-story-engine-pc/commit/386a74c) | Lokasi, properti, tata ruang, status benda, cuaca, kostum, aktivitas latar, fisika, pemilihan otomatis dan riwayat |
 | [V36–V45](https://github.com/azhar0407/town-story-engine-pc/commit/6240239) | Ide, pembuka, durasi, struktur, emosi, kejutan, pengulangan, revisi, akhir dan analitik |
 | [V46–V55](https://github.com/azhar0407/town-story-engine-pc/commit/01f6074) | Deteksi perangkat, benchmark, profil, antrean, estimasi, optimasi, cache, pemulihan, validasi dan riwayat render |
+| [V55.1](bounce/STABILIZATION55.md) | Pemeriksaan lintas tahap, impor arsip gabungan, variasi furnitur, pemulihan per frame dan QC audio MP4 |
 
 ### Pemeliharaan dan publikasi
 

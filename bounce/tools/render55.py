@@ -31,6 +31,89 @@ M = 1024**2
 VERSIONS = list(range(46, 56))
 
 
+REVISION = "55.1"
+
+
+def sha(path):
+    try:
+        h = hashlib.sha256()
+        with path.open("rb") as stream:
+            for block in iter(lambda: stream.read(M), b""):
+                h.update(block)
+        return h.hexdigest()
+    except FileNotFoundError:
+        return None
+
+
+def assets():
+    root = B.parent / "assets"
+    paths = []
+    for folder in ("avatars_classic", "generated", "textures", "fonts", "models"):
+        paths.extend((root / folder).rglob("*"))
+    return digest([(p.relative_to(root).as_posix(), sha(p)) for p in sorted(paths) if p.is_file()])
+
+
+def exclusive(path, wait=False):
+    """Keep the file descriptor open. OS releases ownership even after a crash."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    f = path.open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_LOCK if wait else msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(f, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+    except OSError as exc:
+        f.close()
+        raise RuntimeError(f"Render or update already running in {path.parent}") from exc
+    return f
+
+
+def benchmark_scene(folder):
+    """Build a small, real production rig without creating a user episode."""
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "story.py").write_text(
+        "import os, plan_story\nFPS, SEGMENTS, frames_of, build = plan_story.load(os.path.dirname(__file__))\n"
+    )
+    atomic(
+        folder / "plan.json",
+        dict(
+            beats=[
+                dict(
+                    text="In this town.",
+                    set="bedroom",
+                    key_beat=True,
+                    place={"hero": [0, 0, 0]},
+                    life=[0, 0],
+                    do=[],
+                )
+            ]
+        ),
+    )
+    atomic(
+        folder / "timings.json",
+        dict(words=["In", "this", "town."], times=[[0, 0.15], [0.15, 0.3], [0.3, 0.5]], duration=0.5),
+    )
+    cmd = [
+        sys.executable,
+        str(B / "run.py"),
+        str(folder / "story.py"),
+        "--bake-only",
+        "--fps",
+        "24",
+        "--out",
+        str(folder),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, env=dict(os.environ, SEG="0"), timeout=300)
+    if proc.returncode:
+        raise RuntimeError((proc.stdout + proc.stderr)[-1000:].decode(errors="replace"))
+    return folder / "bake.json"
+
+
 def read(path, default=None):
     try:
         return json.loads(Path(path).read_bytes())
@@ -151,13 +234,18 @@ def texture_cache(folder):
     # Reuse preview proxies across episodes. Same-name source changes invalidate both the
     # proxy and the segment fingerprint. The final always uses original files.
     sources = sorted((B.parent / "assets" / "textures").glob("*.jpg"))
-    key = digest([(s.name, s.stat().st_size, s.stat().st_mtime_ns) for s in sources])
+    key = digest([(s.name, sha(s)) for s in sources])
     target = folder / "textures55" / key
     target.mkdir(parents=True, exist_ok=True)
     for src in sources:
         dst = target / src.name
         if dst.is_file():
-            continue
+            try:
+                with Image.open(dst) as cached:
+                    cached.verify()
+                continue
+            except (OSError, SyntaxError, ValueError):
+                pass
         with Image.open(src) as im:
             im.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
             with tempfile.NamedTemporaryFile(dir=target, delete=False) as tmp:
@@ -199,6 +287,39 @@ def hardware(folder):
         cpu = command("sysctl", "-n", "machdep.cpu.brand_string")
         adapters = command("system_profiler", "SPDisplaysDataType")
         disk = command("sysctl", "-n", "hw.model")
+    # WMI AdapterRAM wraps at 4 GiB. Treat it as inventory, never free VRAM.
+    if sys.platform == "win32" and adapters:
+        try:
+            raw = json.loads(adapters)
+            for gpu in raw if isinstance(raw, list) else [raw]:
+                name = gpu.get("Name")
+                if name and all(name != card["name"] for card in h["gpus"]):
+                    h["gpus"].append(
+                        dict(
+                            name=name,
+                            driver=gpu.get("DriverVersion"),
+                            total=None,
+                            free=None,
+                            usage=None,
+                            temp=None,
+                        )
+                    )
+        except (ValueError, AttributeError):
+            pass
+    if sys.platform == "darwin":
+        model = disk
+        for row in adapters.splitlines():
+            if "Chipset Model:" in row:
+                h["gpus"].append(
+                    dict(
+                        name=row.split(":", 1)[1].strip(),
+                        driver=platform.mac_ver()[0],
+                        total=None,
+                        free=None,
+                        usage=None,
+                        temp=None,
+                    )
+                )
     if not virt and any(
         v in model.lower() for v in ["virtual", "vmware", "kvm", "qemu", "hvm", "hyper-v"]
     ):
@@ -265,6 +386,8 @@ def hardware(folder):
 
 
 def workload(folder, jobs, threads, probe=False):
+    scene = None if probe else benchmark_scene(folder / "scene")
+
     def single(n):
         out = folder / str(n)
         cmd = [
@@ -281,6 +404,8 @@ def workload(folder, jobs, threads, probe=False):
         ]
         if probe:
             cmd.append("probe")
+        else:
+            cmd.append(str(scene))
         p = subprocess.run(cmd, capture_output=True, timeout=900)
         result = read(out / "results.json")
         if p.returncode or not result:
@@ -371,8 +496,11 @@ def watch(path, live=False):
         time.sleep(2)
 
 
-def history(folder):
-    return read(folder / "performance55.json", [])
+def history(folder, key=None):
+    records = read(folder / "performance55.json", [])
+    if key is None:
+        return records
+    return read(folder / "devices55" / (digest(key) + ".json"), [r for r in records if r["key"] == key])
 
 
 def prepare(folder, force=False, probe_only=False):
@@ -387,7 +515,7 @@ def prepare(folder, force=False, probe_only=False):
     saved = read(path, {})
     recent = [
         r
-        for r in history(folder)
+        for r in history(folder, key)
         if r["key"] == key
         and r["time"] > saved.get("time", 0)
         and r["quality"] == "final"
@@ -436,11 +564,20 @@ def prepare(folder, force=False, probe_only=False):
     )
     # Recent failures are stronger evidence than a short synthetic run.
     limit_jobs = best["jobs"]
+    failures = read(folder / "failures55.json", [])
+    if any(
+        x["key"] == key
+        and x["time"] > max([time.time() - 86400] + [r["time"] for r in recent])
+        and x["retries"]
+        for x in failures
+    ):
+        limit_jobs = max(1, limit_jobs - 1)
     for r in recent[-3:]:
         if r.get("retries") and r.get("jobs", 0) > 1:
             limit_jobs = min(limit_jobs, r["jobs"] - 1)
     mode = profile(h, device)
     cfg = dict(
+        revision=REVISION,
         versions=VERSIONS,
         key=key,
         hardware=h,
@@ -454,6 +591,10 @@ def prepare(folder, force=False, probe_only=False):
         final=8 if mode == "ULTRA" else 6,
         benchmark=best,
     )
+    # Unknown free VRAM stays unknown. Never assume that every listed adapter
+    # is available to Blender or add their memory together.
+    cfg["gpu_inventory"] = [g.get("name") for g in h["gpus"]]
+    cfg["renderer"] = device["renderer"]
     atomic(folder / "profile55.json", cfg)
     print("V48", mode, device["renderer"], "jobs", cfg["jobs"], flush=True)
     return cfg
@@ -473,14 +614,31 @@ def estimate(plan, counts, cfg, records):
             + 4 * bool(b.get("weather") or b.get("effects"))
             + 4 * bool(b.get("crowd"))
         )
+        location = b.get("set", "auto")
+        similar = [
+            e
+            for r in records
+            if r["key"] == cfg["key"] and r["quality"] == "final"
+            for e in r["segments"]
+            if e.get("location") == location
+            and location != "auto"
+            and not e.get("cached")
+            and not e.get("repaired_frames")
+        ]
+        vertices = [e["detail"]["vertices"] for e in similar if e.get("detail", {}).get("vertices")]
+        if vertices:
+            cost += min(16, round(statistics.median(vertices[-10:]) / 50000))
         tier = "heavy" if cost >= 22 else "medium" if cost >= 10 else "simple"
         prior = [
             e["seconds"] / e["frames"]
             for r in records
             if r["key"] == cfg["key"] and r["quality"] == "final"
             for e in r["segments"]
-            if e["tier"] == tier and e["frames"] and not e.get("cached")
+            if e["tier"] == tier and e["frames"] and not e.get("cached") and not e.get("repaired_frames")
         ]
+        local = [e["seconds"] / e["frames"] for e in similar if e["tier"] == tier and e["frames"]]
+        if len(local) >= 3:
+            prior = local
         rate = (
             statistics.median(prior[-30:])
             if prior
@@ -489,6 +647,7 @@ def estimate(plan, counts, cfg, records):
         rows.append(
             dict(
                 beat=i,
+                location=location,
                 actors=actors,
                 props=props,
                 cost=cost,
@@ -505,6 +664,7 @@ def estimate(plan, counts, cfg, records):
         else:
             lanes[lanes.index(min(lanes))] += row["seconds"]
     return dict(
+        revision=REVISION,
         segments=rows,
         estimated_seconds=round(max(lanes)),
         estimated_disk_mib=sum(counts) * 5,
@@ -513,13 +673,42 @@ def estimate(plan, counts, cfg, records):
 
 
 def record(folder, result):
-    atomic(folder / "performance55.json", (history(folder) + [result])[-100:])
+    with exclusive(folder / ".history55.lock", wait=True):
+        atomic(folder / "performance55.json", (history(folder) + [result])[-100:])
+        device = folder / "devices55" / (digest(result["key"]) + ".json")
+        atomic(device, (read(device, []) + [result])[-100:])
+
+
+def failure(folder, clip, cfg, current):
+    with exclusive(folder / ".history55.lock", wait=True):
+        path = folder / "failures55.json"
+        entry = dict(
+            time=time.time(),
+            key=cfg["key"],
+            episode=clip.name,
+            jobs=cfg["jobs"],
+            stage=current.get("status"),
+            retries=current.get("retries", []),
+            active=current.get("active", []),
+        )
+        atomic(path, (read(path, []) + [entry])[-100:])
 
 
 def finish(folder, clip, cfg, run, qc, quality, samples):
-    frames = sum(x["frames"] for x in run["segments"] if not x.get("cached"))
+    frames = sum(x.get("rendered_frames", x["frames"]) for x in run["segments"] if not x.get("cached"))
+    predicted = read(clip / "estimate55.json", {}).get("estimated_seconds")
+    partial = any(x.get("cached") or x.get("repaired_frames") for x in run["segments"])
+    hourly = read(settings.SETTINGS, {}).get("render_cost_per_hour")
     result = dict(
         **run,
+        revision=REVISION,
+        estimated_seconds=predicted,
+        error_percent=round(100 * (run["seconds"] / predicted - 1), 1)
+        if predicted and not partial
+        else None,
+        render_cost=round(hourly * run["seconds"] / 3600, 4)
+        if isinstance(hourly, (int, float)) and hourly >= 0
+        else None,
         versions=VERSIONS,
         key=cfg["key"],
         time=time.time(),

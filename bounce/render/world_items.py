@@ -253,6 +253,26 @@ def build(k):
                 box(0, -0.36, 0.86, 0.74, 0.06, 0.08, trim)
         else:
             box(0, 0, 0.78, 0.92, 0.85, 0.18)
+            # Keep silhouettes below the shared three-stud interaction surface.
+            if name in ("counter","reception_desk"):
+                box(0, .38, .39, .88, .12, .74, c)
+                for j in range(-4,5):
+                    box(j*.09,.45,.39,.028,.04,.64, trim if name=="counter" else WOOD)
+            elif name in ("lab_table","workbench"):
+                box(0,0,.24,.87,.75,.06,trim)
+                for j in (-1,1):
+                    box(.22*j,0,.38,.32,.63,.22,c)
+                    box(.22*j,.32,.40,.16,.04,.03,WHITE)
+            elif name in ("vanity","teacher_desk","writing_desk"):
+                for j in range(3):
+                    box(.26,.01,.18+.2*j,.30,.78,.18,trim if j==1 else c)
+                    box(.26,.42,.18+.2*j,.10,.05,.03,WHITE)
+            elif name=="magic_table":
+                for j in range(5):
+                    box((j-2)*.16,.435,.78,.08,.02,.08,trim,emit=1.4)
+            elif name=="cafe_table":
+                for j in range(-4,5):
+                    box(.11*j,.485,.78,.11,.025,.15,c if j%2 else WHITE)
     elif shape in ("shelf", "appliance"):
         box(0, -0.45, 0.5, 1, 0.1, 1)
         for x in (-0.46, 0.46):

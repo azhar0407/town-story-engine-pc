@@ -44,6 +44,9 @@ def fingerprint(folder):
             h.update((project/"bounce"/module).read_bytes())
     import cinematic
     if cinematic.enabled(resolve(raw, root)):
+        if not historical(folder):
+            import render55
+            h.update(render55.assets().encode())
         for path in cinematic.dependencies():
             h.update(path.read_bytes())
     return h.hexdigest()
@@ -85,6 +88,18 @@ def alignment(folder, plan):
     script = " ".join(b["text"] for b in plan["beats"])
     if re.sub(r"\W","",script.lower()) != re.sub(r"\W","","".join(timing["words"]).lower()):
         raise ValueError("timed transcript differs from plan")
+    from story45 import valid_timing, words
+    if not valid_timing(timing,len(script.split())):
+        raise ValueError("invalid word timing order or duration")
+    authored = Path(folder)/"script.txt"
+    if authored.exists() and words(authored.read_text(encoding="utf8")) != words(script):
+        raise ValueError("script and plan differ")
+    if plan.get("story",{}).get("slot"):
+        from audience45 import experiment
+        slot = experiment()[plan["story"]["slot"]-1]
+        low, high = slot["range_seconds"]
+        if not low <= timing["duration"] <= high:
+            raise ValueError("recording outside experiment duration")
     model = WhisperModel("small",device="cpu",compute_type="int8")
     segments,info = model.transcribe(pcm(audio),language="en",word_timestamps=True)
     if abs(info.duration-timing["duration"])>.5:
@@ -187,23 +202,23 @@ def defects(plan, folder=None):
                 yield prefix+f"hold{j}","specify min_hold 0.7-1.5 s"
 
 
-def enforce(plan, issues):
+def enforce(plan, issues, *, partial=False, active_codes=()):
     issues = list(issues)  # callers may supply a single-pass generator
     errors = []
     waivers = plan.get("waivers", {})
     if not isinstance(waivers, dict):
         errors.append("waivers must be an object mapping exact PRODUCTION codes to reasons")
         waivers = {}
-    codes = {code for code, _ in issues}
+    codes = {code for code, _ in issues}.union(active_codes)
     for code, reason in waivers.items():
-        if not isinstance(code, str) or code not in codes:
+        if not isinstance(code, str) or (not partial and code not in codes):
             errors.append(f"waiver {code!r}: code does not match a current PRODUCTION finding")
         if not isinstance(reason, str) or len(reason.strip()) < 15:
             errors.append(f"waiver {code!r}: reason must contain at least 15 non-edge-space characters")
     for code,message in issues:
         reason = waivers.get(code)
         measured = re.search(r"\.(?:visibility|completion|contact|ending|window|timing)9(?:\.|$)",code)
-        required = code in {"render_version","story_version","world_version","acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
+        required = code in {"alignment","render_version","story_version","world_version","acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
         if not required and not measured and isinstance(reason,str) and len(reason.strip())>=15:
             print("WAIVER",code,message,reason)
         else:
@@ -211,7 +226,7 @@ def enforce(plan, issues):
     return errors
 
 
-def audit(folder,plan,final=False):
+def audit(folder,plan,final=False, *, static_codes=None):
     if legacy(folder):
         return []
     import picture_check
@@ -240,16 +255,21 @@ def audit(folder,plan,final=False):
         if stats["coverage"]<.8 or stats["median"]>.2 or stats["late"]>.1:
             issues.append(("alignment","poor timing "+str(stats)))
     except Exception as exc:
-        issues.append(("alignment","no independent audio evidence: "+type(exc).__name__))
+        issues.append(("alignment","no independent audio evidence: "+type(exc).__name__+" "+str(exc)[:160]))
+    if static_codes is not None:
+        static_codes.update(code for code, _ in issues)
+    visual_codes = []
     if final:
         report = Path(folder)/"visual_review.json"
         review = json.loads(report.read_bytes()) if report.exists() else {}
         signature = fingerprint(folder)
+        if review.get("source")==signature:
+            visual_codes = review.get("finding_codes", [])
         if not historical(folder) and [row.get("beat") for row in review.get("v25",[])] != list(range(len(plan.get("beats",[])))):
             errors.append("run a fresh V25 preview covering every beat")
         if not historical(folder) and [row.get("beat") for row in review.get("v45",[])] != list(range(len(plan.get("beats",[])))):
             errors.append("run a fresh V45 preview covering every beat")
-        if not historical(folder) and [row.get("beat") for row in review.get("v55",[])] != list(range(len(plan.get("beats",[])))):
+        if not historical(folder) and [row.get("beat") for row in review.get("v55",[]) if row.get("revision")=="55.1"] != list(range(len(plan.get("beats",[])))):
             errors.append("run a fresh V55 preview covering every beat")
         if (review.get("source")!=signature or review.get("checked_beats")!=len(plan.get("beats",[]))
                 or review.get("production_errors") or review.get("v6",{}).get("errors")):
@@ -260,7 +280,7 @@ def audit(folder,plan,final=False):
         if (inspected.get("source")!=signature or len(notes)!=len(plan.get("beats",[]))
                 or any(not isinstance(x,str) or not x.strip() for x in notes)):
             errors.append("manual frame inspection required for each beat")
-    return errors+enforce(plan,issues)
+    return errors+enforce(plan,issues,partial=not final,active_codes=visual_codes)
 
 
 def blocked(image, regions):

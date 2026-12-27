@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import sys
+import math
 import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,8 +12,32 @@ import world_items
 import world_stage
 import world_fx
 import sets
-from world_catalog import ITEMS, LOCATIONS, WEATHER, LAYOUTS
+from world_catalog import OUTFITS, ITEMS, LOCATIONS, WEATHER, LAYOUTS
 from world_motion import compile_events
+
+
+def gallery(name):
+    """Optional diagnostic only. Workbench does not reproduce EEVEE lighting."""
+    if "--gallery" not in sys.argv:
+        return
+    from mathutils import Vector
+
+    dest = Path(sys.argv[sys.argv.index("--gallery") + 1])
+    dest.mkdir(parents=True, exist_ok=True)
+    scene = bpy.context.scene
+    bpy.ops.object.camera_add(location=(0, 11, 6))
+    scene.camera = bpy.context.object
+    scene.camera.rotation_euler = (
+        (Vector((0, -4, 3)) - scene.camera.location).to_track_quat("-Z", "Y").to_euler()
+    )
+    scene.camera.data.lens = 23
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.color_type = "RANDOM"
+    scene.render.resolution_x, scene.render.resolution_y = 144, 256
+    scene.render.resolution_percentage = 100
+    scene.render.filepath = str(dest / (name + ".png"))
+    bpy.ops.render.render(write_still=True)
+    assert Path(scene.render.filepath).is_file()
 
 
 def reset():
@@ -32,11 +57,23 @@ for i, name in enumerate(ITEMS):
         reset()
     proplib.build(name)
     assert world_items.CACHE[name], name
+    for part in world_items.CACHE[name]:
+        if part.type == "MESH":
+            assert part.data.vertices and part.data.polygons and part.data.materials, name
 print("Built", len(ITEMS), "items", flush=True)
 for name in LOCATIONS:
     reset()
     world_stage.decorate(name, dict(panel_timing=(15, 24)))
     assert len(bpy.context.scene.objects) > 20, name
+    geo = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    assert any(o.get("decor55") for o in geo), name
+    assert all(all(math.isfinite(v) for v in ob.dimensions) for ob in geo), name
+    import detail55
+
+    cam = dict(pos=(0, 12, 6), target=(0, 0, 3), roll=0, sx=0, sy=0, fov=45)
+    detail55.apply([dict(cam=cam)], 960, False)
+    assert any(not ob.hide_render and len(ob.data.vertices) for ob in geo), name
+    gallery(name)
 print("Built", len(LOCATIONS), "sets", flush=True)
 for layout in LAYOUTS:
     reset()
@@ -84,3 +121,16 @@ for name, actions in cases.items():
     assert any(c.animation_data for c in root.children), name
     assert not any(c.animation_data for c in proplib.build(name).children), name
 print("Animated", len(cases), "props", flush=True)
+sys.path[:0] = [str(ROOT / "blender"), str(ROOT / "bounce/tools")]
+import rbx_import
+from video_defaults import OFFICIAL
+
+for i, name in enumerate(OFFICIAL):
+    reset()
+    rig = rbx_import.import_avatar(str(ROOT / "assets/avatars_classic" / name), name)
+    assert all(k in rig["parts"] for k in ("Head", "Torso", "Right Arm", "Left Arm")), name
+    for style in OUTFITS:
+        before = len(rig["collection"].objects)
+        world_fx.costumes({name: rig}, dict(outfits={name: style}))
+        assert len(rig["collection"].objects) > before, (name, style)
+print("Constructed", len(OFFICIAL) * len(OUTFITS), "cast and outfit pairs", flush=True)
