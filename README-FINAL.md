@@ -23,9 +23,11 @@ gambar lineup bundel hanya untuk referensi arsip.
 
 ## Staging
 
-## Pemeriksaan perangkat V46–V55.2
+## Pemeriksaan perangkat V46–V65
 
 Baca [panduan render](bounce/RENDER55.md). Sebelum produksi jalankan `python make_video.py hardware` dan `python make_video.py optimize` pada perangkat tujuan. Periksa estimasi ruang disk setelah penyelarasan. Verifikasi bukti `v55` per beat dan hasil perbandingan referensi. Periksa peringatan `v54` pada MP4 akhir. Laporkan waktu dan profil aktual serta setiap pemulihan render.
+
+Periksa hasil [kalibrasi V56–V65](bounce/RENDER55.md#kalibrasi-v56v65) di `samples65.json` dan `planned_samples` setiap beat di `estimate55.json`. Periksa `actual_samples` dalam bagian `checks` pada `production_audit.json` setelah render. Laporkan jika waktu target tidak cukup. Pertahankan kualitas minimum.
 
 ## Bukti produksi V55.2
 

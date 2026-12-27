@@ -57,7 +57,7 @@ class RenderTests(unittest.TestCase):
         self.plan = dict(segments=self.rows, estimated_seconds=13)
 
     def test_required(self):
-        self.assertEqual(production_plan({}, self.clip)["render_version"], 55)
+        self.assertEqual(production_plan({}, self.clip)["render_version"], 65)
         for v in (None, False, 54, 56):
             with self.assertRaisesRegex(ValueError, "render_version"):
                 production_plan(dict(render_version=v), self.clip)
@@ -87,6 +87,10 @@ class RenderTests(unittest.TestCase):
         with (
             patch.object(R, "hardware", return_value=self.h),
             patch.object(R, "workload", side_effect=work) as mock,
+            patch.object(R.A, "calibrate", return_value={
+                stage: [dict(samples=n,seconds=n,score=100,metrics=dict(retry=False)) for n in levels]
+                for stage,levels in R.A.LEVELS.items()
+            }),
         ):
             cfg = R.prepare(self.root)
             self.assertEqual(cfg["jobs"], 2)
@@ -170,9 +174,12 @@ class RenderTests(unittest.TestCase):
 
     def test_estimate(self):
         p = dict(beats=[{}, dict(place=dict.fromkeys(range(9)))])
+        self.cfg.update(backend="other", calibration={"final":[
+            dict(samples=6,seconds=2,score=100,metrics=dict(retry=False))]})
         initial = R.estimate(p, [10, 5], self.cfg, [])
         self.assertEqual(initial["estimated_seconds"], 40)
-        hist = [dict(key="1", quality="final", segments=self.rows)] * 4
+        hist = [dict(key="1", quality="final", device=self.device, qc="passed",
+                     segments=[dict(row,samples=6) for row in self.rows])] * 4
         self.assertEqual(R.estimate(p, [10, 5], self.cfg, hist)["confidence"], "history")
 
     def test_resume(self):

@@ -52,23 +52,28 @@ def smoke(clip):
     )
     count = round(timing["duration"] * 24)
     print("Offline words", timing["times"], "frames", count, flush=True)
-    cfg = dict(jobs=1, threads=R.limit(), reserve=0.3, profile="ECO")
+    # Fixed timing fixtures keep the offline release test independent of local device history.
+    preview = [dict(samples=n, seconds=n, score=q, metrics=dict(retry=False))
+               for n,q in zip(R.A.LEVELS["preview"], (92,95,98,100))]
+    cfg = dict(jobs=1, threads=R.limit(), reserve=0.32, profile="ECO", backend="cpu",
+               key="fixture", device={}, calibration={"preview": preview})
+    estimate = R.estimate(R.read(clip / "plan.json"), [count], cfg, [], "preview")
+    selected = estimate["segments"][0]["planned_samples"]
+    assert selected == 1
     stamp = dict(
         res="144x256",
         quality="preview",
         dof=0,
-        samples=1,
+        samples=selected,
         fps=24,
         versions=R.VERSIONS,
         revision=R.REVISION,
     )
-    row = dict(beat=0, frames=count, cost=1, tier="simple")
-    estimate = dict(segments=[row], estimated_seconds=120)
 
     def run():
         return D.dispatch(clip, cfg, estimate, [0], [stamp], False)["segments"][0]
 
-    run()
+    assert run()["samples"] == selected
     segment = clip / "segs/0"
     frames = segment / "frames"
     control = (frames / "0001.png").stat().st_mtime_ns

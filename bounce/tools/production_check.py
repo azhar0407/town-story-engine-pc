@@ -280,9 +280,9 @@ def audit(folder,plan,final=False, *, static_codes=None):
         if not historical(folder):
             from validation55 import approved_preview
             if not approved_preview(folder,signature):
-                errors.append("run a complete V55.2 preview with passing frame and video QC")
+                errors.append("run a complete V65 preview with passing frame and video QC")
         if not historical(folder) and [row.get("beat") for row in review.get("v55",[]) if row.get("revision")==render55.REVISION] != list(range(len(plan.get("beats",[])))):
-            errors.append("run a fresh V55 preview covering every beat")
+            errors.append("run a fresh V65 preview covering every beat")
         if (review.get("source")!=signature or review.get("checked_beats")!=len(plan.get("beats",[]))
                 or review.get("production_errors") or review.get("v6",{}).get("errors")):
             errors.append("run and correct a complete preview for this plan and audio")

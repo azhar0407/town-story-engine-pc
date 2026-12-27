@@ -243,9 +243,9 @@ def rendered(clip,segments,production=False,expected=None,static_codes=None):
             import render55
             stamp_file=folder/"render_stamp.json"
             stamp=json.loads(stamp_file.read_bytes()) if stamp_file.exists() else {}
-            if (stamp.get("versions")!=list(range(46,56)) or not stamp.get("actual_samples")
+            if (stamp.get("versions")!=render55.VERSIONS or not stamp.get("actual_samples")
                     or stamp.get("revision")!=render55.REVISION or not stamp.get("png_sha")):
-                raise ValueError(f"beat {i}: missing Render V55 evidence, run preview")
+                raise ValueError(f"beat {i}: missing Render V65 evidence, run preview")
             import motion_review55
             metrics,prior=motion_review55.observe(data,i,prior,pixel_notes)
             motion_reports.append(metrics)

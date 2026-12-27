@@ -77,7 +77,15 @@ def pressure(h, cfg):
     busy = h["available_mib"] < max(1024, h["ram_mib"] * cfg["reserve"]) or any(
         g["free"] is not None and g["free"] < max(500, (g["total"] or 0) * 0.13) for g in h["gpus"]
     )
-    return 0 if hot else 1 if busy else cfg["jobs"]
+    if hot or h["available_mib"] < 1000 or any(g["free"] is not None and g["free"] < 300 for g in h["gpus"]):
+        return 0
+    if cfg.get("backend") == "integrated" and h["available_mib"] < 4096:
+        return 1
+    if busy or (h["cpu_temp"] or 0) >= 85 or any((g["temp"] or 0) >= 80 for g in h["gpus"]):
+        return 1
+    if any((g.get("usage") or 0) >= 97 for g in h["gpus"]):
+        return max(1, cfg["jobs"] - 1)
+    return cfg["jobs"]
 
 
 class Worker:
@@ -115,6 +123,7 @@ class Worker:
                     "--python",
                     str(R.B / "render/worker55.py"),
                 ],
+                env=R.A.environment(self.cfg.get("backend"), self.cfg["threads"]),
                 stdin=subprocess.PIPE,
                 stdout=self.log,
                 stderr=subprocess.STDOUT,
@@ -391,6 +400,9 @@ def render_one(worker, clip, row, stamp, force):
 def dispatch(clip, cfg, estimate, indices, stamps, force):
     start = time.monotonic()
     queue = sorted([estimate["segments"][i] for i in indices], key=lambda row: -row["cost"])
+    for row in queue:
+        if "calibration" in cfg and row.get("planned_samples") != stamps[row["beat"]]["samples"]:
+            raise ValueError("V65 sample plan does not match the segment stamp")
     workers = [Worker(cfg) for _ in range(cfg["jobs"])]
     free = workers.copy()
     active = {}
@@ -428,7 +440,9 @@ def dispatch(clip, cfg, estimate, indices, stamps, force):
                 else estimate["estimated_seconds"],
                 telemetry=h,
                 retries=errors,
-                jobs_cap=cap,
+                jobs_cap=0 if status in ("interrupted", "failed") else min(cap, pressure(h, cfg)),
+                budget_seconds=estimate.get("budget_seconds"),
+                active_samples={str(r["beat"]): stamps[r["beat"]].get("samples") for _, r in active.values()},
             ),
         )
 

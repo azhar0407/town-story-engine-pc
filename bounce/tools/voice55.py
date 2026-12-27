@@ -21,7 +21,7 @@ def evidence(clip, prepared=False):
     return dict(
         provider="edge-tts",
         voice=VOICE,
-        revision=R.REVISION,
+        revision="55.2",  # The audio evidence schema is independent of render upgrades.
         **{key: R.sha(p) for key, p in paths.items()},
     )
 

@@ -48,6 +48,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("clip")
 ap.add_argument("--res", default="540x960")
 ap.add_argument("--samples", type=int, default=6)
+ap.add_argument("--budget-seconds",type=float)
 ap.add_argument("--quality", default=None)
 ap.add_argument("--segs", default=None)
 ap.add_argument("--only-post", action="store_true")
@@ -119,11 +120,12 @@ if adaptive:
     audit55.mark("hardware",dict(profile=cfg55["profile"],renderer=cfg55["device"]["renderer"]))
     cfg55["jobs"]=min(cfg55["jobs"],max(1,args.jobs))
     args.quality="final" if final_export else "preview"
-    args.samples=max(args.samples,cfg55["final"]) if final_export else (args.samples or cfg55["preview"])
+    if args.budget_seconds is not None:
+        cfg55["budget_seconds"]=R.A.budget(args.budget_seconds)
     if not final_export:
         cfg55["textures"]=R.texture_cache(history55)
     if not args.only_post:
-        R.atomic(folder55/"run55.json",dict(quality=args.quality,samples=args.samples,dof=args.dof,jobs=cfg55["jobs"],
+        R.atomic(folder55/"run55.json",dict(quality=args.quality,samples=args.samples,dof=args.dof,jobs=cfg55["jobs"],budget=cfg55["budget_seconds"],
             music_mood=args.music_mood,no_caption_highlight=args.no_caption_highlight))
 # Expressive clips depend on dialogue samples and inherited faces from prior beats.
 PERF_STAMP = {"fingerprint_version": 1} if ANIM_STYLE == "expressive" else {}
@@ -192,7 +194,12 @@ segs = list(range(len(story.SEGMENTS))) if not args.segs else [int(s) for s in a
 if adaptive:
     counts55=[b-a for _,t,u,*_ in story.SEGMENTS for a,b in [story.frames_of(t,u)]]
     staged55=dict(_plan,beats=[dict(beat,set=segment[3]) for beat,segment in zip(_plan["beats"],story.SEGMENTS)])
-    plan55=R.estimate(staged55,counts55,cfg55,R.history(history55,cfg55["key"]))
+    records=[r for r in R.history(history55,cfg55["key"]) if r.get("episode")!=folder55.name]
+    plan55=R.estimate(staged55,counts55,cfg55,records,args.quality,args.samples)
+    if plan55["over_budget"] and not args.only_post:
+        print("V62 REVIEW Budget too short at required quality. Using fastest eligible settings.")
+    if not args.only_post:
+        audit55.mark("sampling65",plan55)
     R.atomic(folder55/"estimate55.json",plan55)
     print("V50 estimated seconds",plan55["estimated_seconds"],"disk MiB",plan55["estimated_disk_mib"])
     assets55=R.assets()
@@ -201,7 +208,7 @@ if adaptive:
         sys.exit("Production inputs changed. Run check again.")
     if not args.only_post and plan55["estimated_disk_mib"]+256 > R.telemetry(folder55)["disk_mib"]:
         print("V55 REVIEW Estimated disk use exceeds free space. Cached frames may reduce the requirement.")
-    stamps55=[dict(revision=R.REVISION,assets=assets55,res=args.res,samples=args.samples,quality=args.quality,dof=args.dof,fps=FPS,
+    stamps55=[dict(revision=R.REVISION,assets=assets55,res=args.res,samples=plan55["segments"][i]["planned_samples"],quality=args.quality,dof=args.dof,fps=FPS,
         anim_style=ANIM_STYLE,versions=R.VERSIONS,device=cfg55["device"],
         segment_fingerprint=segment_fingerprint(_plan,story.SEGMENTS,i,PERF_INPUTS))
         for i in range(len(counts55))]
@@ -227,6 +234,8 @@ if adaptive:
             or not D.verified(path,counts55[i],prior,final_export)):
             sys.exit(f"V55 invalid segment {i}. Run a complete render before assembly.")
     audit55.mark("segments_verified",len(counts55))
+    audit55.mark("actual_samples",[R.read(folder55/"segs"/str(i)/"render_stamp.json")["actual_samples"]
+                                    for i in range(len(counts55))])
 elif not args.only_post:
     from concurrent.futures import ThreadPoolExecutor
 

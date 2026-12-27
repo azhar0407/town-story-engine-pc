@@ -19,7 +19,7 @@
                                                                 camera (back of head, blocked, tiny, edge, inside)
     python make_video.py preview <name>                         540x960 render + contact sheets (fast)
     python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
-                                                                V55 selects samples (at least 6) and concurrency.
+                                                                V65 selects samples (at least 6) and concurrency.
                                                                 --jobs caps measured concurrency. --force
                                                                 re-renders complete segments (default: resume/skip),
                                                                 --music-mood playful|tense|triumphant,
@@ -439,6 +439,8 @@ def _render(a, extra):
 def _extra(a):
     """Upgrade flags shared by preview/final/post, forwarded to story_render."""
     out = []
+    if getattr(a, "budget_seconds", None) is not None:
+        out += ["--budget-seconds",str(a.budget_seconds)]
     if getattr(a, "force", False):
         out.append("--force")
     if getattr(a, "music_mood", None):
@@ -498,8 +500,9 @@ def main():
     ap.add_argument("--watch",action="store_true",help="Continuously display the active render with monitor")
     ap.add_argument("--if-interrupted", action="store_true",help="resume only if the last render did not complete")
     ap.add_argument("--jobs", default=None)
+    ap.add_argument("--budget-seconds", type=float, help="optional final render time target for estimate/final/resume")
     ap.add_argument("--samples", type=int, default=None,
-                    help="render samples (final minimum 6; preview follows V55)")
+                    help="minimum samples for V65 (final at least 6)")
     ap.add_argument("--force", action="store_true",
                     help="preview/final: re-render segments even if their frames are already complete (default: resume)")
     ap.add_argument("--music-mood", default=None, choices=["playful", "tense", "triumphant"],
@@ -510,6 +513,12 @@ def main():
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
     a = ap.parse_args()
+    if a.samples is not None and (a.samples < 1 or a.cmd in ("estimate","final") and a.samples < 6):
+        ap.error("Use positive --samples, at least 6 for final or estimate")
+    if a.budget_seconds is not None:
+        import math
+        if a.cmd not in ("estimate","final","resume") or not math.isfinite(a.budget_seconds) or a.budget_seconds<=0:
+            ap.error("Use a positive --budget-seconds with estimate/final/resume")
     if a.if_interrupted and a.cmd!="resume":
         ap.error("--if-interrupted belongs to resume")
     from bounce.tools import render55
@@ -545,11 +554,12 @@ def main():
                     return
             run=render55.read(folder/"run55.json")
             if not run:
-                ap.error("No previous V55 render for this episode")
+                ap.error("No previous render for this episode")
             if "jobs" in run:
                 a.jobs=str(min(int(a.jobs or run["jobs"]),int(run["jobs"])))
             a.cmd=run["quality"]
             a.samples=run["samples"]
+            if a.budget_seconds is None: a.budget_seconds=run.get("budget")
             a.dof=run["dof"]
             a.music_mood=run["music_mood"]
             a.no_caption_highlight=run["no_caption_highlight"]
@@ -566,7 +576,9 @@ def main():
                 plan=render55.read(folder/"plan.json")
                 for beat,segment in zip(plan["beats"],segments):
                     beat["set"]=segment[3]
-                cfg=render55.estimate(plan,counts,cfg,render55.history(history,cfg["key"]))
+                records=[r for r in render55.history(history,cfg["key"]) if r.get("episode")!=folder.name]
+                cfg["jobs"]=min(cfg["jobs"],max(1,int(a.jobs or render55.read(render55.settings.SETTINGS,{}).get("render_jobs",6))))
+                cfg=render55.estimate(plan,counts,cfg,records,minimum=a.samples or 6,budget=a.budget_seconds)
                 render55.atomic(folder/"estimate55.json",cfg)
             print(json.dumps(cfg,indent=2))
             return

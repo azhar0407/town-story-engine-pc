@@ -1,4 +1,4 @@
-"""V46–V50, V55. Local machine measurements, EEVEE throughput and episode planning."""
+"""V46–V65. Local machine measurements, EEVEE throughput and episode planning."""
 
 import hashlib
 import json
@@ -21,17 +21,19 @@ from PIL import Image
 
 if __package__:
     from .studio_cine import atomic
+    from . import adaptive65 as A
 else:
     from studio_cine import atomic
+    import adaptive65 as A
 B = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(B.parent))
 import settings
 
 M = 1024**2
-VERSIONS = list(range(46, 56))
+VERSIONS = list(range(46, 66))
 
 
-REVISION = "55.2"
+REVISION = "65"
 
 
 def sha(path):
@@ -442,7 +444,8 @@ def ceiling(h, device):
     if software(device) or h["power"] == "battery":
         return 1
     vram = min([g["free"] for g in h["gpus"] if g["free"] is not None] or [6000])
-    return max(1, min(6, h["effective"] // 2, h["available_mib"] // 3000, vram // 2500))
+    cap, _, _ = A.limits(h, A.kind(device["renderer"], False))
+    return max(1, min(cap, h["effective"] // 2, h["available_mib"] // 3000, vram // 2500))
 
 
 def profile(h, device):
@@ -460,6 +463,7 @@ def engine():
             (p.name, hashlib.sha256(p.read_bytes()).hexdigest())
             for p in [
                 B / "run.py",
+                B / "tools/adaptive65.py",
                 *sorted((B / "render").glob("*.py")),
                 *sorted((B / "tools").glob("*55.py")),
             ]
@@ -557,7 +561,8 @@ def prepare(folder, force=False, probe_only=False):
                 tests.append(trial)
                 if trial["effective_seconds"] >= tests[-2]["effective_seconds"] * 0.97:
                     break
-            atomic(path, dict(time=time.time(), device=device, key=key, tests=tests))
+            saved = dict(time=time.time(), device=device, key=key, tests=tests)
+            atomic(path, saved)
     device = tests[0]["device"]
     best = min(
         (r for r in tests if r["jobs"] <= ceiling(h, device)), key=lambda r: r["effective_seconds"]
@@ -576,7 +581,10 @@ def prepare(folder, force=False, probe_only=False):
         if r.get("retries") and r.get("jobs", 0) > 1:
             limit_jobs = min(limit_jobs, r["jobs"] - 1)
     mode = profile(h, device)
+    backend = A.kind(device["renderer"], software(device))
+    _, threads, reserve = A.limits(h, backend)
     cfg = dict(
+        backend=backend,
         revision=REVISION,
         versions=VERSIONS,
         key=key,
@@ -585,22 +593,26 @@ def prepare(folder, force=False, probe_only=False):
         software=software(device),
         profile=mode,
         jobs=limit_jobs,
-        threads=h["effective"],
-        reserve={"ECO": 0.30, "BALANCED": 0.25}.get(mode, 0.20),
-        preview=1 if mode == "ECO" else 4 if mode == "ULTRA" else 2,
-        final=8 if mode == "ULTRA" else 6,
+        threads=threads,
+        reserve=max(reserve, {"ECO": 0.30, "BALANCED": 0.25}.get(mode, 0.20)),
         benchmark=best,
     )
     # Unknown free VRAM stays unknown. Never assume that every listed adapter
     # is available to Blender or add their memory together.
     cfg["gpu_inventory"] = [g.get("name") for g in h["gpus"]]
     cfg["renderer"] = device["renderer"]
+    cfg["calibration"] = A.calibrate(sys.modules[__name__], folder, cfg, saved["time"], force)
+    cfg["budget_seconds"] = A.budget(read(settings.SETTINGS, {}).get("render_budget_seconds"))
+    for stage in A.LEVELS:
+        choice = A.options(dict(tier="simple", location="auto", frames=1), cfg, [], stage, 0)[0]
+        cfg[stage] = choice["planned_samples"]
     atomic(folder / "profile55.json", cfg)
+    print("V65", backend, "baseline preview/final", cfg["preview"], cfg["final"], flush=True)
     print("V48", mode, device["renderer"], "jobs", cfg["jobs"], flush=True)
     return cfg
 
 
-def estimate(plan, counts, cfg, records):
+def estimate(plan, counts, cfg, records, stage="final", minimum=0, budget=None):
     rows = []
     if len(plan["beats"]) != len(counts) or any(n <= 0 for n in counts):
         raise ValueError("Cannot schedule an incomplete or empty beat")
@@ -619,6 +631,8 @@ def estimate(plan, counts, cfg, records):
             e
             for r in records
             if r["key"] == cfg["key"] and r["quality"] == "final"
+            and r.get("device") == cfg["device"] and r.get("qc") in ("passed", "review")
+            and not r.get("retries")
             for e in r["segments"]
             if e.get("location") == location
             and location != "auto"
@@ -629,47 +643,11 @@ def estimate(plan, counts, cfg, records):
         if vertices:
             cost += min(16, round(statistics.median(vertices[-10:]) / 50000))
         tier = "heavy" if cost >= 22 else "medium" if cost >= 10 else "simple"
-        prior = [
-            e["seconds"] / e["frames"]
-            for r in records
-            if r["key"] == cfg["key"] and r["quality"] == "final"
-            for e in r["segments"]
-            if e["tier"] == tier and e["frames"] and not e.get("cached") and not e.get("repaired_frames")
-        ]
-        local = [e["seconds"] / e["frames"] for e in similar if e["tier"] == tier and e["frames"]]
-        if len(local) >= 3:
-            prior = local
-        rate = (
-            statistics.median(prior[-30:])
-            if prior
-            else cfg["benchmark"]["times"]["final"] * {"simple": 1, "medium": 1.4, "heavy": 2}[tier]
-        )
-        rows.append(
-            dict(
-                beat=i,
-                location=location,
-                actors=actors,
-                props=props,
-                cost=cost,
-                tier=tier,
-                frames=n,
-                seconds=round(n * rate, 2),
-                observations=len(prior),
-            )
-        )
-    lanes = [0.0] * cfg["jobs"]
-    for row in sorted(rows, key=lambda r: -r["seconds"]):
-        if row["tier"] == "heavy":
-            lanes = [max(lanes) + row["seconds"]] * len(lanes)
-        else:
-            lanes[lanes.index(min(lanes))] += row["seconds"]
-    return dict(
-        revision=REVISION,
-        segments=rows,
-        estimated_seconds=round(max(lanes)),
-        estimated_disk_mib=sum(counts) * 5,
-        confidence="history" if rows and all(r["observations"] >= 3 for r in rows) else "provisional",
-    )
+        rows.append(dict(beat=i, location=location, actors=actors, props=props, cost=cost,
+                         tier=tier, frames=n, key_beat=bool(b.get("key_beat"))))
+    limit = cfg.get("budget_seconds") if budget is None else budget
+    result = A.schedule(rows, cfg, records, stage, minimum, limit)
+    return dict(revision=REVISION, segments=rows, estimated_disk_mib=sum(counts)*5, **result)
 
 
 def record(folder, result):
@@ -718,7 +696,8 @@ def finish(folder, clip, cfg, run, qc, quality, samples):
         profile=cfg["profile"],
         episode=clip.name,
         quality=quality,
-        samples=samples,
+        samples=max((s.get("samples",samples) for s in run["segments"]), default=samples),
+        budget_seconds=read(clip / "estimate55.json", {}).get("budget_seconds"),
         jobs=cfg["jobs"],
         frames=frames,
         spf=run["seconds"] / frames if frames else None,

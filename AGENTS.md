@@ -26,11 +26,13 @@ Start the first sentence with “In this town” and end the title with “in Th
 Use free English edge-tts en-US-AndrewNeural only. No ElevenLabs, paid voices or
 Indonesian dub. Target 55–75 seconds by default (65 seconds), or use the genre or experiment range (30–150 seconds). Align real narration audio to
 words before staging captions, gestures, peaks, flight or sound. Never estimate timings.
-Require [Render Intelligence V46–V55.2](bounce/RENDER55.md) for every new production.
+Require [Render Intelligence V46–V65](bounce/RENDER55.md) for every new production.
 Before starting an episode, run `python make_video.py hardware` and `python make_video.py optimize`
 on the render machine. Check available storage and the episode estimate after alignment.
 Use measured concurrency. Keep final delivery at 1080x1920 with at least 6 samples.
-Check v55 on every beat, reference retries, monitor55.json and final_qc.json.
+Use V65 calibration and per-beat sample selection. Check samples65.json and
+estimate55.json. Report over_budget and keep the quality floor even if the requested
+time is infeasible. Check v55 (the compatibility field for V65 evidence) on every beat, reference retries, monitor55.json and final_qc.json.
 Do not skip hardware checks or reuse another machine's profile.
 
 Match actions, counts, props, sets and expressions literally. Never stage token actions
@@ -41,7 +43,7 @@ Target peak error ≤0.15 s, important holds 0.7–1.5 s, mean shots 0.9–1.2 s
 For V8, ensure pointing matches the narrated hand, target and count. For V9 and V10, check action ownership, word timing, travel completion, physical contacts, props and world-space shadows on the rendered timeline. Review projected visibility and never waive a failed action as a token action.
 
 Run check and preview. A failing check blocks preview, final and post. Require a current
-check55.json and V55.2 stamps. Require the Andrew receipt in audio/voice55.json and matching preview55.json before final or post. Run python make_video.py audit <clip> after export and review production_audit.json. Review motion55, reference frames at action peaks
+check55.json and V65 stamps. Require the Andrew receipt in audio/voice55.json and matching preview55.json before final or post. Run python make_video.py audit <clip> after export and review production_audit.json. Review motion55, reference frames at action peaks
 and the decoded MP4. Never waive missing narration evidence or approve silent audio.
 See [V55.2 validation](bounce/VALIDATION55.md). Visual QC is token-budgeted (see below): rely on the
 programmatic checks first (`make_video.py check`, `visual_review.json` warnings,

@@ -1,6 +1,6 @@
 # Town Story Engine
 
-![Versi V55.2](https://img.shields.io/badge/versi-V55.2-155E75)
+![Versi V65](https://img.shields.io/badge/versi-V65-155E75)
 ![Status produksi aktif](https://img.shields.io/badge/status-produksi_aktif-166534)
 ![Blender 4.2+](https://img.shields.io/badge/Blender-4.2%2B-B45309)
 ![Format 1080 × 1920](https://img.shields.io/badge/format-1080%C3%971920-4338CA)
@@ -23,7 +23,7 @@
 | Story V36–V45 | Memeringkat 30 ide, menawarkan tiga pembuka, memeriksa tempo dan pengulangan | `story_report.html` |
 | Acting V11 dan Cinematic V16–V25 | Mengatur reaksi, ekspresi, kamera, interaksi, tata cahaya dan suara | `studio.html`, `visual_review.json` |
 | World V26–V35 | Memilih lokasi, menata dekorasi, menjaga kesinambungan benda dan memvariasikan cuaca | `world_report.json` |
-| Render V46–V55 | Mengukur kinerja EEVEE, mengatur antrean, melanjutkan render dan membandingkan kualitas gambar | `estimate55.json`, `monitor55.json`, `final_qc.json` |
+| Render V46–V65 | Mengukur kinerja EEVEE, mengatur antrean, melanjutkan render dan membandingkan kualitas gambar | `estimate55.json`, `monitor55.json`, `final_qc.json` |
 
 **Hasil akhir** tersimpan di `bounce/clips/episode_41/out.mp4`. Contoh di halaman ini memakai nama `episode_41`. Ganti dengan nama folder baru yang unik. Gunakan nama yang sama di seluruh perintah episode itu.
 
@@ -80,7 +80,7 @@ python make_video.py hardware
 python make_video.py optimize
 ```
 
-Perbaiki setiap temuan `[MISSING]`. Periksa identitas renderer, profil dan jumlah proses yang dipilih. Kalibrasi pertama mencakup satu frame 1080 × 1920 dan dapat memakan beberapa menit. Jika Blender tidak terdeteksi, isi lokasi aplikasi melalui `BLENDER` atau `blender` di `settings.json`. Lihat [contoh pengaturan](settings.example.json). Pertahankan pengaturan lokal dan kredensial di luar Git.
+Perbaiki setiap temuan `[MISSING]`. Periksa identitas renderer, profil dan jumlah proses yang dipilih. Kalibrasi pertama mengukur frame 1080 × 1920 dan delapan kombinasi tahap serta samples. Sediakan waktu ekstra, terutama pada CPU. Jika Blender tidak terdeteksi, isi lokasi aplikasi melalui `BLENDER` atau `blender` di `settings.json`. Lihat [contoh pengaturan](settings.example.json). Pertahankan pengaturan lokal dan kredensial di luar Git.
 
 ## Episode pertama
 
@@ -145,6 +145,7 @@ Baca README.md, AGENTS.md, AGENT.md, README-FINAL.md dan panduan modul.
 Verifikasi GitHub, commit dan versi mesin terbaru tanpa menimpa pekerjaan
 lokal. Periksa hardware dan jalankan optimize pada mesin render.
 Gunakan seluruh modul produksi terbaru dan riwayat episode yang tersedia.
+Periksa kalibrasi V65, pilihan samples tiap beat serta target waktu jika ada.
 
 Tinjau 30 kandidat ide dan bandingkan tiga pembuka. Jika tema saya
 belum terwakili, tulis naskah orisinal sesuai tema dan periksa dengan
@@ -210,16 +211,27 @@ Arsip tetap memakai konfigurasi aslinya. Gunakan nama baru untuk episode berikut
 
 ## Render adaptif
 
-[V55.2](bounce/VALIDATION55.md) berlaku otomatis pada produksi baru. Tetap gunakan `render_version` 55 dan Acting V11. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
+[V55.2](bounce/VALIDATION55.md) berlaku otomatis pada produksi baru. Versi bawaan adalah `render_version` 65 dan Acting V11. Rencana produksi dengan nilai 55 otomatis memakai 65 saat dibaca. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
 
-[Render V46–V55](bounce/RENDER55.md) memilih ECO, BALANCED, PERFORMANCE, ULTRA atau CLOUD dari kemampuan perangkat dan pengujian EEVEE. Kalibrasi diulang ketika konfigurasi penting berubah. Perintah `benchmark` memaksa pengukuran penuh. Gunakan `optimize` untuk pemeriksaan rutin.
+[Render V46–V65](bounce/RENDER55.md) memilih ECO, BALANCED, PERFORMANCE, ULTRA atau CLOUD dari kemampuan perangkat dan pengujian EEVEE. Kalibrasi diulang ketika konfigurasi penting berubah. Perintah `benchmark` memaksa pengukuran penuh. Gunakan `optimize` untuk pemeriksaan rutin.
 
 | Tahap | Pengaturan |
 |---|---|
-| Preview | 540 × 960, biasanya 1, 2 atau 4 samples sesuai profil |
-| Final | 1080 × 1920, minimal 6 samples, 8 pada profil ULTRA |
+| Preview | 540 × 960, pilihan otomatis 1, 2, 4 atau 8 samples per beat |
+| Final | 1080 × 1920, pilihan otomatis 6, 8, 12 atau 16 samples per beat, minimal 6 |
 | Antrean | Proses paralel mengikuti pengukuran dan tekanan memori. `--jobs` membatasi jumlahnya. |
 | Validasi | Frame awal, tengah, akhir dan puncak aksi V9 setiap segmen final baru dibandingkan dengan referensi minimal 12 samples. Perbedaan besar memicu render ulang segmen. |
+
+[V56–V65](bounce/RENDER55.md#kalibrasi-v56v65) memilih kandidat tercepat yang memenuhi ambang kualitas tiap tingkat kompleksitas. Lihat hasil pengukuran di `bounce/clips/production_history/samples65.json` dan pilihan tiap beat di `estimate55.json` dalam folder episode. Pada CPU, mesin membandingkan gambar uji berukuran kecil. Perbandingan referensi V54 tetap berjalan pada resolusi final.
+
+Target waktu bersifat opsional. Contoh berikut menargetkan satu jam untuk antrean render final. Jalankan final hanya setelah check, preview dan inspeksi lulus.
+
+```sh
+python make_video.py estimate episode_41 --budget-seconds 3600
+python make_video.py final episode_41 --budget-seconds 3600
+```
+
+Jika `over_budget` bernilai benar, target terlalu singkat menurut estimasi. Mesin mempertahankan ambang kualitas. Waktu sebenarnya dapat melebihi target. Tanpa target, mesin memilih estimasi tercepat yang lolos. `--samples` menetapkan batas bawah.
 
 Pantau dari terminal kedua dengan `python make_video.py monitor episode_41 --watch`. Estimasi bisa berubah mengikuti kompleksitas adegan, suhu dan ketersediaan memori. Gunakan riwayat pada perangkat yang sama untuk mengevaluasi waktu render.
 
@@ -252,9 +264,9 @@ Awali setiap baris tabel berikut dengan `python make_video.py`. Gunakan `python 
 |---|---|
 | `audit episode_41` | Memeriksa bukti preview, laporan QC, sumber terkini, resolusi dan hash MP4 final |
 | `hardware` | Memeriksa sistem dan renderer EEVEE aktual |
-| `benchmark` | Mengukur ulang kemampuan render |
-| `optimize` | Memvalidasi kalibrasi dan memilih profil |
-| `estimate episode_41` | Menghitung estimasi setelah penyelarasan suara |
+| `benchmark` | Mengukur ulang kemampuan render dan kualitas pada delapan kombinasi |
+| `optimize` | Memvalidasi kalibrasi, memilih profil dan menghitung samples dasar V65 |
+| `estimate episode_41` | Menghitung estimasi dan samples per beat setelah penyelarasan suara |
 | `monitor episode_41 --watch` | Menampilkan perkembangan langsung. Hapus `--watch` untuk satu laporan |
 | `resume episode_41` | Melanjutkan preview atau final dengan batas pekerjaan tersimpan. Tambahkan `--if-interrupted` untuk mengabaikan render yang sudah selesai |
 | `performance` | Membaca riwayat performa lokal |
@@ -336,6 +348,7 @@ Hanya video dengan `views` positif yang berkontribusi pada rekomendasi. Impor ul
 | [V46–V55](https://github.com/azhar0407/town-story-engine-pc/commit/01f6074) | Deteksi perangkat, benchmark, profil, antrean, estimasi, optimasi, cache, pemulihan, validasi dan riwayat render |
 | [V55.1](bounce/STABILIZATION55.md) | Pemeriksaan lintas tahap, impor arsip gabungan, variasi furnitur, pemulihan per frame dan QC audio MP4 |
 | [V55.2](bounce/VALIDATION55.md) | Bukti narasi Andrew, waktu kata, QC frame, kelayakan data penonton dan pengujian otomatis sebelum rilis |
+| [V56–V65](bounce/RENDER55.md#kalibrasi-v56v65) | Kalibrasi samples, skor visual, optimasi CPU dan GPU terintegrasi, pilihan per beat, anggaran waktu serta pembelajaran dari riwayat |
 
 ### Pemeliharaan dan publikasi
 
