@@ -6,12 +6,13 @@
     python make_video.py new <name> --generate [--genre mystery]   create a ranked English story and staging draft
     python make_video.py hardware | benchmark | optimize | performance
     python make_video.py estimate <name> | monitor <name> | resume <name>
+    python make_video.py audit <name>                         verify final QC and MP4 against current inputs
     python make_video.py story <name>                         inspect story_report.json without rendering
     python make_video.py experiment                           plan twelve duration trials
     python make_video.py learn analytics.csv --window-days 7  import comparable local YouTube CSV data
-    python make_video.py voice <name> [--target seconds]            makes the narration from script.txt (free voice by
-                                                                default, see settings.json) -> vo.wav + word timings.
-                                                                Your own recording at audio/vo_raw.mp3 always wins.
+    python make_video.py voice <name> [--target seconds]            makes the narration from script.txt using
+                                                                free Edge Andrew -> vo.wav + word timings.
+                                                                Only a matching Andrew receipt allows reuse.
                                                                 --redo makes a new voice even if one exists.
     python make_video.py check <name>                           every beat: picture matches the line, collisions
                                                                 (incl. extras/creatures), hook motion, cut rate,
@@ -167,7 +168,7 @@ def cmd_new(a):
     print("ready:", d)
     print("upload package draft:", upload_path)
     print("next: stage plan.json (sets, places, actions), then: python make_video.py voice", a.name,
-          "   (or put your own recording at audio/vo_raw.mp3 first); complete Title, Description, and Tags before delivery")
+          "   Use voice --redo to replace an unverified take. Complete the upload package before delivery.")
 
 
 def make_voice(d):
@@ -184,7 +185,9 @@ def cmd_voice(a):
     from pathlib import Path
     from bounce.tools import story45, video_defaults
     plan_path=Path(d)/"plan.json"
-    current=not video_defaults.historical(d) and plan_path.is_file()
+    current=not video_defaults.historical(d)
+    if current and not plan_path.is_file():
+        sys.exit("Production requires plan.json. Use new first.")
     if current:
         raw=json.loads(plan_path.read_bytes())
         if not raw.get("beats"):
@@ -201,6 +204,12 @@ def cmd_voice(a):
             story45.audience.atomic(plan_path, raw)
         a.target=story45.publish(d,raw)["target_seconds"]
     have = glob.glob(os.path.join(d, "audio", "vo_raw.*"))
+    if current and have and not a.redo:
+        from bounce.tools import voice55
+        try:
+            voice55.verify(d)
+        except ValueError as exc:
+            sys.exit(str(exc))
     if not have or a.redo:
         make_voice(d)
     subprocess.run([sys.executable, os.path.join(B, "tools", "vo_prep.py"), d, os.path.join(d, "script.txt"),
@@ -273,6 +282,7 @@ def _hook_action(S, secs=1.0, fps=24):
 def cmd_check(a):
     """Build every beat without rendering. Problems: collisions, a hook with no motion in its first second,
     shots longer than 3 s, unknown sets."""
+    from pathlib import Path
     d = clip_dir(a.name)
     sys.path[:0] = [os.path.join(B, "core"), os.path.join(B, "moves"), os.path.join(B, "camera")]
     import setinfo
@@ -299,6 +309,10 @@ def cmd_check(a):
         if getattr(st.build,"story_report",None):
             import story45
             story45.publish(d,raw)
+        if not policy.historical(d) and not policy.legacy(d):
+            from bounce.tools.validation55 import Audit
+            audit55=Audit(d,"check",policy.fingerprint(d))
+            (Path(d)/"check55.json").unlink(missing_ok=True)
         errors = policy.audit(d,raw)
         for message in errors:
             print("PRODUCTION",message)
@@ -407,6 +421,10 @@ def cmd_check(a):
     if os.path.exists(pp) and not policy.legacy(d) and not policy.historical(d):
         from bounce.tools import render55
         from pathlib import Path
+        if policy.fingerprint(d)!=audit55.report["source"]:
+            sys.exit("Inputs changed during check. Repeat check.")
+        audit55.finish("failed" if bad else "checked",problems=bad,errors=errors,
+                       warnings=result.get("warnings",[]) if review is not None else [])
         render55.atomic(Path(d)/"check55.json",dict(source=policy.fingerprint(d),problems=bad,
                                                      revision=render55.REVISION))
     if bad:
@@ -464,7 +482,7 @@ def main():
     from bounce.tools import story45, audience45
     from pathlib import Path
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["hardware","benchmark","optimize","monitor","estimate","resume","performance","new","story","learn","experiment","import-stories","voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
+    ap.add_argument("cmd", choices=["audit","hardware","benchmark","optimize","monitor","estimate","resume","performance","new","story","learn","experiment","import-stories","voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--cinematic",action="store_true",help="Compatibility flag. V16–V25 are always enabled for production.")
     ap.add_argument("--script")
@@ -495,6 +513,19 @@ def main():
     if a.if_interrupted and a.cmd!="resume":
         ap.error("--if-interrupted belongs to resume")
     from bounce.tools import render55
+    if a.cmd=="audit":
+        if not a.name:
+            ap.error("Supply an episode name")
+        sys.path.insert(0,os.path.join(B,"tools"))
+        import production_check, validation55
+        folder=Path(clip_dir(a.name))
+        try:
+            source=production_check.fingerprint(folder)
+            report=validation55.verify_delivery(folder,source)
+        except (OSError,ValueError) as exc:
+            sys.exit(str(exc))
+        print(json.dumps(report,indent=2))
+        return
     history = Path(CLIPS)/"production_history"
     if a.cmd in ("hardware", "benchmark", "optimize", "performance", "estimate", "monitor", "resume"):
         if a.cmd in ("estimate", "monitor", "resume") and not a.name:
@@ -594,7 +625,10 @@ def main():
         cmd_check(a)
     elif a.cmd == "preview":
         _render(a, ["--res", "540x960", "--samples", str(a.samples or 0), "--jobs", a.jobs] + (["--dof", str(a.dof)] if a.dof is not None else []) + _extra(a))
-        subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
+        # Current renders validate the graded sequence before encoding, under the episode lock.
+        from bounce.tools.video_defaults import historical
+        if historical(clip_dir(a.name)):
+            subprocess.run([sys.executable, os.path.join(B,"tools","frame_qc.py"),clip_dir(a.name)],check=True)
     elif a.cmd == "final":
         _render(a, ["--res", "1080x1920", "--samples", str(a.samples or 6), "--quality", "final", "--jobs", a.jobs] + (["--dof", str(a.dof)] if a.dof is not None else []) + _extra(a))
     elif a.cmd == "dub":

@@ -1,6 +1,6 @@
 # Town Story Engine
 
-![Versi V55.1](https://img.shields.io/badge/versi-V55.1-155E75)
+![Versi V55.2](https://img.shields.io/badge/versi-V55.2-155E75)
 ![Status produksi aktif](https://img.shields.io/badge/status-produksi_aktif-166534)
 ![Blender 4.2+](https://img.shields.io/badge/Blender-4.2%2B-B45309)
 ![Format 1080 × 1920](https://img.shields.io/badge/format-1080%C3%971920-4338CA)
@@ -102,6 +102,8 @@ python make_video.py voice episode_41
 python make_video.py story episode_41
 ```
 
+Rekaman baru menggunakan Andrew. Bila MP3 lama belum memiliki bukti yang cocok di `audio/voice55.json`, jalankan `python make_video.py voice episode_41 --redo`. Periksa penyelarasan kata dan jangan mengisi waktu yang hilang dengan perkiraan.
+
 Generator menyediakan **kerangka adegan**. Penulis atau agen perlu melengkapi aksi, posisi, interaksi dan ekspresi di `plan.json` menggunakan waktu kata dari `timings.json`. Contohnya, jika Noir menyerahkan kunci kepada Polly, tampilkan kunci di tangan Noir, kontak saat serah terima dan kunci berpindah ke tangan Polly.
 
 **3. Periksa biaya render dan gambar.**
@@ -111,12 +113,13 @@ python make_video.py estimate episode_41
 python make_video.py check episode_41
 ```
 
-Jika `check` gagal, baca temuan `PRODUCTION`, perbaiki masalah dan ulangi pemeriksaan. Final dan post membutuhkan `check55.json` yang lulus dan sesuai dengan sumber terbaru. Kemudian jalankan `python make_video.py preview episode_41`. Tinjau semua adegan dan tulis [bukti inspeksi](#kontrol-kualitas). Preview juga menulis `out.mp4`, jadi keberadaan berkas itu saja belum menandakan video siap tayang.
+Jika `check` gagal, baca temuan `PRODUCTION`, perbaiki masalah dan ulangi pemeriksaan. Preview, final dan post membutuhkan `check55.json` yang lulus dan sesuai dengan sumber terbaru. Kemudian jalankan `python make_video.py preview episode_41`. Tinjau semua adegan dan tulis [bukti inspeksi](#kontrol-kualitas). Preview juga menulis `out.mp4`, jadi keberadaan berkas itu saja belum menandakan video siap tayang.
 
 **4. Ekspor setelah preview lulus.**
 
 ```sh
 python make_video.py final episode_41
+python make_video.py audit episode_41
 ```
 
 Periksa video dan laporan QC akhir. Lengkapi `upload-packages/episode-41-upload-package.md` dengan dua judul, deskripsi, tag, komentar tersemat dan pengaturan platform. Proses render tidak mengunggah video.
@@ -162,7 +165,8 @@ inspection.json berdasarkan pengamatan nyata. Ulangi setelah revisi.
 
 Setelah lulus, render final 1080x1920 dengan minimal 6 samples dan jumlah
 proses hasil pengukuran. Pantau render dan pulihkan bila terputus.
-Periksa video akhir, suara, caption dan final_qc.json. Lengkapi paket
+Jalankan audit setelah final. Baca production_audit.json dan final_qc.json.
+Periksa video akhir, suara dan caption. Lengkapi paket
 upload berbahasa Inggris dengan judul berakhiran “in This Town”.
 
 Laporkan lokasi MP4 dan paket upload, durasi aktual, profil perangkat,
@@ -206,7 +210,7 @@ Arsip tetap memakai konfigurasi aslinya. Gunakan nama baru untuk episode berikut
 
 ## Render adaptif
 
-[V55.1](bounce/STABILIZATION55.md) berlaku otomatis pada produksi baru. Tetap gunakan `render_version` 55 dan Acting V11. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
+[V55.2](bounce/VALIDATION55.md) berlaku otomatis pada produksi baru. Tetap gunakan `render_version` 55 dan Acting V11. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
 
 [Render V46–V55](bounce/RENDER55.md) memilih ECO, BALANCED, PERFORMANCE, ULTRA atau CLOUD dari kemampuan perangkat dan pengujian EEVEE. Kalibrasi diulang ketika konfigurasi penting berubah. Perintah `benchmark` memaksa pengukuran penuh. Gunakan `optimize` untuk pemeriksaan rutin.
 
@@ -246,6 +250,7 @@ Awali setiap baris tabel berikut dengan `python make_video.py`. Gunakan `python 
 
 | Perintah | Kegunaan |
 |---|---|
+| `audit episode_41` | Memeriksa bukti preview, laporan QC, sumber terkini, resolusi dan hash MP4 final |
 | `hardware` | Memeriksa sistem dan renderer EEVEE aktual |
 | `benchmark` | Mengukur ulang kemampuan render |
 | `optimize` | Memvalidasi kalibrasi dan memilih profil |
@@ -271,6 +276,8 @@ Awali setiap baris tabel berikut dengan `python make_video.py`. Gunakan `python 
 Opsi tambahan meliputi `--samples`, `--jobs`, `--dof` untuk preview dan final, `--music-mood` dengan pilihan `playful`, `tense` atau `triumphant`, serta `--no-caption-highlight`. Gunakan `--force` hanya untuk menggambar ulang semua segmen. `--cinematic` dipertahankan untuk kompatibilitas. Semua modul sinematik sudah wajib.
 
 ## Kontrol kualitas
+
+Baca [panduan validasi V55.2](bounce/VALIDATION55.md). Mesin memeriksa seluruh frame sebelum pengodean dan membaca ulang hasil MP4. Laporan tahap terakhir ada di `production_audit.json`. Final dan post memerlukan `preview55.json` yang cocok dengan sumber serta inspeksi manual.
 
 Ikuti [prosedur inspeksi resmi](README-FINAL.md#pengawasan-produksi). Satu *beat* adalah bagian pendek cerita dengan aksi atau respons yang bisa diperiksa.
 
@@ -299,7 +306,7 @@ Gunakan kolom `video_id,clip` untuk pemetaan dan `video_id,seconds,retention` un
 
 Untuk eksperimen durasi, jalankan `python make_video.py experiment` lalu baca `experiment45.json` di folder riwayat. Buat 12 episode unik dengan `--generate --slot 1` hingga `--slot 12`. Kelompok durasi mencakup 35–45, 50–65, 70–90 dan 110–145 detik. Periksa [syarat rekomendasi dan interpretasi data](bounce/STORY45.md).
 
-Laporan membedakan slot yang terisi, slot dengan genre dan durasi sesuai, serta slot dengan pasangan data `stayed` dan `apv`. Eksperimen lengkap membutuhkan seluruh 12 slot tervalidasi dan jendela pengamatan yang sama. Skor seri tidak menghasilkan rekomendasi kelompok.
+Hanya video dengan `views` positif yang berkontribusi pada rekomendasi. Impor ulang CSV lama untuk memperbarui analitik. Laporan membedakan slot yang terisi, slot dengan genre dan durasi sesuai, serta slot dengan pasangan data `stayed` dan `apv`. Eksperimen lengkap membutuhkan seluruh 12 slot tervalidasi dan jendela pengamatan yang sama. Skor seri tidak menghasilkan rekomendasi kelompok.
 
 ## Pemecahan masalah
 
@@ -328,20 +335,18 @@ Laporan membedakan slot yang terisi, slot dengan genre dan durasi sesuai, serta 
 | [V36–V45](https://github.com/azhar0407/town-story-engine-pc/commit/6240239) | Ide, pembuka, durasi, struktur, emosi, kejutan, pengulangan, revisi, akhir dan analitik |
 | [V46–V55](https://github.com/azhar0407/town-story-engine-pc/commit/01f6074) | Deteksi perangkat, benchmark, profil, antrean, estimasi, optimasi, cache, pemulihan, validasi dan riwayat render |
 | [V55.1](bounce/STABILIZATION55.md) | Pemeriksaan lintas tahap, impor arsip gabungan, variasi furnitur, pemulihan per frame dan QC audio MP4 |
+| [V55.2](bounce/VALIDATION55.md) | Bukti narasi Andrew, waktu kata, QC frame, kelayakan data penonton dan pengujian otomatis sebelum rilis |
 
 ### Pemeliharaan dan publikasi
 
 Setiap peningkatan mesin wajib memperbarui README, panduan terkait dan pengujian sesuai [aturan rilis](AGENTS.md#finish-every-engine-upgrade). Periksa perubahan pada versi, perintah, konfigurasi, keluaran dan kompatibilitas arsip. Jalankan pemeriksaan berikut dari folder proyek.
 
 ```sh
-python tools/check_production.py
-python tools/check_cinematic_v25.py
-python tools/check_world35.py
-python tools/check_story45.py
-python tools/check_render55.py
+python -m pip install espeakng-loader
+python tools/release_tests.py
 ```
 
-Untuk rilis mesin, tinjau diff lalu gunakan [skrip publikasi](tools/finish_upgrade.py) dengan `--public` selama GitHub menampilkan repo publik. Skrip memeriksa cabang `main`, commit dan dokumen di GitHub. Jangan sertakan kredensial, pengaturan perangkat, basis data, CSV pribadi, cache atau video. Produksi satu episode tidak memicu push.
+Dependensi suara lokal di atas hanya dipakai untuk tes. Skrip publikasi menjalankan tes otomatis sebelum commit, termasuk Blender dan FFmpeg. Untuk rilis mesin, tinjau diff lalu gunakan [skrip publikasi](tools/finish_upgrade.py) dengan `--public` selama GitHub menampilkan repo publik. Skrip memeriksa cabang `main`, commit dan dokumen di GitHub. Jangan sertakan kredensial, pengaturan perangkat, basis data, CSV pribadi, cache atau video. Produksi satu episode tidak memicu push.
 
 ## Lisensi dan aset
 

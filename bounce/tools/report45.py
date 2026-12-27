@@ -138,10 +138,11 @@ def analytics(path, result):
             slots=result["slots_filled"],
             validated=result["slots_validated"],
             paired=result["slots_paired"],
+            excluded_views=result["excluded_views"],
             pilot="Complete" if result["experiment_complete"] else "Partial",
         )
     )
-    s += "<h2>Planning signals</h2><p>Group medians. Comparison uses only videos with both stayed-to-watch and percentage-viewed data. A higher descriptive score does not prove causation.</p>"
+    s += "<h2>Planning signals</h2><p>Group medians. Comparison uses only videos with positive views, stayed-to-watch and percentage-viewed data. A higher descriptive score does not prove causation.</p>"
     s += (
         tiles(result["recommend"])
         if result["recommend"]

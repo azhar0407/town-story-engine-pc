@@ -130,11 +130,11 @@ class StoryTests(unittest.TestCase):
 
     def test_pilot_quality(self):
         table = self.root / "analytics.csv"
-        data = ["video_id,duration,stayed,apv,genre,slot"]
+        data = ["video_id,duration,stayed,apv,genre,slot,views"]
         for row in audience.experiment():
             n = row["slot"]
             score = 85 if row["group"] == "A" else 60
-            data.append(f"id{n},{row['target_seconds']},{score},80,{row['genre']},{n}")
+            data.append(f"id{n},{row['target_seconds']},{score},80,{row['genre']},{n},100")
         table.write_text("\n".join(data))
         result = audience.learn(self.clips, table, window_days=7)
         self.assertTrue(result["experiment_complete"])

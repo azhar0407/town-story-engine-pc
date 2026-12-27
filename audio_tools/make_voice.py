@@ -103,7 +103,8 @@ def make(clip, provider=None, voice=None, speed=None):
     cfg = settings.load()["voice"]
     provider = provider or cfg.get("provider", "edge")
     speed = float(speed or cfg.get("speed", 1.1))
-    text = open(os.path.join(clip, "script.txt"), encoding="utf8").read().strip()
+    with open(os.path.join(clip, "script.txt"), encoding="utf8") as script:
+        text=script.read().strip()
     plan_file = os.path.join(clip, "plan.json")
     if os.path.isfile(plan_file):
         import json
@@ -116,9 +117,10 @@ def make(clip, provider=None, voice=None, speed=None):
             folder = os.path.join(clip,"audio")
             os.makedirs(folder, exist_ok=True)
             with TemporaryDirectory(dir=folder) as temp:
-                path = edge(text,"en-US-AndrewNeural",speed,temp)
+                from bounce.tools import voice55
+                path = edge(text,voice55.VOICE,speed,temp)
                 output = os.path.join(folder,"vo_raw.mp3")
-                os.replace(path,output)
+                voice55.publish_take(clip,path,text)
             print("Voice made with free edge-tts en-US-AndrewNeural")
             return output
     out_dir = os.path.join(clip, "audio")

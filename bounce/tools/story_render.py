@@ -86,6 +86,9 @@ if adaptive:
 if not adaptive and not args.samples:
     args.samples=8
 final_export = args.quality=="final" or args.only_post or args.res=="1080x1920"
+if adaptive:
+    from validation55 import Audit
+    audit55=Audit(folder55,"post" if args.only_post else "final" if final_export else "preview",policy.fingerprint(clip))
 if production:
     if not _plan.get("beats"):
         sys.exit("Production requires plan.json with beats")
@@ -93,13 +96,17 @@ if production:
     problems = policy.audit(clip,_plan,final_export,static_codes=static_codes)
     for problem in problems:
         print("PRODUCTION",problem)
-    if adaptive and final_export:
+    if adaptive:
+        audit55.mark("preflight",dict(errors=problems,codes=sorted(static_codes)))
         check55=R.read(folder55/"check55.json",{})
         if (check55.get("problems")!=0 or check55.get("revision")!=R.REVISION
                 or check55.get("source")!=policy.fingerprint(clip)):
-            sys.exit("Run make_video.py check for this plan and fix all problems before final export.")
-    if problems and final_export:
-        sys.exit("Correct production problems before final export.")
+            audit55.finish("blocked",reason="Missing, failed or stale check55.json")
+            sys.exit("Run make_video.py check for this plan and fix all problems before rendering.")
+    if problems and (adaptive or final_export):
+        if adaptive:
+            audit55.finish("blocked",reason="Production checks failed")
+        sys.exit("Correct production problems before rendering.")
 if adaptive:
     if args.segs:
         requested=[int(x) for x in args.segs.split(",")]
@@ -109,6 +116,7 @@ if adaptive:
     if final_export and (args.res!="1080x1920" or args.samples<6):
         sys.exit("Final requires 1080x1920 and at least 6 samples")
     cfg55=R.prepare(history55)
+    audit55.mark("hardware",dict(profile=cfg55["profile"],renderer=cfg55["device"]["renderer"]))
     cfg55["jobs"]=min(cfg55["jobs"],max(1,args.jobs))
     args.quality="final" if final_export else "preview"
     args.samples=max(args.samples,cfg55["final"]) if final_export else (args.samples or cfg55["preview"])
@@ -188,7 +196,9 @@ if adaptive:
     R.atomic(folder55/"estimate55.json",plan55)
     print("V50 estimated seconds",plan55["estimated_seconds"],"disk MiB",plan55["estimated_disk_mib"])
     assets55=R.assets()
-    source55=policy.fingerprint(clip)
+    source55=audit55.report["source"]
+    if source55!=policy.fingerprint(clip):
+        sys.exit("Production inputs changed. Run check again.")
     if not args.only_post and plan55["estimated_disk_mib"]+256 > R.telemetry(folder55)["disk_mib"]:
         print("V55 REVIEW Estimated disk use exceeds free space. Cached frames may reduce the requirement.")
     stamps55=[dict(revision=R.REVISION,assets=assets55,res=args.res,samples=args.samples,quality=args.quality,dof=args.dof,fps=FPS,
@@ -216,6 +226,7 @@ if adaptive:
             or (final_export and (prior.get("actual_samples",0)<6 or not prior.get("reference")))
             or not D.verified(path,counts55[i],prior,final_export)):
             sys.exit(f"V55 invalid segment {i}. Run a complete render before assembly.")
+    audit55.mark("segments_verified",len(counts55))
 elif not args.only_post:
     from concurrent.futures import ThreadPoolExecutor
 
@@ -353,6 +364,15 @@ if args.grade != "none":
 else:
     for s, d in pairs:
         shutil.copyfile(s, d)
+if adaptive:
+    import frame_qc
+    audit55.mark("graded_frames","checking")
+    try:
+        frame_qc.require(clip,FPS,sum(counts55))
+    except (OSError,ValueError) as exc:
+        audit55.finish("failed",reason=str(exc))
+        raise
+    audit55.mark("graded_frames",sum(counts55))
 sfx.sort(key=lambda e: e[0])
 json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
 if spatial:
@@ -382,6 +402,7 @@ post.captions(fdir, data)
 # ------------------------------------------------------------------ 4. audio + encode
 def progress55(stage):
     if adaptive and not args.only_post:
+        audit55.mark("assembly",stage)
         current=R.read(folder55/"monitor55.json",{})
         R.atomic(folder55/"monitor55.json",dict(current,status=stage,updated=time.time()))
 
@@ -401,6 +422,8 @@ if _plan.get("acting_version") in (9,10,11):
     progress55("decoding for QC")
     qc55=inspect(clip,candidate,tuple(map(int,args.res.split("x"))))
     if adaptive:
+        if source55!=policy.fingerprint(clip):
+            sys.exit("Production inputs changed before publication. Run check again.")
         os.replace(candidate,out)
         qc55["video"]=out
         R.atomic(folder55/"final_qc.json",qc55)
@@ -409,4 +432,6 @@ if _plan.get("acting_version") in (9,10,11):
     if world_report and production and not historical(clip) and args.res=="1080x1920" and not args.only_post and not args.segs:
         world35.record(clip,world_report)
         story45.audience.record(clip,story_report)
+    if adaptive:
+        audit55.complete(qc55)
 print("done ->", out)

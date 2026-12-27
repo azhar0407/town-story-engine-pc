@@ -1,6 +1,8 @@
-# Render Intelligence V46–V55.1
+# Render Intelligence V46–V55.2
 
 Produksi baru menjalankan V55 bersama Story V45, World V35, Cinematic V25 dan Acting V11. Pertahankan pemeriksaan audio, preview lengkap, inspeksi tertulis dan QC video final. Arsip memakai alur lamanya. Profil diukur pada perangkat tempat Blender dijalankan. Hasil pengukuran VM tidak menentukan pengaturan PC lain.
+
+Ikuti [validasi V55.2](VALIDATION55.md). Semua frame hasil grading diperiksa sebelum caption. Periksa `production_audit.json` dan jalankan `python make_video.py audit episode_41` setelah ekspor. Preview yang gagal membatalkan bukti preview terdahulu.
 
 ## Pertama kali di PC, laptop atau VM
 
@@ -81,6 +83,7 @@ Di folder riwayat, `devices55/` menyimpan pengukuran per profil perangkat dan `f
 
 ```sh
 python -m pip install espeakng-loader
+python tools/check_validation55.py
 python tools/check_stabilization55.py
 python tools/check_render55.py
 python tools/check_production.py

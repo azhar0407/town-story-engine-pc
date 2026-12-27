@@ -445,17 +445,21 @@ def speaker(line, quote, previous=""):
 
 
 def valid_timing(tm, total):
-    if not tm or len(tm.get("words",[]))!=total or len(tm.get("times",[]))!=total:
+    if not isinstance(tm,dict) or total<=0 or any(
+        not isinstance(tm.get(k),list) or len(tm[k])!=total for k in ("words","times")
+    ) or any(not isinstance(w,str) or not w.strip() for w in tm["words"]):
         return False
     try:
         duration = tm["duration"]
-        if not math.isfinite(duration) or duration<=0:
+        if type(duration) not in (int,float) or not math.isfinite(duration) or duration<=0:
             return False
         last = 0
         for start, end in tm["times"]:
-            if not last <= start < end <= duration+.05:
+            if type(start) not in (int,float) or type(end) not in (int,float):
                 return False
-            last = start
+            if not last <= start < end <= duration:
+                return False
+            last = end
     except (TypeError,KeyError,ValueError):
         return False
     return True

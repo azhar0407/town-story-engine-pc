@@ -1,4 +1,4 @@
-"""Opt-in offline EEVEE -> repair -> H.264/AAC -> decoded QC, no production approval."""
+"""Release regression from an offline test script through EEVEE -> repair -> H.264/AAC -> decoded QC, no production approval."""
 
 from pathlib import Path
 import subprocess
@@ -16,7 +16,42 @@ from regression_fixtures import speech
 
 
 def smoke(clip):
-    R.benchmark_scene(clip)
+    import soundfile as sf
+    from scipy.signal import resample_poly
+    import grade, frame_qc, voice55
+
+    sys.path.insert(0, str(ROOT / "audio_tools"))
+    import narrate
+
+    clip.mkdir(parents=True)
+    script = "In this town I jump."
+    (clip / "script.txt").write_text(script)
+    (clip / "story.py").write_text(
+        "import os,plan_story\nFPS,SEGMENTS,frames_of,build=plan_story.load(os.path.dirname(__file__))\n"
+    )
+    (clip / "audio").mkdir()
+    wav = clip / "audio/vo.wav"
+    speech(wav, script.encode())
+    pcm, sr = sf.read(wav)
+    timing = voice55.measure(resample_poly(pcm, narrate.SR, sr), script.split())
+    R.atomic(clip / "timings.json", timing)
+    R.atomic(
+        clip / "plan.json",
+        dict(
+            beats=[
+                dict(
+                    text=script,
+                    set="bedroom",
+                    key_beat=True,
+                    place={"hero": [0, 0, 0]},
+                    life=[0, 0],
+                    do=[dict(who="hero", do="jump", at=0.03, height=1.3)],
+                )
+            ]
+        ),
+    )
+    count = round(timing["duration"] * 24)
+    print("Offline words", timing["times"], "frames", count, flush=True)
     cfg = dict(jobs=1, threads=R.limit(), reserve=0.3, profile="ECO")
     stamp = dict(
         res="144x256",
@@ -27,7 +62,7 @@ def smoke(clip):
         versions=R.VERSIONS,
         revision=R.REVISION,
     )
-    row = dict(beat=0, frames=12, cost=1, tier="simple")
+    row = dict(beat=0, frames=count, cost=1, tier="simple")
     estimate = dict(segments=[row], estimated_seconds=120)
 
     def run():
@@ -45,8 +80,13 @@ def smoke(clip):
     scene = R.read(segment / "bake.json")
     motion_review55.observe(scene, 0, {}, [])
     assert R.read(segment / "benchmark.json")["detail"]["vertices"] > 0
-    speech(clip / "offline.wav")
-    post.encode(str(frames), str(clip / "silent.mp4"), 24)
+    graded = clip / "frames"
+    graded.mkdir()
+    grade.grade_files([(str(p), str(graded / p.name)) for p in frames.glob("*.png")], jobs=1)
+    frame_qc.require(clip, expected=count)
+    caps = [[t[0], t[1], w, post.caption_style(w)] for t, w in zip(timing["times"], timing["words"])]
+    post.captions(str(graded), dict(captions=caps, fps=24))
+    post.encode(str(graded), str(clip / "silent.mp4"), 24)
     subprocess.run(
         [
             "ffmpeg",
@@ -56,9 +96,9 @@ def smoke(clip):
             "-i",
             str(clip / "silent.mp4"),
             "-i",
-            str(clip / "offline.wav"),
+            str(wav),
             "-t",
-            "0.5",
+            str(timing["duration"]),
             "-af",
             "volume=13dB,alimiter=limit=0.75:level=false",
             "-c:v",
@@ -70,7 +110,7 @@ def smoke(clip):
         check=True,
     )
     qc = inspect(clip, clip / "test.mp4", (144, 256))
-    assert qc["frames"] == 12 and qc["fps"] == 24
+    assert qc["frames"] == count and qc["fps"] == 24
     print("Decoded offline smoke test, not a delivery.", qc["status"])
 
 

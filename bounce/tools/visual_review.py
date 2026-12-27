@@ -240,10 +240,11 @@ def rendered(clip,segments,production=False,expected=None,static_codes=None):
             if stage.get("versions")!=list(range(36,46)) or stage.get("beat")!=i:
                 raise ValueError(f"beat {i}: missing Story V45 bake, render a fresh preview")
             story_reports.append(stage)
+            import render55
             stamp_file=folder/"render_stamp.json"
             stamp=json.loads(stamp_file.read_bytes()) if stamp_file.exists() else {}
             if (stamp.get("versions")!=list(range(46,56)) or not stamp.get("actual_samples")
-                    or stamp.get("revision")!="55.1" or not stamp.get("png_sha")):
+                    or stamp.get("revision")!=render55.REVISION or not stamp.get("png_sha")):
                 raise ValueError(f"beat {i}: missing Render V55 evidence, run preview")
             import motion_review55
             metrics,prior=motion_review55.observe(data,i,prior,pixel_notes)

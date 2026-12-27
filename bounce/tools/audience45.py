@@ -154,6 +154,10 @@ def number(value, delim, field):
     return out
 
 
+def comparable(row):
+    return row.get("views",0)>0 and "stayed" in row and "apv" in row
+
+
 def summarize(data):
     def median(values):
         return round(statistics.median(values), 3) if values else None
@@ -172,7 +176,7 @@ def summarize(data):
                 + ("shares_per_1000", "likes_per_1000", "comments_per_1000", "subs_per_1000", "duration")
             }
             paired = [
-                (r["stayed"] + min(100, r["apv"])) / 2 for r in items if "apv" in r and "stayed" in r
+                (r["stayed"] + min(100, r["apv"])) / 2 for r in items if comparable(r)
             ]
             grouped[key][label] = dict(
                 stats, videos=len(items), paired=len(paired), comparison=median(paired)
@@ -189,7 +193,7 @@ def summarize(data):
 
 
 def learn(clips, table, retention=None, mapping=None, window_days=None):
-    if window_days is not None and window_days <= 0:
+    if window_days is not None and (type(window_days) is not int or window_days<=0):
         raise ValueError("Use a positive observation window")
     ref = Path(clips) / "_analytics_"
     history = {r["clip"]: r for r in load(ref)}
@@ -200,6 +204,7 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
                 raise ValueError("Use unique video_id,clip pairs")
             links[r["id"]] = r
     catalog = {}
+    seen_clips = set()
     slots = set()
     for row, sep in rows(table):
         ident = row.get("id") or row["clip"]
@@ -207,6 +212,9 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
             raise ValueError("Duplicate video " + ident)
         row = {**links.get(ident, {}), **row}
         clip = row.get("clip", ident)
+        if clip in seen_clips:
+            raise ValueError("Duplicate clip "+clip)
+        seen_clips.add(clip)
         local = history.get(clip, {})
         item = dict(clip=clip, matched=bool(local))
         for key in ("genre", "hook", "ending", "slot"):
@@ -296,17 +304,23 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
         best.pop("band")
     pilot = [x for x in catalog.values() if "group" in x]
     validated = sum(x["slot_match"] for x in pilot)
-    paired = sum("stayed" in x and "apv" in x for x in pilot)
+    paired = sum(comparable(x) for x in pilot)
     complete = validated == paired == 12 and window_days is not None
     if not complete:
         best.pop("group", None)
+        if pilot:
+            best.pop("band", None)
     declines = defaultdict(list)
     for item in catalog.values():
+        if item.get("views",0)<=0:
+            continue
         for drop in item.get("largest_drops", [])[:1]:
             if drop["section"]:
                 declines[drop["section"]].append(drop["drop_points"])
     review = [k for k, vals in declines.items() if len(vals) >= 3]
     outcome = dict(
+        analytics_revision="55.2",
+        excluded_views=sum(r.get("views",0)<=0 for r in catalog.values()),
         videos=len(catalog),
         matched=sum(v["matched"] for v in catalog.values()),
         window_days=window_days,
@@ -335,6 +349,8 @@ def snapshot(clip):
     if not path.exists():
         data = root(clip) / "audience45.json"
         audience = json.loads(data.read_bytes()) if data.exists() else {}
+        if audience.get("analytics_revision")!="55.2":
+            audience={}
         atomic(
             path,
             dict(

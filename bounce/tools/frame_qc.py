@@ -1,33 +1,42 @@
-"""Rendered-frame QC (runs after `make_video.py preview`): finds frames where the camera shows nothing, e.g. it sits
-inside a wall, counter or body (sp #40 was a solid teal frame) or a shot is aimed at empty floor. Set geometry is
-invisible to the plan checks, so this looks at the pixels. usage: python frame_qc.py <clip dir>"""
-import os
+"""Check the complete graded sequence before captioning and encoding."""
+
+from pathlib import Path
 import sys
 
 from PIL import Image, ImageStat
 
 
-def scan(clip, step=6, fps=24):
-    fd = os.path.join(clip, "frames")
-    files = sorted(os.listdir(fd))
-    bad = []
-    for i in range(0, len(files), step):
-        im = Image.open(os.path.join(fd, files[i])).convert("L").resize((54, 96))
-        top = im.crop((0, 0, 54, 70))                  # above the caption band
-        sd = ImageStat.Stat(top).stddev[0]
-        if sd < 9.0:
-            bad.append((i / fps, sd))
+def scan(clip, step=1, fps=24, expected=None):
+    folder = Path(clip) / "frames"
+    files = sorted(folder.glob("*.png"))
+    if not files or (expected is not None and len(files) != expected):
+        raise ValueError(f"Missing frames: found {len(files)}, expected {expected or 'a sequence'}")
+    if any(f.name != f"{i:04d}.png" for i, f in enumerate(files, 1)):
+        raise ValueError("Frame sequence must start at 0001.png without gaps")
     runs = []
-    for t, sd in bad:
-        if runs and t - runs[-1][1] <= step / fps + 0.01:
-            runs[-1][1] = t
-        else:
-            runs.append([t, t])
+    for i in range(0, len(files), step):
+        with Image.open(files[i]) as src:
+            im = src.convert("L").resize((54, 96))
+        if ImageStat.Stat(im.crop((0, 0, 54, 70))).stddev[0] < 9:
+            t = i / fps
+            if runs and t - runs[-1][1] <= step / fps + 0.001:
+                runs[-1][1] = t
+            else:
+                runs.append([t, t])
     return runs
 
 
-if __name__ == "__main__":
-    runs = scan(sys.argv[1])
+def require(clip, fps=24, expected=None):
+    runs = scan(clip, fps=fps, expected=expected)
     for a, b in runs:
-        print("FRAME %.1f-%.1fs: almost a single flat colour (camera inside something, or aimed at nothing)" % (a, b))
+        print(f"FRAME {a:.3f}-{b:.3f}s: almost a single flat colour")
     print(len(runs), "empty-frame problem(s)")
+    if runs:
+        raise ValueError("Correct blank frames before encoding")
+
+
+if __name__ == "__main__":
+    try:
+        require(sys.argv[1])
+    except (ValueError, OSError) as err:
+        sys.exit(str(err))

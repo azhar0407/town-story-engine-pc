@@ -118,12 +118,12 @@ def _whisper_aligner():
     return align
 
 
-def aligner():
+def aligner(*, strict=False):
     try:
         from pocketsphinx import Decoder
     except ImportError:
         return _whisper_aligner()
-    d = Decoder(samprate=16000, loglevel="FATAL", beam=1e-300, wbeam=1e-200, pbeam=1e-300, maxhmmpf=-1, maxwpf=-1)
+    d = Decoder(samprate=16000, loglevel="FATAL", fsgusefiller=False) if strict else Decoder(samprate=16000, loglevel="FATAL", beam=1e-300, wbeam=1e-200, pbeam=1e-300, maxhmmpf=-1, maxwpf=-1)
     L = dict(a="AE", b="B", c="K", d="D", e="EH", f="F", g="G", h="HH", i="IH", j="JH", k="K", l="L", m="M", n="N", o="OW",
              p="P", q="K", r="R", s="S", t="T", u="AH", v="V", w="W", x="K S", y="Y", z="Z")
     DG = dict(sh="SH", ch="CH", th="TH", ph="F", ck="K", ng="NG", ee="IY", oo="UW", ou="AW", ow="OW", ai="EY", ay="EY",

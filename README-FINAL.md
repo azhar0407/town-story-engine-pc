@@ -23,9 +23,13 @@ gambar lineup bundel hanya untuk referensi arsip.
 
 ## Staging
 
-## Pemeriksaan perangkat V46–V55.1
+## Pemeriksaan perangkat V46–V55.2
 
 Baca [panduan render](bounce/RENDER55.md). Sebelum produksi jalankan `python make_video.py hardware` dan `python make_video.py optimize` pada perangkat tujuan. Periksa estimasi ruang disk setelah penyelarasan. Verifikasi bukti `v55` per beat dan hasil perbandingan referensi. Periksa peringatan `v54` pada MP4 akhir. Laporkan waktu dan profil aktual serta setiap pemulihan render.
+
+## Bukti produksi V55.2
+
+Ikuti [panduan validasi](bounce/VALIDATION55.md). Rekaman lama yang belum terverifikasi memerlukan `voice <clip> --redo`. Periksa `audio/voice55.json`. Semua interval kata harus terurut tanpa tumpang tindih. Preview wajib memiliki check terkini. Final dan post memerlukan `preview55.json`. Jalankan `python make_video.py audit <clip>` setelah ekspor. Periksa `production_audit.json` dan semua peringatan sebelum menyerahkan video.
 
 ## Pengawasan produksi
 

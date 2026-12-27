@@ -101,8 +101,10 @@ python tools/check_production.py
 python tools/check_world35.py
 ```
 
-## Pemeriksaan V55.1
+## Pemeriksaan V55.2
 
 Verifikasi nama pembicara dan waktu dialog pada kutipan. Pengenalan atribusi memakai pola bahasa Inggris. Catatan tertulis tanpa pembicara dibaca Noir. Urutan waktu yang mundur, durasi kata tidak sah dan ketidaksesuaian naskah harus diperbaiki sebelum final.
 
-Periksa `slots_filled`, `slots_validated`, `slots_paired`, `data_ready` dan `comparison_ready` di `audience45.json`. Untuk membandingkan kelompok, semua 12 episode perlu genre yang cocok, durasi sesuai kelompok, nilai stayed dan APV serta `--window-days` positif yang berlaku sama untuk semua baris. Stayed dapat dihitung dari swiped. Pastikan sendiri rentang waktu ekspor CSV benar. Nilai seri dapat menghasilkan eksperimen lengkap tanpa pemenang.
+Periksa `slots_filled`, `slots_validated`, `slots_paired`, `data_ready` dan `comparison_ready` di `audience45.json`. Untuk membandingkan kelompok, semua 12 episode perlu jumlah penayangan positif, genre yang cocok, durasi sesuai kelompok, nilai stayed dan APV serta `--window-days` positif yang berlaku sama untuk semua baris. Stayed dapat dihitung dari swiped. Pastikan sendiri rentang waktu ekspor CSV benar. Nilai seri dapat menghasilkan eksperimen lengkap tanpa pemenang.
+
+Baris tanpa `views` atau dengan nol penayangan tetap terlihat dalam laporan dan dihitung pada `excluded_views`. Mesin mengecualikannya dari rekomendasi dan sinyal penurunan retensi. Ketika eksperimen belum lengkap, rekomendasi kelompok dan rentang durasi ditahan. Impor ulang laporan lama sebelum membuat episode baru. Riwayat yang sudah dibekukan pada episode berjalan tetap dipertahankan.

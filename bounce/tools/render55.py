@@ -31,7 +31,7 @@ M = 1024**2
 VERSIONS = list(range(46, 56))
 
 
-REVISION = "55.1"
+REVISION = "55.2"
 
 
 def sha(path):

@@ -115,6 +115,8 @@ def inspect(folder, video=None, resolution=(1080,1920)):
                     break
                 count += 1
                 tiny = cv2.resize(im,(144,256),interpolation=cv2.INTER_AREA)
+                if cv2.cvtColor(tiny[:180],cv2.COLOR_BGR2GRAY).std()<2:
+                    flag("blank","near-uniform decoded picture",1)
                 if count / fps <= 3.0:
                     opening_frames.append(tiny)
                 # Flag sustained near-white clipping in visible face regions, not bright backgrounds.

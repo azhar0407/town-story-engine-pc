@@ -1,4 +1,4 @@
-"""Prepare an external voiceover: tighten pauses, speed to a target length, force-align every word.
+"""Prepare a verified production take or an archived voiceover: tighten pauses, speed to a target length, force-align every word.
 
     python bounce/tools/vo_prep.py <clip_dir> <script.txt> [target_seconds=auto] [max_pause=0.22]
 
@@ -23,7 +23,17 @@ clip, script = sys.argv[1], sys.argv[2]
 target = float(sys.argv[3]) if len(sys.argv) > 3 else None
 maxp = float(sys.argv[4]) if len(sys.argv) > 4 else 0.22
 A = os.path.join(clip, "audio")
-raw = sorted(os.path.join(A, f) for f in os.listdir(A) if f.startswith("vo_raw"))[0]
+from pathlib import Path
+import voice55
+import render55 as R
+current=not historical(clip)
+if current:
+    if Path(script).resolve()!=(Path(clip)/"script.txt").resolve():
+        sys.exit("Use the episode script to align narration")
+    receipt=voice55.verify(clip)
+    raw=os.path.join(A,"vo_raw.mp3")
+else:
+    raw=sorted(os.path.join(A,f) for f in os.listdir(A) if f.startswith("vo_raw"))[0]
 SR = N.SR
 
 
@@ -70,11 +80,19 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a", "atempo
                 "-ac", "1", out48], check=True)
 a = read(out48, SR)
 dur = len(a) / SR
-T = align(a, toks)
-miss = sum(x is None for x in T)
-T = N.fill(T, toks, dur)
-json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3)),
-          open(os.path.join(clip, "timings.json"), "w"), indent=0)
+if current:
+    tm=voice55.measure(a,toks)
+    miss=0
+else:
+    T=align(a,toks)
+    miss=sum(x is None for x in T)
+    T=N.fill(T,toks,dur)
+    tm=dict(words=toks,times=[[round(s,3),round(e,3)] for s,e in T],duration=round(dur,3))
+R.atomic(Path(clip)/"timings.json",tm)
+if current:
+    if voice55.verify(clip)!=receipt:
+        sys.exit("Narration changed during preparation")
+    R.atomic(voice55.receipt(clip),voice55.evidence(clip,prepared=True))
 
 print("raw %.1fs  tidy %.1fs  speed %.3f  final %.1fs  words %d  unaligned %d" % (
     len(read(raw, SR)) / SR, d0, speed, dur, len(toks), miss))

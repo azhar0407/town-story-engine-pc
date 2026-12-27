@@ -20,15 +20,15 @@ def legacy(folder):
 
 def fingerprint(folder):
     root = Path(folder)
+    project = Path(__file__).resolve().parents[2]
     h = hashlib.sha256()
-    for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"world_snapshot.json", root/"story_snapshot.json", root/"script.txt", root/"captions.json", dialogue_file(root)):
+    for path in (root/"plan.json", root/"story.py", root/"timings.json", root/"world_snapshot.json", root/"story_snapshot.json", root/"script.txt", root/"captions.json", root/"audio/voice55.json", root/"audio/vo_raw.mp3", dialogue_file(root)):
         h.update(hashlib.sha256(path.read_bytes() if path.exists() else b"").digest())
     raw = json.loads((root/"plan.json").read_bytes())
     if resolve(raw, root).get("acting_version") in (7,8,9,10,11):
         for module in ("acting_v7.py", "review_v7.py"):
             h.update(Path(__file__).with_name(module).read_bytes())
     if resolve(raw, root).get("acting_version") in (8,9,10,11):
-        project = Path(__file__).resolve().parents[2]
         for module in ("bounce/tools/acting_v8.py","bounce/tools/camera_v8.py",
                        "bounce/tools/review_v8.py","audio_tools/delivery_v8.py",
                        "bounce/render/blender_render.py"):
@@ -47,6 +47,7 @@ def fingerprint(folder):
         if not historical(folder):
             import render55
             h.update(render55.assets().encode())
+            h.update((project/"make_video.py").read_bytes())
         for path in cinematic.dependencies():
             h.update(path.read_bytes())
     return h.hexdigest()
@@ -56,9 +57,8 @@ def compare(timing, heard):
     norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())
     words = [norm(w) for w in timing["words"]]
     times = timing["times"]
-    if not words or len(words)!=len(times) or any(
-            not 0<=a<=b<=timing["duration"]+.1 or (i and a<times[i-1][0])
-            for i,(a,b) in enumerate(times)):
+    from story45 import valid_timing
+    if not valid_timing(timing,len(words)):
         raise ValueError("invalid word intervals")
     matcher = difflib.SequenceMatcher(None,words,[norm(w) for w,t in heard],autojunk=False)
     errors = [abs(times[i+k][0]-heard[j+k][1]) for i,j,n in matcher.get_matching_blocks()
@@ -82,11 +82,14 @@ def pcm(path):
 
 
 def alignment(folder, plan):
+    if not historical(folder):
+        import voice55
+        voice55.verify(folder,prepared=True)
     from faster_whisper import WhisperModel
     audio = dialogue_file(folder)
     timing = json.loads((Path(folder)/"timings.json").read_bytes())
     script = " ".join(b["text"] for b in plan["beats"])
-    if re.sub(r"\W","",script.lower()) != re.sub(r"\W","","".join(timing["words"]).lower()):
+    if script.split()!=timing["words"]:
         raise ValueError("timed transcript differs from plan")
     from story45 import valid_timing, words
     if not valid_timing(timing,len(script.split())):
@@ -97,6 +100,8 @@ def alignment(folder, plan):
     if plan.get("story",{}).get("slot"):
         from audience45 import experiment
         slot = experiment()[plan["story"]["slot"]-1]
+        if plan["story"].get("genre")!=slot["genre"]:
+            raise ValueError("genre does not match experiment slot")
         low, high = slot["range_seconds"]
         if not low <= timing["duration"] <= high:
             raise ValueError("recording outside experiment duration")
@@ -110,6 +115,8 @@ def alignment(folder, plan):
     if caption_path.exists():
         captions = json.loads(caption_path.read_bytes())
         captions["duration"] = timing["duration"]
+        if not valid_timing(captions,len(captions.get("words",[]))):
+            raise ValueError("invalid caption timing")
         alternate = compare(captions,heard)
         print("CAPTION ALIGNMENT",alternate)
         for key in result:
@@ -269,7 +276,12 @@ def audit(folder,plan,final=False, *, static_codes=None):
             errors.append("run a fresh V25 preview covering every beat")
         if not historical(folder) and [row.get("beat") for row in review.get("v45",[])] != list(range(len(plan.get("beats",[])))):
             errors.append("run a fresh V45 preview covering every beat")
-        if not historical(folder) and [row.get("beat") for row in review.get("v55",[]) if row.get("revision")=="55.1"] != list(range(len(plan.get("beats",[])))):
+        import render55
+        if not historical(folder):
+            from validation55 import approved_preview
+            if not approved_preview(folder,signature):
+                errors.append("run a complete V55.2 preview with passing frame and video QC")
+        if not historical(folder) and [row.get("beat") for row in review.get("v55",[]) if row.get("revision")==render55.REVISION] != list(range(len(plan.get("beats",[])))):
             errors.append("run a fresh V55 preview covering every beat")
         if (review.get("source")!=signature or review.get("checked_beats")!=len(plan.get("beats",[]))
                 or review.get("production_errors") or review.get("v6",{}).get("errors")):

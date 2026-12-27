@@ -5,7 +5,7 @@ import json
 import wave
 
 
-def speech(path):
+def speech(path, phrase=b"Look over here."):
     import espeakng_loader as engine
 
     lib = engine.load_library()
@@ -21,7 +21,6 @@ def speech(path):
         return 0
 
     lib.espeak_SetSynthCallback(collect)
-    phrase = b"Look over here."
     if lib.espeak_Synth(phrase, len(phrase) + 1, 0, 1, 0, 1, None, None):
         raise RuntimeError("Cannot generate phone fixture")
     with wave.open(str(path), "wb") as out:

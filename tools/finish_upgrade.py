@@ -71,6 +71,13 @@ def main():
         if path.suffix.lower() == ".py":
             compile(path.read_bytes(), name, "exec")
     subprocess.run([sys.executable, "setup_check.py"], cwd=ROOT, check=True)
+    baseline = {name: (ROOT/name).read_bytes() for name in files}
+    subprocess.run([sys.executable, "tools/release_tests.py"], cwd=ROOT, check=True)
+    require(all((ROOT/name).read_bytes()==baseline[name] for name in files),
+            "Reviewed files changed while testing. Review the new diff.")
+    require(not run("git","diff","--cached","--name-only"), "Staged changes appeared while testing.")
+    require(api("/commits/main", ".sha") == run("git","rev-parse","HEAD"),
+            "Remote main changed during tests. Reconcile before publishing.")
     run("git", "--literal-pathspecs", "add", "--", *files)
     staged = set(run("git", "diff", "--cached", "--name-only").splitlines())
     require("README.md" in staged and staged <= set(files), "Check staged paths and README update.")
