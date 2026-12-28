@@ -1,4 +1,4 @@
-"""V46–V65. Local machine measurements, EEVEE throughput and episode planning."""
+"""V46–V80. Local machine measurements, EEVEE throughput and episode planning."""
 
 import hashlib
 import json
@@ -30,10 +30,10 @@ sys.path.insert(0, str(B.parent))
 import settings
 
 M = 1024**2
-VERSIONS = list(range(46, 66))
+VERSIONS = list(range(46, 81))
 
 
-REVISION = "65.1"
+REVISION = "80"
 
 
 def sha(path):
@@ -204,7 +204,12 @@ def telemetry(path):
         ]
     except (OSError, AttributeError):
         temps = []
+    try:
+        power=psutil.sensors_battery()
+    except (AttributeError, OSError, psutil.Error):
+        power=None
     return dict(
+        battery=bool(power and not power.power_plugged),
         cpu_percent=psutil.cpu_percent(),
         cpu_temp=max(temps, default=None),
         ram_mib=total // M,
@@ -387,7 +392,7 @@ def hardware(folder):
     return h
 
 
-def workload(folder, jobs, threads, probe=False):
+def workload(folder, jobs, threads, probe=False, *, route="native", environment=None, timeout=900):
     scene = None if probe else benchmark_scene(folder / "scene")
 
     def single(n):
@@ -408,7 +413,8 @@ def workload(folder, jobs, threads, probe=False):
             cmd.append("probe")
         else:
             cmd.append(str(scene))
-        p = subprocess.run(cmd, capture_output=True, timeout=900)
+        if route=="xvfb": cmd=["xvfb-run","-a",*cmd]
+        p = subprocess.run(cmd, capture_output=True, timeout=timeout,env=dict(os.environ,**(environment or {})))
         result = read(out / "results.json")
         if p.returncode or not result:
             raise RuntimeError((p.stdout + p.stderr)[-900:].decode(errors="replace"))
@@ -464,6 +470,7 @@ def engine():
             for p in [
                 B / "run.py",
                 B / "tools/adaptive65.py",
+                *sorted((B / "tools").glob("*80.py")),
                 *sorted((B / "render").glob("*.py")),
                 *sorted((B / "tools").glob("*55.py")),
             ]
@@ -678,7 +685,14 @@ def estimate(plan, counts, cfg, records, stage="final", minimum=0, budget=None):
         rows.append(dict(beat=i, location=location, actors=actors, props=props, cost=cost,
                          tier=tier, frames=n, key_beat=bool(b.get("key_beat"))))
     limit = cfg.get("budget_seconds") if budget is None else budget
-    result = A.schedule(rows, cfg, records, stage, minimum, limit)
+    if cfg.get("mode")=="auto":
+        if __package__:
+            from .universal80 import plan as select
+        else:
+            from universal80 import plan as select
+        result=select(rows,cfg,records,stage)
+    else:
+        result = A.schedule(rows, cfg, records, stage, minimum, limit)
     return dict(revision=REVISION, segments=rows, estimated_disk_mib=sum(counts)*5, **result)
 
 
@@ -727,6 +741,9 @@ def finish(folder, clip, cfg, run, qc, quality, samples):
         cpu=cfg["hardware"]["cpu"],
         profile=cfg["profile"],
         episode=clip.name,
+        mode=cfg.get("mode","adaptive" if "calibration" in cfg else "quick"),
+        shading=cfg.get("render_quality") if quality=="final" else "preview",
+        encoder=qc.get("encoder"),
         quality=quality,
         samples=max((s.get("samples",samples) for s in run["segments"]), default=samples),
         budget_seconds=read(clip / "estimate55.json", {}).get("budget_seconds"),

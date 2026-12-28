@@ -19,6 +19,9 @@ for line in sys.stdin:
         sys.argv = ["blender", "--", *job["args"]]
         runpy.run_path(str(base / "blender_render.py"), run_name="__main__")
         result = {"ok": True}
+        if job.get("verify_renderer"):
+            import gpu
+            result["renderer"] = gpu.platform.renderer_get()
     except BaseException:
         result = {"ok": False, "error": traceback.format_exc()[-1600:]}
     finally:

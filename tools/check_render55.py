@@ -57,7 +57,7 @@ class RenderTests(unittest.TestCase):
         self.plan = dict(segments=self.rows, estimated_seconds=13)
 
     def test_required(self):
-        self.assertEqual(production_plan({}, self.clip)["render_version"], 65)
+        self.assertEqual(production_plan({}, self.clip)["render_version"], 80)
         for v in (None, False, 54, 56):
             with self.assertRaisesRegex(ValueError, "render_version"):
                 production_plan(dict(render_version=v), self.clip)

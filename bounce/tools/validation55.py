@@ -34,6 +34,22 @@ class Audit:
         atexit.register(self.interrupted)
 
     def save(self):
+        checks = self.report["checks"]
+        critical = list(self.report.get("errors") or checks.get("preflight", {}).get("errors", []))
+        if self.report["status"] in ("failed", "blocked", "failed_or_interrupted"):
+            critical.append(self.report.get("reason", self.report["status"]))
+        warnings = list(self.report.get("warnings", []))
+        warnings.extend(checks.get("hardware", {}).get("warnings", []))
+        if checks.get("storage", {}).get("warning"):
+            warnings.append("Disk estimate exceeds free space")
+        if checks.get("encoding", {}).get("failed") or "encoder_qc_retry" in checks:
+            warnings.append("Encoder fallback used")
+        if "renderer_retry" in checks:
+            warnings.append("Renderer fallback used")
+        self.report["qc_levels"] = dict(
+            critical=critical, warning=warnings,
+            info=dict(stage=self.report["stage"], revision=R.REVISION),
+        )
         R.atomic(self.path, dict(self.report, updated=time.time()))
 
     def interrupted(self):

@@ -13,7 +13,7 @@ Grandma Rose dan Mayor Grant yang boleh tampil, termasuk di latar. Pertahankan k
 Principal Cole dan semua identitas visual resmi. Cast lama termasuk Milo, Mia, Jax, Nora,
 Ben, Zoe lama dan semua karakter bundel lain sudah pensiun. Jangan ubah episode arsip.
 
-Gunakan [QUICK V65.1](bounce/RENDER55.md) untuk produksi baru. Preview 540×960 dan final 1080×1920 sama-sama memakai 24 fps, 1 sample, `quality preview` dan 2 jobs. Pemeriksaan perangkat berjalan otomatis. Pilih kalibrasi adaptif hanya jika diminta.
+Gunakan [AUTO V80](bounce/UNIVERSAL80.md) untuk produksi baru. Preview 540×960 dan final 1080×1920 memakai 24 fps. Mesin memilih profil sesuai renderer aktif. QUICK untuk llvmpipe memakai 1 sample, kualitas preview dan maksimal 2 jobs. Pilih kalibrasi adaptif hanya jika diminta.
 
 Setiap produksi wajib menjalankan [Story V36–V45](bounce/STORY45.md). Tinjau `story_report.html` sebelum dan sesudah penyelarasan audio. Target awal 65 detik dalam rentang 55–75 detik. Ikuti rentang genre atau slot eksperimen bila dipilih. Pertahankan naskah manual, periksa pengulangan dan pastikan pembukaan terlihat jelas dalam tiga detik pertama.
 

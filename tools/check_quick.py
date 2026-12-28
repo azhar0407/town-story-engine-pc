@@ -1,4 +1,4 @@
-"""Default export must keep preview shading without skipping delivery checks."""
+"""QUICK export must keep preview shading without skipping delivery checks."""
 
 import runpy
 import sys
@@ -43,7 +43,7 @@ class Quick(unittest.TestCase):
                 [],
                 ["--samples", "1", "--quality", "preview", "--jobs", "2"],
             ):
-                args = self.cli(stage, *flags)
+                args = self.cli(stage, "--mode", "quick", *flags)
                 self.assertNotIn("--adaptive", args)
                 for k, v in [
                     ("--res", size),
@@ -114,7 +114,7 @@ class Quick(unittest.TestCase):
             self.clip / "check55.json",
             dict(problems=0, source="fixture", revision=R.REVISION),
         )
-        args = self.cli("final")
+        args = self.cli("final","--mode","quick")
         script = ROOT / "bounce/tools/story_render.py"
         with (
             patch.object(sys, "argv", [str(script), str(self.clip), *args]),

@@ -45,7 +45,7 @@ def edge(text, voice, speed, out_dir):
     import edge_tts
     rate = "%+d%%" % round((speed - 1.0) * 100)
     path = os.path.join(out_dir, "vo_raw.mp3")
-    asyncio.run(edge_tts.Communicate(text, voice, rate=rate).save(path))
+    asyncio.run(asyncio.wait_for(edge_tts.Communicate(text, voice, rate=rate).save(path),timeout=180))
     if os.path.getsize(path) < 2000:
         raise RuntimeError("Microsoft sent back an empty voice file")
     return path
@@ -118,7 +118,15 @@ def make(clip, provider=None, voice=None, speed=None):
             os.makedirs(folder, exist_ok=True)
             with TemporaryDirectory(dir=folder) as temp:
                 from bounce.tools import voice55
-                path = edge(text,voice55.VOICE,speed,temp)
+                import time
+                for attempt in range(3):
+                    try:
+                        path=edge(text,voice55.VOICE,speed,temp)
+                        break
+                    except Exception as exc:
+                        if attempt==2:
+                            raise RuntimeError("Edge Andrew unavailable after 3 attempts. Previous take preserved. Retry voice or produce when online.") from exc
+                        time.sleep(2**attempt)
                 output = os.path.join(folder,"vo_raw.mp3")
                 voice55.publish_take(clip,path,text)
             print("Voice made with free edge-tts en-US-AndrewNeural")

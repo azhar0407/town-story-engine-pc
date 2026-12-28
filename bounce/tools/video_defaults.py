@@ -133,8 +133,8 @@ def resolve(plan,clip=None):
                     settings.setdefault("cinematic", True)
                     settings.setdefault("world_version", 35)
                     settings.setdefault("story_version", 45)
-                    if settings.get("render_version", 55) == 55:
-                        settings["render_version"] = 65
+                    if settings.get("render_version", 55) in (55,65):
+                        settings["render_version"] = 80
         if "beats" in plan:
             settings["cast"] = {"hero": "noir", **plan.get("cast", {})}
             settings.setdefault("narrator", "noir")
@@ -157,8 +157,8 @@ def production_requirements(plan):
         active = features(plan)
     except ValueError:
         active = set()
-    if plan.get("render_version") != 65:
-        yield "render_version", "use Render Intelligence V46–V65"
+    if plan.get("render_version") != 80:
+        yield "render_version", "use Render Intelligence V46–V80"
     if plan.get("story_version") != 45:
         yield "story_version", "use Story V36–V45"
     if plan.get("world_version") != 35:

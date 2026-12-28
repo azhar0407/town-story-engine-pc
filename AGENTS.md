@@ -26,12 +26,14 @@ Start the first sentence with “In this town” and end the title with “in Th
 Use free English edge-tts en-US-AndrewNeural only. No ElevenLabs, paid voices or
 Indonesian dub. Target 55–75 seconds by default (65 seconds), or use the genre or experiment range (30–150 seconds). Align real narration audio to
 words before staging captions, gestures, peaks, flight or sound. Never estimate timings.
-Require [Render Intelligence V46–V65](bounce/RENDER55.md) for every new production.
-Use QUICK V65.1 by default. Hardware inventory runs automatically. Keep preview at
-540x960 and final at 1080x1920, both at 24 fps, 1 sample, preview shading and 2 jobs.
-Run check, preview, inspection, final and audit. Only run benchmarks, adaptive
-sampling or high-sample reference renders when requested. Check storage, v55
-evidence on every beat, monitor55.json and final_qc.json. Report any warnings.
+Require [Render Intelligence V46–V80](bounce/UNIVERSAL80.md) for every new production.
+Use AUTO by default. Let the short Blender probe choose local shading, samples and jobs.
+Keep preview at 540x960 and final at 1080x1920, both at 24 fps. Software rendering
+uses QUICK with one sample, preview shading and up to two jobs. Reserve full
+adaptive calibration and high-sample references for explicit requests.
+Run check, preview, inspection, final and audit. The produce command can resume
+these stages. Review production80.json, storage, v55 evidence on every beat,
+monitor55.json and final_qc.json. Report all warnings.
 
 Match actions, counts, props, sets and expressions literally. Never stage token actions
 to satisfy a check. Negated actions must not be performed. Use native teleport with
@@ -41,7 +43,7 @@ Target peak error ≤0.15 s, important holds 0.7–1.5 s, mean shots 0.9–1.2 s
 For V8, ensure pointing matches the narrated hand, target and count. For V9 and V10, check action ownership, word timing, travel completion, physical contacts, props and world-space shadows on the rendered timeline. Review projected visibility and never waive a failed action as a token action.
 
 Run check and preview. A failing check blocks preview, final and post. Require a current
-check55.json and V65.1 stamps. Require the Andrew receipt in audio/voice55.json and matching preview55.json before final or post. Run python make_video.py audit <clip> after export and review production_audit.json. Review motion55, action peaks
+check55.json and V80 stamps. Require the Andrew receipt in audio/voice55.json and matching preview55.json before final or post. Run python make_video.py audit <clip> after export and review production_audit.json. Review motion55, action peaks
 and the decoded MP4. Never waive missing narration evidence or approve silent audio.
 See [V55.2 validation](bounce/VALIDATION55.md). Visual QC is token-budgeted (see below): rely on the
 programmatic checks first (`make_video.py check`, `visual_review.json` warnings,

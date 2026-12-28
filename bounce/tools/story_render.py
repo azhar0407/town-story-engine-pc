@@ -35,6 +35,8 @@ import hashlib
 import time
 from pathlib import Path
 import render55 as R
+import universal80 as U
+import io80
 import dispatch55 as D
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +50,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("clip")
 ap.add_argument("--res", default="540x960")
 ap.add_argument("--samples", type=int)
+ap.add_argument("--mode", choices=["auto","quick","adaptive"],default="auto")
 ap.add_argument("--adaptive", action="store_true")
 ap.add_argument("--budget-seconds",type=float)
 ap.add_argument("--quality", choices=["preview","final"])
@@ -122,32 +125,28 @@ if managed:
         args.quality=R.read(folder55/"segs/0/render_stamp.json",{}).get("quality")
         if args.quality not in ("preview","final"):
             sys.exit("Missing render stamp. Run final before post.")
-    tuned=args.adaptive or args.budget_seconds is not None or args.quality=="final" or (args.samples or 1)>1
+    mode="adaptive" if args.adaptive or args.budget_seconds is not None or (not args.only_post and (args.quality=="final" or (args.samples or 1)>1)) else args.mode
     if args.only_post:
-        tuned=args.quality=="final"
+        mode=R.read(folder55/"segs/0/render_stamp.json",{}).get("mode","adaptive")
     if args.samples is None:
-        args.samples=(6 if final_export else 0) if tuned else 1
+        args.samples=(6 if final_export else 0) if mode=="adaptive" else 1
     if args.samples<0 or args.jobs<1:
         sys.exit("Invalid render parameters")
-    if tuned and final_export and args.samples<6:
+    if mode=="adaptive" and final_export and args.samples<6:
         sys.exit("Adaptive final requires at least 6 samples")
-    if tuned and not args.only_post:
+    if args.only_post or mode=="quick":
+        cfg55=R.quick_profile(history55,args.jobs)
+    elif mode=="auto":
+        cfg55=U.profile(history55,args.jobs)
+    else:
         cfg55=R.prepare(history55)
         cfg55["jobs"]=min(cfg55["jobs"],args.jobs)
         if args.budget_seconds is not None:
             cfg55["budget_seconds"]=R.A.budget(args.budget_seconds)
-    else:
-        cfg55=R.quick_profile(history55,args.jobs)
-        if not tuned:
-            args.samples=1
-    args.quality="final" if final_export and tuned else "preview"
-    audit55.mark("hardware",dict(profile="POST" if args.only_post else cfg55["profile"],
-                                 renderer=cfg55["device"]["renderer"],quality=args.quality,jobs=cfg55["jobs"]))
-    if not final_export:
-        cfg55["textures"]=R.texture_cache(history55)
     if not args.only_post:
-        R.atomic(folder55/"run55.json",dict(quality=stage55,render_quality=args.quality,adaptive=tuned,
-            samples=args.samples,dof=args.dof,jobs=cfg55["jobs"],budget=cfg55["budget_seconds"],
+        R.atomic(folder55/"run55.json",dict(quality=stage55,mode=mode,adaptive=mode=="adaptive",
+            render_quality=cfg55.get("render_quality","final") if final_export else "preview",
+            samples=args.samples,dof=args.dof,jobs=cfg55["jobs"],requested_jobs=args.jobs,budget=cfg55["budget_seconds"],
             music_mood=args.music_mood,no_caption_highlight=args.no_caption_highlight))
 # Expressive clips depend on dialogue samples and inherited faces from prior beats.
 PERF_STAMP = {"fingerprint_version": 1} if ANIM_STYLE == "expressive" else {}
@@ -218,25 +217,14 @@ segs = list(range(len(story.SEGMENTS))) if not args.segs else [int(s) for s in a
 if managed:
     counts55=[b-a for _,t,u,*_ in story.SEGMENTS for a,b in [story.frames_of(t,u)]]
     staged55=dict(_plan,beats=[dict(beat,set=segment[3]) for beat,segment in zip(_plan["beats"],story.SEGMENTS)])
-    records=[r for r in R.history(history55,cfg55["key"]) if r.get("episode")!=folder55.name]
-    plan55=R.estimate(staged55,counts55,cfg55,records,stage55,args.samples)
-    if plan55["over_budget"] and not args.only_post:
-        print("V62 REVIEW Budget too short at required quality. Using fastest eligible settings.")
-    if not args.only_post:
-        audit55.mark("sampling65",plan55)
-        R.atomic(folder55/"estimate55.json",plan55)
-        print(cfg55["profile"],stage55,args.res,"quality",args.quality,"jobs",cfg55["jobs"],
-              "estimated seconds",plan55["estimated_seconds"] or "unknown","disk MiB",plan55["estimated_disk_mib"])
     assets55=R.assets()
     source55=audit55.report["source"]
     if source55!=policy.fingerprint(clip):
         sys.exit("Production inputs changed. Run check again.")
-    if not args.only_post and plan55["estimated_disk_mib"]+256 > R.telemetry(folder55)["disk_mib"]:
-        print("V55 REVIEW Estimated disk use exceeds free space. Cached frames may reduce the requirement.")
-    stamps55=[dict(revision=R.REVISION,assets=assets55,res=args.res,samples=plan55["segments"][i]["planned_samples"],quality=args.quality,dof=args.dof,fps=FPS,
-        anim_style=ANIM_STYLE,versions=R.VERSIONS,device=cfg55["device"],
-        segment_fingerprint=segment_fingerprint(_plan,story.SEGMENTS,i,PERF_INPUTS))
-        for i in range(len(counts55))]
+    io80.reclaim(folder55)
+    disk=io80.storage(folder55,sum(counts55),final_export)
+    audit55.mark("storage",disk)
+    if disk["warning"]: print("REVIEW Disk estimate exceeds available space. Monitor free space.")
     if not args.only_post:
         import atexit
         def interrupted55():
@@ -246,18 +234,58 @@ if managed:
                 R.failure(history55,folder55,cfg55,current)
         atexit.register(interrupted55)
         R.atomic(folder55/"monitor55.json",dict(pid=os.getpid(),status="starting",updated=time.time()))
-        run55=D.dispatch(folder55,cfg55,plan55,segs,stamps55,args.force)
-        studio_cine.board(clip,len(story.SEGMENTS))
+    skipped=[]
+    while True:
+        if not args.only_post:
+            args.quality=cfg55.get("render_quality","final") if final_export else "preview"
+        reference=final_export and mode=="adaptive"
+        if not final_export:
+            cfg55["textures"]=R.texture_cache(history55)
+        audit55.mark("hardware",dict(mode=mode,profile="POST" if args.only_post else cfg55["profile"],
+                       renderer=cfg55["device"]["renderer"],quality=args.quality,jobs=cfg55["jobs"],
+                       warnings=cfg55.get("warnings",[]),fallback=skipped))
+        records=[r for r in R.history(history55,cfg55["key"]) if r.get("episode")!=folder55.name]
+        plan55=R.estimate(staged55,counts55,cfg55,records,stage55,args.samples)
+        stamps55=[dict(revision=R.REVISION,assets=assets55,res=args.res,mode=mode,reference_required=reference,
+            samples=plan55["segments"][i]["planned_samples"],quality=args.quality,dof=args.dof,fps=FPS,
+            anim_style=ANIM_STYLE,versions=R.VERSIONS,device=cfg55["device"],
+            segment_fingerprint=segment_fingerprint(_plan,story.SEGMENTS,i,PERF_INPUTS))
+            for i in range(len(counts55))]
+        if args.only_post: break
+        if plan55["over_budget"]: print("V62 REVIEW Budget too short at required quality.")
+        audit55.mark("sampling65",plan55)
+        R.atomic(folder55/"estimate55.json",plan55)
+        print(cfg55["profile"],stage55,args.res,"quality",args.quality,"jobs",cfg55["jobs"],
+              "estimated seconds",plan55["estimated_seconds"] or "unknown","disk MiB",disk["estimate_mib"],flush=True)
+        try:
+            run55=D.dispatch(folder55,cfg55,plan55,segs,stamps55,args.force)
+            studio_cine.board(clip,len(story.SEGMENTS))
+            break
+        except U.RendererFailure as exc:
+            if mode!="auto" or args.segs: raise
+            skipped.append(cfg55["route"])
+            audit55.mark("renderer_retry",str(exc)[-400:])
+            R.failure(history55,folder55,cfg55,R.read(folder55/"monitor55.json",{}))
+            cfg55=U.profile(history55,args.jobs,skip=skipped)
+            R.atomic(folder55/"run55.json",dict(R.read(folder55/"run55.json"),jobs=cfg55["jobs"],
+                render_quality=cfg55["render_quality"] if final_export else "preview"))
+            print("REVIEW Switching renderer. Incompatible segments will be redrawn.",flush=True)
     if source55!=policy.fingerprint(clip) or assets55!=R.assets():
         sys.exit("Production inputs changed while rendering. Check the plan and resume.")
+    if args.only_post:
+        first=R.read(folder55/"segs/0/render_stamp.json",{})
+        for stamp in stamps55:
+            stamp.update(device=first.get("device"),dof=first.get("dof"))
     for i,stamp in enumerate(stamps55):
         path=folder55/"segs"/str(i)
         prior=R.read(path/"render_stamp.json",{})
-        required=set(stamp)-({"samples","dof","device"} if args.only_post else set())
+        required=set(stamp)-({"samples"} if args.only_post else set())
         if (any(stamp[k]!=prior.get(k) for k in required)
-            or (not tuned and (prior.get("samples")!=1 or prior.get("actual_samples")!=1))
-            or (final_export and tuned and prior.get("actual_samples",0)<6)
-            or not D.verified(path,counts55[i],prior,final_export and tuned)):
+            or (mode=="quick" and prior.get("actual_samples")!=1)
+            or (mode=="auto" and prior.get("actual_samples",0)<1)
+            or (mode=="auto" and prior.get("actual_samples")!=prior.get("samples"))
+            or (reference and prior.get("actual_samples",0)<6)
+            or not D.verified(path,counts55[i],prior,reference)):
             sys.exit(f"V55 invalid segment {i}. Run a complete render before assembly.")
     audit55.mark("segments_verified",len(counts55))
     audit55.mark("actual_samples",[R.read(folder55/"segs"/str(i)/"render_stamp.json")["actual_samples"]
@@ -447,15 +475,30 @@ D.retry(subprocess.run,[sys.executable, os.path.join(ROOT, "audio_tools", "mix.p
 post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
 silent = os.path.join(clip, "silent.mp4")
 progress55("encoding")
-D.retry(post.encode,fdir, silent, FPS)
-out = os.path.join(clip, "out.mp4")
+out = os.path.join(clip,"out.mp4")
 candidate = os.path.join(clip,"pending55.mp4") if managed else out
-D.retry(subprocess.run,["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
-                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", candidate], check=True, timeout=900)
+def encode80(software=False):
+    if managed:
+        result=io80.encode(fdir,silent,FPS,cfg55["hardware"],software)
+        audit55.mark("encoding",result)
+    else:
+        D.retry(post.encode,fdir,silent,FPS)
+        result=dict(encoder="libx264")
+    D.retry(subprocess.run,["ffmpeg","-v","error","-y","-i",silent,"-i",os.path.join(clip,"audio","final_audio.wav"),
+               "-c:v","copy","-c:a","aac","-b:a","192k","-shortest",candidate],check=True,timeout=900)
+    return result["encoder"]
+encoder=encode80()
 if _plan.get("acting_version") in (9,10,11):
     from final_qc import inspect
     progress55("decoding for QC")
-    qc55=inspect(clip,candidate,tuple(map(int,args.res.split("x"))))
+    try:
+        qc55=inspect(clip,candidate,tuple(map(int,args.res.split("x"))))
+    except ValueError:
+        if encoder=="libx264": raise
+        audit55.mark("encoder_qc_retry",encoder)
+        encoder=encode80(True)
+        qc55=inspect(clip,candidate,tuple(map(int,args.res.split("x"))))
+    qc55["encoder"]=encoder
     if managed:
         if source55!=policy.fingerprint(clip):
             sys.exit("Production inputs changed before publication. Run check again.")

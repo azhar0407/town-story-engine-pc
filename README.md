@@ -1,6 +1,6 @@
 # Town Story Engine
 
-![Versi V65.1](https://img.shields.io/badge/versi-V65.1-155E75)
+![Versi V80](https://img.shields.io/badge/versi-V80-155E75)
 ![Status produksi aktif](https://img.shields.io/badge/status-produksi_aktif-166534)
 ![Blender 4.2+](https://img.shields.io/badge/Blender-4.2%2B-B45309)
 ![Format 1080 × 1920](https://img.shields.io/badge/format-1080%C3%971920-4338CA)
@@ -23,7 +23,7 @@
 | Story V36–V45 | Memeringkat 30 ide, menawarkan tiga pembuka, memeriksa tempo dan pengulangan | `story_report.html` |
 | Acting V11 dan Cinematic V16–V25 | Mengatur reaksi, ekspresi, kamera, interaksi, tata cahaya dan suara | `studio.html`, `visual_review.json` |
 | World V26–V35 | Memilih lokasi, menata dekorasi, menjaga kesinambungan benda dan memvariasikan cuaca | `world_report.json` |
-| Render V46–V65 | Merender dengan 1 sample, mengatur antrean, memulihkan frame dan memeriksa MP4 | `estimate55.json`, `monitor55.json`, `final_qc.json` |
+| [Render V46–V80](bounce/UNIVERSAL80.md) | Memilih profil perangkat, mengatur antrean, memulihkan frame dan memeriksa MP4 | `estimate55.json`, `monitor55.json`, `final_qc.json` |
 
 **Hasil akhir** tersimpan di `bounce/clips/episode_41/out.mp4`. Contoh di halaman ini memakai nama `episode_41`. Ganti dengan nama folder baru yang unik. Gunakan nama yang sama di seluruh perintah episode itu.
 
@@ -78,11 +78,21 @@ python setup_check.py
 ffprobe -version
 ```
 
-Perbaiki setiap temuan `[MISSING]`. Mode QUICK memeriksa perangkat otomatis tanpa kalibrasi. Jika Blender tidak terdeteksi, isi lokasi aplikasi melalui `BLENDER` atau `blender` di `settings.json`. Lihat [contoh pengaturan](settings.example.json). Pertahankan pengaturan lokal dan kredensial di luar Git.
+Perbaiki setiap temuan `[MISSING]`. AUTO menguji renderer aktif dengan satu frame kecil per percobaan. Di Linux tanpa GPU, siapkan Mesa dengan llvmpipe dan bila diperlukan Xvfb serta xauth. Jika Blender tidak terdeteksi, isi lokasi aplikasi melalui `BLENDER` atau `blender` di `settings.json`. Lihat [contoh pengaturan](settings.example.json). Pertahankan pengaturan lokal dan kredensial di luar Git.
 
 ## Episode pertama
 
 **Sudah punya arsip?** Impor riwayat cerita dan dunia [sebelum membuat draf](#lokasi-dan-properti). Jika tersedia, masukkan juga [analitik](#analitik-youtube). Episode menyimpan acuan riwayat agar hasilnya konsisten selama produksi.
+
+**Jalur singkat dengan AUTO V80**. Pilih nama baru untuk episode baru.
+
+```sh
+python make_video.py produce episode_41
+```
+
+Mesin membuat draf jika diperlukan, memeriksa suara dan menjalankan tahap yang belum selesai. Jika ada masalah naskah atau staging, perbaiki temuan lalu ulangi perintah. Setelah preview, [periksa setiap beat](README-FINAL.md#pengawasan-produksi) dan isi `inspection.json`. Ulangi perintah yang sama untuk final dan audit. Periksa `bounce/clips/episode_41/out.mp4` serta `upload-packages/episode-41-upload-package.md` sebelum mengunggah sendiri. Status terakhir ada di `production80.json` dalam folder episode.
+
+Untuk menggunakan naskah sendiri dari awal, tambahkan `--script cerita.txt`. Ikuti langkah terpisah di bawah jika ingin menyunting draf sebelum membuat suara.
 
 **1. Buat draf dan tinjau ceritanya.**
 
@@ -126,7 +136,7 @@ Periksa video dan laporan QC akhir. Lengkapi `upload-packages/episode-41-upload-
 
 1. Baca [AGENTS.md](AGENTS.md), [AGENT.md](AGENT.md) dan [README-FINAL.md](README-FINAL.md). Gunakan [panduan teknis adegan](bounce/STORY_PIPELINE.md) dan panduan tiap modul di bawah.
 2. Verifikasi `git remote -v`, `gh repo view azhar0407/town-story-engine-pc --json visibility,defaultBranchRef`, `git fetch origin main` dan `git rev-parse HEAD origin/main`. Laporkan commit dan versi aktif. Pertahankan pekerjaan lokal saat menyelaraskan versi.
-3. Gunakan QUICK tanpa benchmark tambahan. Biarkan versi otomatis, gaya `expressive`, arahan `crush_jumps`, kamera otomatis, kesinambungan dan seluruh modul produksi tetap aktif.
+3. Gunakan AUTO tanpa kalibrasi berat. Biarkan versi otomatis, gaya `expressive`, arahan `crush_jumps`, kamera otomatis, kesinambungan dan seluruh modul produksi tetap aktif.
 4. Gunakan satu sesi per episode atau tahap besar. Baca hanya folder dan berkas yang diperlukan. Hindari pemindaian rekursif `bounce/` dan cache. Gunakan lembar kontak kecil untuk inspeksi.
 5. Laporkan kegagalan, peringatan dan pengecualian secara terbuka. Jangan membuat catatan inspeksi tanpa melihat gambar. Pisahkan produksi video dari publikasi perubahan mesin.
 
@@ -141,7 +151,7 @@ yang pernah ditolong Noir. Pilih durasi berdasarkan kekuatan cerita.
 
 Baca README.md, AGENTS.md, AGENT.md, README-FINAL.md dan panduan modul.
 Verifikasi GitHub, commit dan versi mesin terbaru tanpa menimpa pekerjaan
-lokal. Gunakan QUICK, 1 sample, quality preview dan 2 jobs pada kedua tahap.
+lokal. Gunakan AUTO sesuai perangkat aktif. Catat renderer, samples dan jobs.
 Gunakan riwayat episode yang tersedia.
 
 Tinjau 30 kandidat ide dan bandingkan tiga pembuka. Jika tema saya
@@ -161,7 +171,7 @@ Jalankan check, perbaiki temuan, lalu buat preview lengkap. Tinjau laporan
 dunia, kamera, render dan lembar kontak. Periksa setiap beat dan tulis
 inspection.json berdasarkan pengamatan nyata. Ulangi setelah revisi.
 
-Setelah lulus, render final 1080x1920 pada 24 fps dengan setelan QUICK.
+Setelah lulus, render final 1080x1920 pada 24 fps dengan profil AUTO.
 Pantau render dan pulihkan bila terputus.
 Jalankan audit setelah final. Baca production_audit.json dan final_qc.json.
 Periksa video akhir, suara dan caption. Lengkapi paket
@@ -208,9 +218,11 @@ Arsip tetap memakai konfigurasi aslinya. Gunakan nama baru untuk episode berikut
 
 ## Render adaptif
 
-[V55.2](bounce/VALIDATION55.md) berlaku otomatis pada produksi baru. Versi bawaan adalah `render_version` 65 dan Acting V11. Rencana produksi dengan nilai 55 otomatis memakai 65 saat dibaca. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
+[V55.2](bounce/VALIDATION55.md) berlaku otomatis pada produksi baru. Versi bawaan adalah `render_version` 80 dan Acting V11. Rencana produksi nonarsip dengan nilai 55 atau 65 otomatis memakai 80 saat dibaca. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
 
-**QUICK adalah bawaan V65.1**, termasuk untuk PC dan VM tanpa GPU khusus. Blender tetap memerlukan EEVEE yang berfungsi. Pemeriksaan perangkat berjalan otomatis tanpa benchmark. Gunakan perintah biasa tanpa opsi tambahan.
+**[AUTO V80](bounce/UNIVERSAL80.md) adalah mode bawaan.** Pada PC, laptop, VM atau cloud, mesin memeriksa CPU, RAM, daya, disk dan renderer Blender aktif. Uji singkat menentukan profil awal. Samples per adegan, kualitas Blender dan jumlah jobs menyesuaikan hasilnya. Resolusi dan 24 fps tetap. `--jobs` membatasi proses untuk satu perintah. Batas AUTO di `settings.json` memakai `auto_render_jobs` dengan nilai awal 6, terpisah dari `render_jobs` lama.
+
+**Profil QUICK untuk renderer software**. AUTO menggunakan setelan berikut saat mendeteksi llvmpipe. Untuk memilihnya sendiri tanpa uji render, jalankan `python make_video.py produce episode_41 --mode quick`.
 
 | Tahap | Resolusi 9:16 | FPS | Samples | Kualitas Blender | Jobs |
 |---|---|---|---|---|---|
@@ -219,7 +231,7 @@ Arsip tetap memakai konfigurasi aslinya. Gunakan nama baru untuk episode berikut
 
 Final menggambar ulang adegan pada resolusi penuh. Pemeriksaan frame, inspeksi, audio, sinkronisasi, MP4, cache dan pemulihan tetap aktif. Dua jobs adalah batas paralel. Mesin dapat mengurangi beban saat memori atau suhu tidak aman. Gunakan `--jobs 1` bila diperlukan. Periksa detail tipis dan kedipan saat meninjau hasil satu sample.
 
-**Opsional** — [mode adaptif V65](bounce/RENDER55.md#kalibrasi-v56v65) diaktifkan dengan `--adaptive` pada perintah yang dipilih. Mode ini dapat memerlukan kalibrasi lama dan memakai minimal 6 samples serta render referensi pada final. Meminta `--quality final`, lebih dari satu sample atau target waktu juga mengaktifkan mode ini. Untuk kembali ke QUICK dari pekerjaan adaptif lama, jalankan `preview` atau `final` tanpa opsi setelah pemeriksaan yang sesuai. `resume` mengikuti mode tersimpan.
+**Opsional** — [mode adaptif V65](bounce/RENDER55.md#kalibrasi-v56v65) diaktifkan dengan `--adaptive` pada perintah yang dipilih. Mode ini dapat memerlukan kalibrasi lama dan memakai minimal 6 samples serta render referensi pada final. Meminta `--quality final`, lebih dari satu sample atau target waktu juga mengaktifkan mode ini. Untuk kembali ke AUTO dari pekerjaan adaptif lama, jalankan `preview` atau `final` tanpa opsi setelah pemeriksaan yang sesuai. `resume` mengikuti mode tersimpan.
 
 Target waktu bersifat opsional. Contoh berikut menargetkan satu jam untuk antrean render final. Jalankan final hanya setelah check, preview dan inspeksi lulus.
 
@@ -260,9 +272,10 @@ Awali setiap baris tabel berikut dengan `python make_video.py`. Gunakan `python 
 | Perintah | Kegunaan |
 |---|---|
 | `audit episode_41` | Memeriksa bukti preview, laporan QC, sumber terkini, resolusi dan hash MP4 final |
+| `produce episode_41` | Mulai atau lanjutkan produksi. Pilih `--mode auto`, `--mode quick` atau `--mode adaptive`. Gunakan `--repair` untuk mengizinkan instalasi dependensi yang kurang |
 | `hardware` | Memeriksa sistem dan renderer EEVEE aktual |
 | `benchmark` | Mengukur ulang kemampuan render dan kualitas pada delapan kombinasi |
-| `optimize` | Memeriksa profil QUICK. Tambahkan `--adaptive` untuk kalibrasi V65 |
+| `optimize` | Memeriksa profil AUTO. Tambahkan `--adaptive` untuk kalibrasi V65 atau `--validate-cpu` untuk menguji kesesuaian visual Cycles |
 | `estimate episode_41` | Menghitung kebutuhan disk dan estimasi waktu jika ada riwayat yang cocok |
 | `monitor episode_41 --watch` | Menampilkan perkembangan langsung. Hapus `--watch` untuk satu laporan |
 | `resume episode_41` | Melanjutkan preview atau final dengan batas pekerjaan tersimpan. Tambahkan `--if-interrupted` untuk mengabaikan render yang sudah selesai |
@@ -285,6 +298,8 @@ Awali setiap baris tabel berikut dengan `python make_video.py`. Gunakan `python 
 Opsi tambahan meliputi `--samples`, `--jobs`, `--dof` untuk preview dan final, `--music-mood` dengan pilihan `playful`, `tense` atau `triumphant`, serta `--no-caption-highlight`. Gunakan `--force` hanya untuk menggambar ulang semua segmen. `--cinematic` dipertahankan untuk kompatibilitas. Semua modul sinematik sudah wajib.
 
 ## Kontrol kualitas
+
+Baca `qc_levels` di `production_audit.json`. Temuan `critical` menghentikan produksi. Tinjau `warning` meski ekspor lulus. Bagian `info` mencatat tahap dan revisi mesin.
 
 Baca [panduan validasi produksi](bounce/VALIDATION55.md). Mesin memeriksa seluruh frame sebelum pengodean dan membaca ulang hasil MP4. Laporan tahap terakhir ada di `production_audit.json`. Final dan post memerlukan `preview55.json` yang cocok dengan sumber serta inspeksi manual.
 
@@ -323,7 +338,7 @@ Hanya video dengan `views` positif yang berkontribusi pada rekomendasi. Impor ul
 |---|---|
 | Python tidak menemukan modul | Aktifkan lingkungan virtual, ulangi instalasi dependensi dan jalankan `python setup_check.py`. |
 | Blender gagal menjalankan EEVEE | Periksa driver, sesi grafis dan akses GPU. Uji kembali dengan `hardware`. CUDA saja tidak memastikan EEVEE bekerja. |
-| Render sangat lambat | Periksa apakah renderer memakai llvmpipe, lihat beban RAM dan GPU serta batas `render_jobs`. Pastikan profil QUICK aktif dan tidak ada opsi adaptif. |
+| Render sangat lambat | Jalankan `python make_video.py hardware`. Lihat renderer aktif, RAM, suhu dan jobs. Gunakan `--mode quick` bila perlu. |
 | Suara gagal atau tidak sesuai | Periksa koneksi, penyedia dan suara aktual. Pastikan Andrew digunakan sebelum melanjutkan. Cocokkan kata naskah dengan rencana, lalu gunakan `voice episode_41 --redo`. |
 | Pemeriksaan audio gagal | Periksa WAV, model Whisper `small`, `faster-whisper` dan `timings.json`. Periksa apakah pengunduhan model pertama berhasil. |
 | Disk penuh atau Blender berhenti | Pastikan proses lama berhenti. Sediakan ruang, lalu jalankan `python make_video.py resume episode_41`. Hindari dua render bersamaan pada folder yang sama. |
@@ -347,6 +362,8 @@ Hanya video dengan `views` positif yang berkontribusi pada rekomendasi. Impor ul
 | [V55.2](bounce/VALIDATION55.md) | Bukti narasi Andrew, waktu kata, QC frame, kelayakan data penonton dan pengujian otomatis sebelum rilis |
 | [V56–V65](bounce/RENDER55.md#kalibrasi-v56v65) | Kalibrasi samples, skor visual, optimasi CPU dan GPU terintegrasi, pilihan per beat, anggaran waktu serta pembelajaran dari riwayat |
 | [V65.1](bounce/RENDER55.md) | QUICK menjadi bawaan. Preview dan final memakai 1 sample dan 2 jobs tanpa kalibrasi berat |
+| [V65.2–V74](bounce/UNIVERSAL80.md) | AUTO sebagai bawaan, pengenalan perangkat, profil, uji singkat, pemulihan renderer, pemantauan, sampling, resume dan riwayat lokal |
+| [V75–V80](bounce/UNIVERSAL80.md) | Perintah produce, dependensi, ruang disk, encoder H.264, pemulihan suara, tingkat QC dan pengujian rilis |
 
 ### Pemeliharaan dan publikasi
 

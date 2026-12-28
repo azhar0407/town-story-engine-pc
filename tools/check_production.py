@@ -177,9 +177,9 @@ class Policy(unittest.TestCase):
         cfg=dict(acting_version=11,features=list(cinematic.FEATURES),review=dict(frames=4,counts={}))
         data = dict(actors={},performance=dict(cinematic=cfg,world35=dict(versions=list(range(26,36))),story45=dict(versions=list(range(36,46)),beat=0)),fps=24,frames=frames)
         (folder.parent/"bake.json").write_text(json.dumps(data))
-        with self.assertRaisesRegex(ValueError,"V65 evidence"):
+        with self.assertRaisesRegex(ValueError,"V80 evidence"):
             visual_review.rendered(self.root,[0],production=True)
-        (folder.parent/"render_stamp.json").write_text(json.dumps(dict(versions=list(range(46,66)),actual_samples=2,revision=render55.REVISION,png_sha={"1":"fixture"})))
+        (folder.parent/"render_stamp.json").write_text(json.dumps(dict(versions=list(range(46,81)),actual_samples=2,revision=render55.REVISION,png_sha={"1":"fixture"})))
         im = np.random.default_rng(1).integers(0,255,(256,144,3),dtype=np.uint8)
         self.assertFalse(qc.blocked(im,[]))
         im[80:180,20:120] = 66

@@ -1,5 +1,6 @@
 """One command for a whole "In this world" Short (bounce engine). Run from the project folder.
 
+    python make_video.py produce <name>                       start or resume production through inspection and delivery
     python make_video.py new <name> --script my_script.txt      start a video from YOUR script (or --text "...")
                                                                 also creates an upload-metadata draft
     python make_video.py new <name>                             empty folder; write script.txt yourself / with the skill
@@ -19,7 +20,7 @@
                                                                 camera (back of head, blocked, tiny, edge, inside)
     python make_video.py preview <name>                         540x960 render + contact sheets (fast)
     python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
-                                                                Defaults to 1 sample, preview shading, 24 fps, 2 jobs.
+                                                                AUTO selects shading, samples and jobs. Use --mode quick for 1 sample.
                                                                 --adaptive enables V65 calibration. --force
                                                                 re-renders complete segments (default: resume/skip),
                                                                 --music-mood playful|tense|triumphant,
@@ -483,10 +484,10 @@ def cmd_cast():
 
 
 def main():
-    from bounce.tools import story45, audience45
+    from bounce.tools import audience45
     from pathlib import Path
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["audit","hardware","benchmark","optimize","monitor","estimate","resume","performance","new","story","learn","experiment","import-stories","voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
+    ap.add_argument("cmd", choices=["audit","hardware","produce","benchmark","optimize","monitor","estimate","resume","performance","new","story","learn","experiment","import-stories","voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--cinematic",action="store_true",help="Compatibility flag. V16–V25 are always enabled for production.")
     ap.add_argument("--script")
@@ -501,12 +502,15 @@ def main():
     ap.add_argument("--folders",nargs="+",help="Completed clip folders, oldest first")
     ap.add_argument("--watch",action="store_true",help="Continuously display the active render with monitor")
     ap.add_argument("--if-interrupted", action="store_true",help="resume only if the last render did not complete")
-    ap.add_argument("--jobs", default=None)
+    ap.add_argument("--jobs", default=None, help="parallel job ceiling, AUTO uses auto_render_jobs or 6")
+    ap.add_argument("--mode",type=str.lower,choices=("auto","quick","adaptive"),help="default auto, quick fixes samples at 1")
+    ap.add_argument("--repair",action="store_true",help="allow produce to install missing dependencies")
+    ap.add_argument("--validate-cpu",action="store_true",help="optimize only: validate emergency CPU renderer")
     ap.add_argument("--adaptive",action="store_true",help="opt into V65 benchmarking and automatic samples")
-    ap.add_argument("--quality",choices=("preview","final"),help="Blender shading. Default preview even at 1080x1920")
+    ap.add_argument("--quality",choices=("preview","final"),help="Override AUTO shading for preview or final")
     ap.add_argument("--budget-seconds", type=float, help="optional final render time target for estimate/final/resume")
     ap.add_argument("--samples", type=int, default=None,
-                    help="default 1. Higher values opt into adaptive sampling")
+                    help="1 selects quick. Higher values opt into adaptive sampling")
     ap.add_argument("--force", action="store_true",
                     help="preview/final: re-render segments even if their frames are already complete (default: resume)")
     ap.add_argument("--music-mood", default=None, choices=["playful", "tense", "triumphant"],
@@ -517,20 +521,30 @@ def main():
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
     a = ap.parse_args()
+    if a.jobs is not None and (not a.jobs.isdecimal() or int(a.jobs)<1):
+        ap.error("Use positive --jobs")
     if a.samples is not None and a.samples < 1:
         ap.error("Use positive --samples")
     if a.quality == "final" and a.cmd not in ("final", "estimate"):
         ap.error("--quality final belongs to final or estimate")
-    a.adaptive = a.adaptive or a.quality == "final" or a.budget_seconds is not None or (a.samples or 1)>1
-    if a.cmd in ("estimate","final") and a.adaptive and (a.quality=="preview" or (a.samples or 6)<6):
-        ap.error("Use the default mode for 1 sample and preview shading. Adaptive final requires at least 6.")
+    explicit=a.mode
+    if a.repair and a.cmd!="produce": ap.error("--repair belongs to produce")
+    if a.validate_cpu and a.cmd!="optimize": ap.error("--validate-cpu belongs to optimize")
+    a.adaptive = a.adaptive or a.mode=="adaptive" or a.quality=="final" or a.budget_seconds is not None or (a.samples or 1)>1
+    if a.adaptive and a.mode=="quick": ap.error("QUICK cannot request adaptive sampling or a budget")
+    a.mode="adaptive" if a.adaptive else ("quick" if a.samples==1 or a.quality=="preview" else a.mode or "auto")
+    if a.cmd in ("estimate","final","produce") and a.adaptive and (a.quality=="preview" or (a.samples or 6)<6):
+        ap.error("Use --mode quick for 1 sample and preview shading. Adaptive final requires at least 6.")
     if a.budget_seconds is not None:
         import math
-        if a.cmd not in ("estimate","final","resume") or not math.isfinite(a.budget_seconds) or a.budget_seconds<=0:
-            ap.error("Use a positive --budget-seconds with estimate/final/resume")
+        if a.cmd not in ("estimate","final","resume","produce") or not math.isfinite(a.budget_seconds) or a.budget_seconds<=0:
+            ap.error("Use a positive --budget-seconds with estimate/final/resume/produce")
     if a.if_interrupted and a.cmd!="resume":
         ap.error("--if-interrupted belongs to resume")
-    from bounce.tools import render55
+    if a.cmd=="produce":
+        from bounce.tools.production80 import produce
+        return produce(a,CLIPS)
+    from bounce.tools import render55,story45,universal80
     if a.cmd=="audit":
         if not a.name:
             ap.error("Supply an episode name")
@@ -545,6 +559,9 @@ def main():
         print(json.dumps(report,indent=2))
         return
     history = Path(CLIPS)/"production_history"
+    if a.mode=="auto" and a.cmd in ("hardware","optimize","estimate","preview","final"):
+        # Legacy settings.example.json pins render_jobs to 2 even on large GPUs.
+        a.jobs=a.jobs or str(render55.read(render55.settings.SETTINGS,{}).get("auto_render_jobs",6))
     if a.cmd in ("hardware", "benchmark", "optimize", "performance", "estimate", "monitor", "resume"):
         if a.cmd in ("estimate", "monitor", "resume") and not a.name:
             ap.error("Supply an episode name")
@@ -564,12 +581,16 @@ def main():
             run=render55.read(folder/"run55.json")
             if not run:
                 ap.error("No previous render for this episode")
+            saved=run.get("mode","adaptive" if run.get("adaptive",True) else "quick")
+            if explicit and explicit!=saved: ap.error("Start preview or final to change mode")
+            a.mode=saved
             if "jobs" in run:
-                a.jobs=str(min(int(a.jobs or run["jobs"]),int(run["jobs"])))
+                cap=run.get("requested_jobs",run["jobs"]) if saved=="auto" else run["jobs"]
+                a.jobs=str(min(int(a.jobs or cap),int(cap)))
             # The saved stage controls resolution. Both QUICK stages use preview shading.
             a.cmd=run["quality"]
             if not run.get("adaptive",True) and a.adaptive:
-                ap.error("Resume keeps QUICK settings. Start a new adaptive render to change modes.")
+                ap.error("Resume keeps the original mode. Start a new adaptive render to change modes.")
             a.adaptive=run.get("adaptive",True)
             a.samples=run["samples"]
             if a.budget_seconds is None: a.budget_seconds=run.get("budget")
@@ -579,7 +600,14 @@ def main():
         else:
             if a.cmd=="estimate" and not (Path(clip_dir(a.name))/"timings.json").is_file():
                 ap.error("Align the narration before estimating the render")
-            if a.cmd in ("estimate","optimize") and not a.adaptive:
+            if a.validate_cpu:
+                result=universal80.validate_cpu(history)
+                print(json.dumps(result,indent=2))
+                if not result["passed"]: sys.exit("CPU image comparison failed. Cycles disabled.")
+                return
+            if a.cmd in ("estimate","optimize","hardware") and a.mode=="auto":
+                cfg=universal80.profile(history,int(a.jobs or 6),reuse=a.cmd=="estimate")
+            elif a.cmd in ("estimate","optimize") and not a.adaptive:
                 cfg=render55.quick_profile(history,int(a.jobs or 2))
             else:
                 cfg=render55.prepare(history,force=a.cmd=="benchmark",probe_only=a.cmd=="hardware")
@@ -630,7 +658,7 @@ def main():
         return cmd_cast()
     if a.cmd in ("preview","final") and a.name:
         from bounce.tools.video_defaults import historical
-        quick=not a.adaptive and not historical(clip_dir(a.name))
+        quick=a.mode=="quick" and not historical(clip_dir(a.name))
         if quick:
             a.samples=1
             a.jobs=a.jobs or "2"
@@ -661,9 +689,14 @@ def main():
     elif a.cmd in ("preview","final"):
         delivery=a.cmd=="final"
         resolution="1080x1920" if delivery else "540x960"
+        auto=a.mode=="auto" and not historical(clip_dir(a.name))
         shading=a.quality or ("final" if delivery and not quick else "preview")
         options=["--res",resolution,"--samples",str(a.samples or (6 if delivery else 0)),
                  "--quality",shading,"--jobs",a.jobs]
+        if auto:
+            options=["--res",resolution,"--mode","auto","--jobs",a.jobs]
+        elif quick:
+            options+=["--mode","quick"]
         if a.dof is not None:
             options += ["--dof",str(a.dof)]
         _render(a,options+_extra(a))

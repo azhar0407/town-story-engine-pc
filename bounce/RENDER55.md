@@ -1,10 +1,12 @@
-# Render V65.1
+# Render V80
 
-**QUICK** adalah mode bawaan untuk produksi baru pada PC, laptop dan VM. Jalankan `python make_video.py preview episode_41` setelah check, lalu `python make_video.py final episode_41` setelah inspeksi. Preview 540×960 dan final 1080×1920 memakai 24 fps, satu sample, kualitas EEVEE `preview` dan maksimal dua proses. Final dirender langsung pada resolusi penuh. Antrean dapat mengurangi jumlah proses saat sumber daya menipis. Periksa kemungkinan noise, tepi bergerigi dan kedipan pada detail halus.
+[AUTO V80](UNIVERSAL80.md) adalah mode bawaan. Profil mengikuti renderer aktif, sumber daya dan riwayat perangkat.
+
+**QUICK** dipilih otomatis untuk llvmpipe atau secara manual dengan `--mode quick`. Jalankan `python make_video.py preview episode_41` setelah check, lalu `python make_video.py final episode_41` setelah inspeksi. Preview 540×960 dan final 1080×1920 memakai 24 fps, satu sample, kualitas EEVEE `preview` dan maksimal dua proses. Final dirender langsung pada resolusi penuh. Antrean dapat mengurangi jumlah proses saat sumber daya menipis. Periksa kemungkinan noise, tepi bergerigi dan kedipan pada detail halus.
 
 Pemeriksaan perangkat QUICK tidak menggambar frame uji. `estimate` melaporkan kebutuhan disk serta waktu dari riwayat lokal untuk tahap dan jumlah proses yang sama. Nilai `null` berarti waktu belum diketahui. `run55.json` menyimpan tahap pada `quality` dan kualitas Blender pada `render_quality`. `resume` melanjutkan tahap yang tersimpan. `post` membaca kualitas segmen final tanpa benchmark. QUICK mempertahankan QC frame, cache, perbaikan frame dan QC MP4, serta melewati perbandingan render referensi berbiaya tinggi.
 
-Produksi baru menjalankan V65 bersama Story V45, World V35, Cinematic V25 dan Acting V11. Pertahankan pemeriksaan audio, preview lengkap, inspeksi tertulis dan QC video final. Arsip memakai alur lamanya. Profil diukur pada perangkat tempat Blender dijalankan. Hasil pengukuran VM tidak menentukan pengaturan PC lain.
+Produksi baru menjalankan V80 bersama Story V45, World V35, Cinematic V25 dan Acting V11. Pertahankan pemeriksaan audio, preview lengkap, inspeksi tertulis dan QC video final. Arsip memakai alur lamanya. Profil diukur pada perangkat tempat Blender dijalankan. Hasil pengukuran VM tidak menentukan pengaturan PC lain.
 
 Ikuti [validasi V55.2](VALIDATION55.md). Semua frame hasil grading diperiksa sebelum caption. Periksa `production_audit.json` dan jalankan `python make_video.py audit episode_41` setelah ekspor. Preview yang gagal membatalkan bukti preview terdahulu.
 
@@ -44,7 +46,7 @@ Untuk mode adaptif, jalankan `python make_video.py optimize --adaptive` dengan b
 - **V64** memilih waktu terendah yang memenuhi ambang. Saat target memberi kelonggaran, mesin mencoba menaikkan skor beat kunci, lalu adegan yang lebih berat. Jika perkiraan tercepat sudah melampaui target, `over_budget` menjadi benar. Render tetap berjalan dengan kualitas terjaga. `fastest_seconds` dan `estimated_seconds` merupakan perkiraan. Hasil tergantung variasi beban dan biaya render referensi.
 - **V65** menggunakan hingga 30 segmen sejenis pada perangkat dan tahap yang sama. Mesin mengutamakan lokasi yang sama setelah tiga pengamatan. Segmen cache, perbaikan parsial, percobaan gagal dan episode aktif dikecualikan. Median waktu aktual per frame memperbarui perkiraan. Bila V54 harus meningkatkan samples dalam delapan pengamatan terakhir, mesin menghindari tingkat yang ditolak selama masih ada tingkat lebih tinggi di tabel. Periksa `checks.sampling65` dan `checks.actual_samples` pada `production_audit.json` setelah render.
 
-Setelah upgrade, jalankan ulang check, preview dan inspeksi. Rencana nonarsip dengan versi 55 otomatis dibaca sebagai 65. Bukti pengukuran dan riwayat perangkat tetap lokal. Uji regresi dapat dijalankan dengan `python tools/check_adaptive65.py`.
+Setelah upgrade, jalankan ulang check, preview dan inspeksi. Rencana nonarsip dengan versi 55 atau 65 otomatis dibaca sebagai 80. Bukti pengukuran dan riwayat perangkat tetap lokal. Uji regresi dapat dijalankan dengan `python tools/check_adaptive65.py`.
 
 ## Produksi dan estimasi
 

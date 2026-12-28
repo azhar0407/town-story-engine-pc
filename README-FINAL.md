@@ -23,9 +23,9 @@ gambar lineup bundel hanya untuk referensi arsip.
 
 ## Staging
 
-## Pemeriksaan perangkat V46–V65
+## Pemeriksaan perangkat V46–V80
 
-[QUICK V65.1](bounce/RENDER55.md) memeriksa perangkat otomatis. Gunakan `preview` untuk 540×960 dan `final` untuk 1080×1920. Keduanya memakai 24 fps, 1 sample, kualitas Blender `preview` dan 2 jobs. Tinjau ruang disk, bukti `v55`, `checks.actual_samples` di `production_audit.json` dan hasil QC video. Jika diminta memakai `--adaptive`, periksa juga kalibrasi dan hasil perbandingan referensi.
+[AUTO V80](bounce/UNIVERSAL80.md) memeriksa perangkat dan menggambar frame uji kecil. Jalankan `python make_video.py produce episode_41` untuk memulai atau melanjutkan. Preview 540×960 dan final 1080×1920 memakai 24 fps. QUICK pada renderer software memakai 1 sample, kualitas preview dan maksimal 2 jobs. Tinjau ruang disk, bukti `v55`, `checks.actual_samples` dan `qc_levels` di `production_audit.json`. Periksa juga hasil perbandingan referensi bila memakai `--adaptive`.
 
 ## Bukti produksi V55.2
 

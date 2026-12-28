@@ -74,11 +74,11 @@ class Adaptive(unittest.TestCase):
         return [entry]
 
     def test_upgrade(self):
-        self.assertEqual(R.VERSIONS, list(range(46, 66)))
+        self.assertEqual(R.VERSIONS, list(range(46, 81)))
         self.assertEqual(
-            V.production_plan(dict(render_version=55), self.root)["render_version"], 65
+            V.production_plan(dict(render_version=55), self.root)["render_version"], 80
         )
-        self.assertEqual(V.production_plan({}, self.root)["render_version"], 65)
+        self.assertEqual(V.production_plan({}, self.root)["render_version"], 80)
 
     def test_measure_pixels(self):
         for stage, levels in A.LEVELS.items():

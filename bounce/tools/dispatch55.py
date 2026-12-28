@@ -15,10 +15,11 @@ from PIL import Image
 
 if __package__:
     from . import render55 as R
-    from . import studio_cine
+    from . import studio_cine, universal80 as U
 else:
     import render55 as R
     import studio_cine
+    import universal80 as U
 
 
 def clean_frames(folder, count, res, keep):
@@ -73,6 +74,8 @@ def difference(a, b):
 def pressure(h, cfg):
     if h["disk_mib"] < 256:
         raise RuntimeError("Disk low. Free space and resume.")
+    if cfg.get("backend") == "cpu":
+        h = dict(h, gpus=[])
     hot = (h["cpu_temp"] or 0) >= 92 or any((g["temp"] or 0) >= 86 for g in h["gpus"])
     busy = h["available_mib"] < max(1024, h["ram_mib"] * cfg["reserve"]) or any(
         g["free"] is not None and g["free"] < max(500, (g["total"] or 0) * 0.13) for g in h["gpus"]
@@ -81,7 +84,7 @@ def pressure(h, cfg):
         return 0
     if cfg.get("backend") == "integrated" and h["available_mib"] < 4096:
         return 1
-    if busy or (h["cpu_temp"] or 0) >= 85 or any((g["temp"] or 0) >= 80 for g in h["gpus"]):
+    if h.get("battery") or busy or (h["cpu_temp"] or 0) >= 85 or any((g["temp"] or 0) >= 80 for g in h["gpus"]):
         return 1
     if any((g.get("usage") or 0) >= 97 for g in h["gpus"]):
         return max(1, cfg["jobs"] - 1)
@@ -108,13 +111,19 @@ class Worker:
             self.proc = None
 
     def render(self, out, args):
+        try:
+            self._render(out,args)
+        except (RuntimeError, TimeoutError, BrokenPipeError) as exc:
+            raise U.RendererFailure(str(exc)) from exc
+
+    def _render(self, out, args):
         recycle = self.cfg.get("hardware", {}).get("ram_mib", 16384) * 0.50 / self.cfg["jobs"]
         if not self.proc or self.proc.poll() is not None or self.calls >= 8 or self.peak > recycle:
             self.close()
             self.log = tempfile.TemporaryFile()
             self.proc = subprocess.Popen(
                 [
-                    R.settings.blender_exe(),
+                    *U.prefix(self.cfg.get("route")), R.settings.blender_exe(),
                     "-b",
                     "-t",
                     str(max(1, self.cfg["threads"] // self.cfg["jobs"])),
@@ -123,7 +132,7 @@ class Worker:
                     "--python",
                     str(R.B / "render/worker55.py"),
                 ],
-                env=R.A.environment(self.cfg.get("backend"), self.cfg["threads"]),
+                env={**R.A.environment(self.cfg.get("backend"), max(1,self.cfg["threads"]//self.cfg["jobs"])), **self.cfg.get("environment",{})},
                 stdin=subprocess.PIPE,
                 stdout=self.log,
                 stderr=subprocess.STDOUT,
@@ -133,7 +142,9 @@ class Worker:
         self.calls += 1
         receipt = out / "worker55.json"
         receipt.unlink(missing_ok=True)
-        self.proc.stdin.write(json.dumps(dict(args=list(map(str, args)), receipt=str(receipt))) + "\n")
+        verify = self.cfg.get("mode") == "auto" and self.cfg.get("route") != "cycles"
+        request = dict(args=list(map(str, args)), receipt=str(receipt), verify_renderer=verify)
+        self.proc.stdin.write(json.dumps(request) + "\n")
         self.proc.stdin.flush()
         last = time.monotonic()
         progress = None
@@ -155,6 +166,8 @@ class Worker:
         result = R.read(receipt, {})
         if not result.get("ok"):
             raise RuntimeError(result.get("error", "worker failed"))
+        if verify and result.get("renderer") != self.cfg["device"]["renderer"]:
+            raise RuntimeError("Blender renderer changed after the hardware probe")
 
 
 def reference_frames(data):
@@ -220,7 +233,7 @@ def render_one(worker, clip, row, stamp, force):
     count = row["frames"]
     target = out / "render_stamp.json"
     previous = R.read(target, {})
-    final = stamp["quality"] == "final"
+    final = stamp.get("reference_required", stamp["quality"] == "final")
     repair = (
         not force
         and all(previous.get(k) == v for k, v in stamp.items())
@@ -282,9 +295,9 @@ def render_one(worker, clip, row, stamp, force):
 
     def draw(where, n, indices, detail=False):
         where.mkdir(exist_ok=True)
-        extra = []
+        extra = ["--cycles80"] if worker.cfg.get("route")=="cycles" else []
         if detail:
-            extra = ["--detail55", "--recover55"]
+            extra += ["--detail55", "--recover55"]
             if worker.cfg.get("textures"):
                 extra.extend(["--textures55", worker.cfg["textures"]])
         if len(indices) < count:
@@ -461,11 +474,7 @@ def dispatch(clip, cfg, estimate, indices, stamps, force):
                 if allowed < cap or (queue and queue[0]["tier"] == "heavy") or cap < len(workers):
                     for w in free:
                         w.close()
-                if not active and (
-                    allowed == 0
-                    or h["available_mib"] < 1000
-                    or any(g["free"] is not None and g["free"] < 300 for g in h["gpus"])
-                ):
+                if not active and allowed == 0:
                     paused = paused or time.monotonic()
                     monitor("cooling or waiting for memory")
                     if time.monotonic() - paused > 120:

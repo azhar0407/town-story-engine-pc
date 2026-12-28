@@ -91,8 +91,17 @@ def _importable(mod):
         return False
 
 
+def install_linux(package):
+    if not shutil.which("apt-get"):
+        return False
+    prefix = [] if os.geteuid() == 0 else ["sudo", "-n"]
+    if prefix and not shutil.which("sudo"):
+        return False
+    return run([*prefix, "apt-get", "install", "-y", package])
+
+
 def check_ffmpeg(fix):
-    if shutil.which("ffmpeg"):
+    if shutil.which("ffmpeg") and shutil.which("ffprobe"):
         return ok("FFmpeg (puts the video and sound together)")
     if fix:
         if have_winget():
@@ -101,8 +110,8 @@ def check_ffmpeg(fix):
         elif MAC and shutil.which("brew"):
             run(["brew", "install", "ffmpeg"])
         elif shutil.which("apt-get"):
-            run(["sudo", "apt-get", "install", "-y", "ffmpeg"])
-        if shutil.which("ffmpeg"):
+            install_linux("ffmpeg")
+        if shutil.which("ffmpeg") and shutil.which("ffprobe"):
             return ok("FFmpeg installed")
         if WIN:
             return bad("FFmpeg was installed but this window can't see it yet",
@@ -126,6 +135,13 @@ def check_blender(fix, public=False):
                  "--accept-package-agreements"])
         elif MAC and shutil.which("brew"):
             run(["brew", "install", "--cask", "blender"])
+        elif sys.platform.startswith("linux") and shutil.which("apt-cache"):
+            import re
+            info = subprocess.run(["apt-cache", "policy", "blender"], capture_output=True,
+                                  text=True, env=dict(os.environ, LC_ALL="C")).stdout
+            version = re.search(r"Candidate: (?:[0-9]+:)?([0-9]+)\.([0-9]+)", info)
+            if version and tuple(map(int, version.groups())) >= (4, 2):
+                install_linux("blender")
         exe = settings.blender_exe(required=False)
     if not exe:
         return bad("Blender (the free 3D program that draws the video)",
@@ -139,8 +155,9 @@ def check_blender(fix, public=False):
         ver = next((l.split("BLV", 1)[1].strip() for l in out.splitlines() if l.startswith("BLV")), "?")
     except Exception as e:  # noqa: BLE001
         return bad("Blender is installed but would not start (%s)" % e, "Reinstall Blender from blender.org.")
-    major = int(ver.split(".")[0]) if ver[:1].isdigit() else 0
-    if major and major < 4:
+    if not all(v.isdigit() for v in ver.split(".")[:2]):
+        return bad("Blender version unavailable", "Check Blender startup and drivers.")
+    if tuple(map(int, ver.split(".")[:2])) < (4, 2):
         return bad("Blender %s is too old (need 4.2 or newer)" % ver, "Install the newest Blender from blender.org.")
     ok("Blender %s" % ver)
 

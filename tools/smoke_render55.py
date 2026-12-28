@@ -52,14 +52,11 @@ def smoke(clip):
     )
     count = round(timing["duration"] * 24)
     print("Offline words", timing["times"], "frames", count, flush=True)
-    # Fixed timing fixtures keep the offline release test independent of local device history.
-    preview = [dict(samples=n, seconds=n, score=q, metrics=dict(retry=False))
-               for n,q in zip(R.A.LEVELS["preview"], (92,95,98,100))]
-    cfg = dict(jobs=1, threads=R.limit(), reserve=0.32, profile="ECO", backend="cpu",
-               key="fixture", device={}, calibration={"preview": preview})
+    import universal80, io80
+    cfg = universal80.profile(clip.parent / "history", jobs=1)
     estimate = R.estimate(R.read(clip / "plan.json"), [count], cfg, [], "preview")
     selected = estimate["segments"][0]["planned_samples"]
-    assert selected == 1
+    assert selected >= 1 and (cfg["profile"] != "QUICK" or selected == 1)
     stamp = dict(
         res="144x256",
         quality="preview",
@@ -91,7 +88,7 @@ def smoke(clip):
     frame_qc.require(clip, expected=count)
     caps = [[t[0], t[1], w, post.caption_style(w)] for t, w in zip(timing["times"], timing["words"])]
     post.captions(str(graded), dict(captions=caps, fps=24))
-    post.encode(str(graded), str(clip / "silent.mp4"), 24)
+    io80.encode(graded, clip / "silent.mp4", 24, cfg["hardware"])
     subprocess.run(
         [
             "ffmpeg",
