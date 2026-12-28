@@ -33,7 +33,7 @@ M = 1024**2
 VERSIONS = list(range(46, 66))
 
 
-REVISION = "65"
+REVISION = "65.1"
 
 
 def sha(path):
@@ -487,7 +487,7 @@ def watch(path, live=False):
             f"CPU {h.get('cpu_percent', '?')}%",
             f"RAM free {h.get('available_mib', '?')} MiB",
             f"disk free {h.get('disk_mib', '?')} MiB",
-            f"ETA {state.get('remaining_seconds', '?')}s",
+            f"ETA {state['remaining_seconds']}s" if state.get("remaining_seconds") is not None else "ETA pending",
         ]
         for g in h.get("gpus", []):
             fields.append(f"{g['name']} {g['usage']}% | VRAM free {g['free']} MiB | {g['temp']} C")
@@ -505,6 +505,36 @@ def history(folder, key=None):
     if key is None:
         return records
     return read(folder / "devices55" / (digest(key) + ".json"), [r for r in records if r["key"] == key])
+
+
+def quick_profile(folder, jobs=2):
+    """Inventory only. Never start a benchmark or raise the requested sample count."""
+    h = hardware(folder)
+    if not h["blender"]:
+        raise RuntimeError("Blender missing. Run python setup_check.py --fix")
+    if jobs < 1:
+        raise ValueError("Use positive --jobs")
+    key = digest(["quick", h["identity"], engine(), h["power"]])
+    return dict(
+        revision=REVISION, versions=VERSIONS, profile="QUICK", key=key, hardware=h,
+        device=dict(renderer="EEVEE auto", identity=h["identity"]),
+        threads=h["effective"], jobs=min(2, jobs), reserve=0.20,
+        preview=1, final=1, budget_seconds=None, render_quality="preview", fps=24,
+    )
+
+
+def quick_plan(counts, cfg, records, stage):
+    """Estimate from matching completed work. No timings are invented on a new machine."""
+    rates = [r["spf"] for r in records if r.get("key")==cfg["key"] and r.get("quality")==stage
+             and r.get("jobs")==cfg["jobs"] and r.get("spf") and r.get("qc") in ("passed","review")
+             and not r.get("retries") and not any(s.get("cached") or s.get("repaired_frames")
+                                                 for s in r["segments"])]
+    rows = [dict(beat=i, frames=n, tier="quick", cost=n, planned_samples=1)
+            for i,n in enumerate(counts)]
+    return dict(revision=REVISION, profile="QUICK", quality=stage, render_quality="preview",
+                jobs=cfg["jobs"], fps=24, segments=rows, over_budget=False,
+                estimated_disk_mib=sum(counts)*5, confidence="history" if rates else "unknown",
+                estimated_seconds=round(statistics.median(rates[-10:])*sum(counts)) if rates else None)
 
 
 def prepare(folder, force=False, probe_only=False):
@@ -616,6 +646,8 @@ def estimate(plan, counts, cfg, records, stage="final", minimum=0, budget=None):
     rows = []
     if len(plan["beats"]) != len(counts) or any(n <= 0 for n in counts):
         raise ValueError("Cannot schedule an incomplete or empty beat")
+    if cfg.get("profile") == "QUICK":
+        return quick_plan(counts, cfg, records, stage)
     for i, (b, n) in enumerate(zip(plan["beats"], counts)):
         actors = len(b.get("place", {}))
         props = len(b.get("props", [])) + len(b.get("prop_actions", []))

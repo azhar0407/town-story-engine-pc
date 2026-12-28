@@ -19,8 +19,8 @@
                                                                 camera (back of head, blocked, tiny, edge, inside)
     python make_video.py preview <name>                         540x960 render + contact sheets (fast)
     python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
-                                                                V65 selects samples (at least 6) and concurrency.
-                                                                --jobs caps measured concurrency. --force
+                                                                Defaults to 1 sample, preview shading, 24 fps, 2 jobs.
+                                                                --adaptive enables V65 calibration. --force
                                                                 re-renders complete segments (default: resume/skip),
                                                                 --music-mood playful|tense|triumphant,
                                                                 --no-caption-highlight for plain white captions
@@ -439,6 +439,8 @@ def _render(a, extra):
 def _extra(a):
     """Upgrade flags shared by preview/final/post, forwarded to story_render."""
     out = []
+    if getattr(a, "adaptive", False) and a.cmd in ("preview","final"):
+        out.append("--adaptive")
     if getattr(a, "budget_seconds", None) is not None:
         out += ["--budget-seconds",str(a.budget_seconds)]
     if getattr(a, "force", False):
@@ -500,9 +502,11 @@ def main():
     ap.add_argument("--watch",action="store_true",help="Continuously display the active render with monitor")
     ap.add_argument("--if-interrupted", action="store_true",help="resume only if the last render did not complete")
     ap.add_argument("--jobs", default=None)
+    ap.add_argument("--adaptive",action="store_true",help="opt into V65 benchmarking and automatic samples")
+    ap.add_argument("--quality",choices=("preview","final"),help="Blender shading. Default preview even at 1080x1920")
     ap.add_argument("--budget-seconds", type=float, help="optional final render time target for estimate/final/resume")
     ap.add_argument("--samples", type=int, default=None,
-                    help="minimum samples for V65 (final at least 6)")
+                    help="default 1. Higher values opt into adaptive sampling")
     ap.add_argument("--force", action="store_true",
                     help="preview/final: re-render segments even if their frames are already complete (default: resume)")
     ap.add_argument("--music-mood", default=None, choices=["playful", "tense", "triumphant"],
@@ -513,8 +517,13 @@ def main():
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
     a = ap.parse_args()
-    if a.samples is not None and (a.samples < 1 or a.cmd in ("estimate","final") and a.samples < 6):
-        ap.error("Use positive --samples, at least 6 for final or estimate")
+    if a.samples is not None and a.samples < 1:
+        ap.error("Use positive --samples")
+    if a.quality == "final" and a.cmd not in ("final", "estimate"):
+        ap.error("--quality final belongs to final or estimate")
+    a.adaptive = a.adaptive or a.quality == "final" or a.budget_seconds is not None or (a.samples or 1)>1
+    if a.cmd in ("estimate","final") and a.adaptive and (a.quality=="preview" or (a.samples or 6)<6):
+        ap.error("Use the default mode for 1 sample and preview shading. Adaptive final requires at least 6.")
     if a.budget_seconds is not None:
         import math
         if a.cmd not in ("estimate","final","resume") or not math.isfinite(a.budget_seconds) or a.budget_seconds<=0:
@@ -557,7 +566,11 @@ def main():
                 ap.error("No previous render for this episode")
             if "jobs" in run:
                 a.jobs=str(min(int(a.jobs or run["jobs"]),int(run["jobs"])))
+            # The saved stage controls resolution. Both QUICK stages use preview shading.
             a.cmd=run["quality"]
+            if not run.get("adaptive",True) and a.adaptive:
+                ap.error("Resume keeps QUICK settings. Start a new adaptive render to change modes.")
+            a.adaptive=run.get("adaptive",True)
             a.samples=run["samples"]
             if a.budget_seconds is None: a.budget_seconds=run.get("budget")
             a.dof=run["dof"]
@@ -566,7 +579,10 @@ def main():
         else:
             if a.cmd=="estimate" and not (Path(clip_dir(a.name))/"timings.json").is_file():
                 ap.error("Align the narration before estimating the render")
-            cfg=render55.prepare(history,force=a.cmd=="benchmark",probe_only=a.cmd=="hardware")
+            if a.cmd in ("estimate","optimize") and not a.adaptive:
+                cfg=render55.quick_profile(history,int(a.jobs or 2))
+            else:
+                cfg=render55.prepare(history,force=a.cmd=="benchmark",probe_only=a.cmd=="hardware")
             if a.cmd=="estimate":
                 folder=Path(clip_dir(a.name))
                 sys.path.insert(0,os.path.join(B,"tools"))
@@ -577,7 +593,8 @@ def main():
                 for beat,segment in zip(plan["beats"],segments):
                     beat["set"]=segment[3]
                 records=[r for r in render55.history(history,cfg["key"]) if r.get("episode")!=folder.name]
-                cfg["jobs"]=min(cfg["jobs"],max(1,int(a.jobs or render55.read(render55.settings.SETTINGS,{}).get("render_jobs",6))))
+                if a.adaptive:
+                    cfg["jobs"]=min(cfg["jobs"],max(1,int(a.jobs or render55.read(render55.settings.SETTINGS,{}).get("render_jobs",6))))
                 cfg=render55.estimate(plan,counts,cfg,records,minimum=a.samples or 6,budget=a.budget_seconds)
                 render55.atomic(folder/"estimate55.json",cfg)
             print(json.dumps(cfg,indent=2))
@@ -611,6 +628,12 @@ def main():
         return
     if a.cmd == "cast":
         return cmd_cast()
+    if a.cmd in ("preview","final") and a.name:
+        from bounce.tools.video_defaults import historical
+        quick=not a.adaptive and not historical(clip_dir(a.name))
+        if quick:
+            a.samples=1
+            a.jobs=a.jobs or "2"
     if a.jobs is None and a.cmd not in ("new","check"):
         sys.path.insert(0, ROOT)
         import settings
@@ -635,14 +658,17 @@ def main():
         cmd_voice(a)
     elif a.cmd == "check":
         cmd_check(a)
-    elif a.cmd == "preview":
-        _render(a, ["--res", "540x960", "--samples", str(a.samples or 0), "--jobs", a.jobs] + (["--dof", str(a.dof)] if a.dof is not None else []) + _extra(a))
-        # Current renders validate the graded sequence before encoding, under the episode lock.
-        from bounce.tools.video_defaults import historical
-        if historical(clip_dir(a.name)):
+    elif a.cmd in ("preview","final"):
+        delivery=a.cmd=="final"
+        resolution="1080x1920" if delivery else "540x960"
+        shading=a.quality or ("final" if delivery and not quick else "preview")
+        options=["--res",resolution,"--samples",str(a.samples or (6 if delivery else 0)),
+                 "--quality",shading,"--jobs",a.jobs]
+        if a.dof is not None:
+            options += ["--dof",str(a.dof)]
+        _render(a,options+_extra(a))
+        if not delivery and historical(clip_dir(a.name)):
             subprocess.run([sys.executable, os.path.join(B,"tools","frame_qc.py"),clip_dir(a.name)],check=True)
-    elif a.cmd == "final":
-        _render(a, ["--res", "1080x1920", "--samples", str(a.samples or 6), "--quality", "final", "--jobs", a.jobs] + (["--dof", str(a.dof)] if a.dof is not None else []) + _extra(a))
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":

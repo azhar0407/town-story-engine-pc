@@ -25,9 +25,7 @@ gambar lineup bundel hanya untuk referensi arsip.
 
 ## Pemeriksaan perangkat V46–V65
 
-Baca [panduan render](bounce/RENDER55.md). Sebelum produksi jalankan `python make_video.py hardware` dan `python make_video.py optimize` pada perangkat tujuan. Periksa estimasi ruang disk setelah penyelarasan. Verifikasi bukti `v55` per beat dan hasil perbandingan referensi. Periksa peringatan `v54` pada MP4 akhir. Laporkan waktu dan profil aktual serta setiap pemulihan render.
-
-Periksa hasil [kalibrasi V56–V65](bounce/RENDER55.md#kalibrasi-v56v65) di `samples65.json` dan `planned_samples` setiap beat di `estimate55.json`. Periksa `actual_samples` dalam bagian `checks` pada `production_audit.json` setelah render. Laporkan jika waktu target tidak cukup. Pertahankan kualitas minimum.
+[QUICK V65.1](bounce/RENDER55.md) memeriksa perangkat otomatis. Gunakan `preview` untuk 540×960 dan `final` untuk 1080×1920. Keduanya memakai 24 fps, 1 sample, kualitas Blender `preview` dan 2 jobs. Tinjau ruang disk, bukti `v55`, `checks.actual_samples` di `production_audit.json` dan hasil QC video. Jika diminta memakai `--adaptive`, periksa juga kalibrasi dan hasil perbandingan referensi.
 
 ## Bukti produksi V55.2
 
@@ -47,7 +45,7 @@ Periksa pembaruan GitHub dan laporkan commit serta versi mesin sebelum mulai bek
    awal kata maksimal 0,20 detik dan maksimal 10% pasangan meleset lebih dari 0,5 detik.
    Perbedaan durasi maksimal 0,5 detik. Jika ada captions.json, timing itu juga diuji.
    Bukti audio hilang, transkrip berbeda atau model gagal menjadi masalah produksi.
-2. Jalankan preview lengkap. Periksa `motion55` untuk kemungkinan kaki bergeser dan pose meloncat. Periksa referensi awal, tengah, akhir dan puncak aksi pada render final. Trek audio hening menggagalkan QC. QC visual hemat token: pemeriksaan programatis dulu,
+2. Jalankan preview lengkap. Periksa `motion55` untuk kemungkinan kaki bergeser dan pose meloncat. Periksa awal, tengah, akhir dan puncak aksi pada render final. Trek audio hening menggagalkan QC. QC visual hemat token: pemeriksaan programatis dulu,
    lalu beat diperiksa lewat contact sheet kecil (beberapa beat per gambar,
    maks ±720px) sebelum assembly pada 144×256. Frame individual hanya untuk
    key beat, shot manual, dan beat yang ditandai peringatan atau tidak jelas di sheet. Tiga frame berturut-turut memicu masalah bila ≥72% piksel

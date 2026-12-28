@@ -17,6 +17,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import make_video
 import plan_story
 import production_check as qc
+import render55
 import visual_review
 
 
@@ -178,7 +179,7 @@ class Policy(unittest.TestCase):
         (folder.parent/"bake.json").write_text(json.dumps(data))
         with self.assertRaisesRegex(ValueError,"V65 evidence"):
             visual_review.rendered(self.root,[0],production=True)
-        (folder.parent/"render_stamp.json").write_text(json.dumps(dict(versions=list(range(46,66)),actual_samples=2,revision="65",png_sha={"1":"fixture"})))
+        (folder.parent/"render_stamp.json").write_text(json.dumps(dict(versions=list(range(46,66)),actual_samples=2,revision=render55.REVISION,png_sha={"1":"fixture"})))
         im = np.random.default_rng(1).integers(0,255,(256,144,3),dtype=np.uint8)
         self.assertFalse(qc.blocked(im,[]))
         im[80:180,20:120] = 66
@@ -204,9 +205,9 @@ class Policy(unittest.TestCase):
             (self.root/"visual_review.json").write_text(json.dumps(dict(source=signature,checked_beats=1)))
             (self.root/"inspection.json").write_text(json.dumps(dict(source=signature,beats=["Noir visible"])))
             self.assertIn("run a fresh V25 preview covering every beat",qc.audit(self.root,self.plan,True))
-            (self.root/"visual_review.json").write_text(json.dumps(dict(source=signature,checked_beats=1,v25=[dict(beat=0)],v45=[dict(beat=0)],v55=[dict(beat=0,revision="65")])))
+            (self.root/"visual_review.json").write_text(json.dumps(dict(source=signature,checked_beats=1,v25=[dict(beat=0)],v45=[dict(beat=0)],v55=[dict(beat=0,revision=render55.REVISION)])))
             self.assertTrue(qc.audit(self.root,self.plan,True))
-            (self.root/"preview55.json").write_text(json.dumps(dict(source=signature,revision="65",
+            (self.root/"preview55.json").write_text(json.dumps(dict(source=signature,revision=render55.REVISION,
                 status="passed",blank_frames=0,frames=24,sha256="test")))
             self.assertFalse(qc.audit(self.root,self.plan,True))
             (self.root/"timings.json").write_text("{}")

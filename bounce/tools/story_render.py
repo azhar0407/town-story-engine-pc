@@ -1,6 +1,6 @@
 """Render a segmented story clip end to end.
 
-    python bounce/tools/story_render.py <clip_dir> [--res 540x960] [--samples 6] [--quality preview|final]
+    python bounce/tools/story_render.py <clip_dir> [--res 540x960] [--samples 1] [--quality preview|final]
                                         [--segs 0,3,5] [--only-post] [--force] [--music-mood playful|tense|triumphant]
                                         [--no-caption-highlight]
 
@@ -47,9 +47,10 @@ from segment_cache import fingerprint as segment_fingerprint  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("clip")
 ap.add_argument("--res", default="540x960")
-ap.add_argument("--samples", type=int, default=6)
+ap.add_argument("--samples", type=int)
+ap.add_argument("--adaptive", action="store_true")
 ap.add_argument("--budget-seconds",type=float)
-ap.add_argument("--quality", default=None)
+ap.add_argument("--quality", choices=["preview","final"])
 ap.add_argument("--segs", default=None)
 ap.add_argument("--only-post", action="store_true")
 ap.add_argument("--ambience", action="store_true", help="add per-set ambience beds (off by default: user 2026-11-18)")
@@ -67,7 +68,7 @@ _plan = {}
 _pp = os.path.join(clip, "plan.json")
 if os.path.exists(_pp):
     try:
-        _plan = json.load(open(_pp, encoding="utf8"))
+        _plan = json.loads(Path(_pp).read_bytes())
     except Exception:
         _plan = {}
 MUSIC_MOOD = args.music_mood or _plan.get("music_mood") or "playful"
@@ -79,15 +80,15 @@ except ValueError as exc:
 ANIM_STYLE=style(_plan)
 import production_check as policy
 production = not policy.legacy(clip)
-adaptive=production and not historical(clip)
+managed=production and not historical(clip)
 folder55=Path(clip)
 history55=folder55.parent/"production_history"
-if adaptive:
+if managed:
     render_lock=R.exclusive(folder55/".render55.lock")
-if not adaptive and not args.samples:
-    args.samples=8
+if not managed:
+    args.samples=6 if args.samples is None else (args.samples or 8)
 final_export = args.quality=="final" or args.only_post or args.res=="1080x1920"
-if adaptive:
+if managed:
     from validation55 import Audit
     audit55=Audit(folder55,"post" if args.only_post else "final" if final_export else "preview",policy.fingerprint(clip))
 if production:
@@ -97,35 +98,56 @@ if production:
     problems = policy.audit(clip,_plan,final_export,static_codes=static_codes)
     for problem in problems:
         print("PRODUCTION",problem)
-    if adaptive:
+    if managed:
         audit55.mark("preflight",dict(errors=problems,codes=sorted(static_codes)))
         check55=R.read(folder55/"check55.json",{})
         if (check55.get("problems")!=0 or check55.get("revision")!=R.REVISION
                 or check55.get("source")!=policy.fingerprint(clip)):
             audit55.finish("blocked",reason="Missing, failed or stale check55.json")
             sys.exit("Run make_video.py check for this plan and fix all problems before rendering.")
-    if problems and (adaptive or final_export):
-        if adaptive:
+    if problems and (managed or final_export):
+        if managed:
             audit55.finish("blocked",reason="Production checks failed")
         sys.exit("Correct production problems before rendering.")
-if adaptive:
+if managed:
     if args.segs:
         requested=[int(x) for x in args.segs.split(",")]
         if len(set(requested))!=len(requested) or any(x<0 or x>=len(_plan["beats"]) for x in requested):
             sys.exit("Expected distinct valid segment indices")
-    if args.samples<0 or args.jobs<1:sys.exit("Invalid render parameters")
-    if final_export and (args.res!="1080x1920" or args.samples<6):
-        sys.exit("Final requires 1080x1920 and at least 6 samples")
-    cfg55=R.prepare(history55)
-    audit55.mark("hardware",dict(profile=cfg55["profile"],renderer=cfg55["device"]["renderer"]))
-    cfg55["jobs"]=min(cfg55["jobs"],max(1,args.jobs))
-    args.quality="final" if final_export else "preview"
-    if args.budget_seconds is not None:
-        cfg55["budget_seconds"]=R.A.budget(args.budget_seconds)
+    stage55="final" if final_export else "preview"
+    if final_export and args.res!="1080x1920":
+        sys.exit("Final requires 1080x1920")
+    if args.only_post:
+        # Reassemble the published segments without running a benchmark.
+        args.quality=R.read(folder55/"segs/0/render_stamp.json",{}).get("quality")
+        if args.quality not in ("preview","final"):
+            sys.exit("Missing render stamp. Run final before post.")
+    tuned=args.adaptive or args.budget_seconds is not None or args.quality=="final" or (args.samples or 1)>1
+    if args.only_post:
+        tuned=args.quality=="final"
+    if args.samples is None:
+        args.samples=(6 if final_export else 0) if tuned else 1
+    if args.samples<0 or args.jobs<1:
+        sys.exit("Invalid render parameters")
+    if tuned and final_export and args.samples<6:
+        sys.exit("Adaptive final requires at least 6 samples")
+    if tuned and not args.only_post:
+        cfg55=R.prepare(history55)
+        cfg55["jobs"]=min(cfg55["jobs"],args.jobs)
+        if args.budget_seconds is not None:
+            cfg55["budget_seconds"]=R.A.budget(args.budget_seconds)
+    else:
+        cfg55=R.quick_profile(history55,args.jobs)
+        if not tuned:
+            args.samples=1
+    args.quality="final" if final_export and tuned else "preview"
+    audit55.mark("hardware",dict(profile="POST" if args.only_post else cfg55["profile"],
+                                 renderer=cfg55["device"]["renderer"],quality=args.quality,jobs=cfg55["jobs"]))
     if not final_export:
         cfg55["textures"]=R.texture_cache(history55)
     if not args.only_post:
-        R.atomic(folder55/"run55.json",dict(quality=args.quality,samples=args.samples,dof=args.dof,jobs=cfg55["jobs"],budget=cfg55["budget_seconds"],
+        R.atomic(folder55/"run55.json",dict(quality=stage55,render_quality=args.quality,adaptive=tuned,
+            samples=args.samples,dof=args.dof,jobs=cfg55["jobs"],budget=cfg55["budget_seconds"],
             music_mood=args.music_mood,no_caption_highlight=args.no_caption_highlight))
 # Expressive clips depend on dialogue samples and inherited faces from prior beats.
 PERF_STAMP = {"fingerprint_version": 1} if ANIM_STYLE == "expressive" else {}
@@ -166,6 +188,8 @@ spec = importlib.util.spec_from_file_location("story", os.path.join(clip, "story
 story = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(story)
 FPS = story.FPS
+if managed and FPS!=24:
+    sys.exit("Production requires 24 fps")
 world_report = getattr(story.build,"world_report",None)
 if production and not historical(clip):
     import world35
@@ -191,17 +215,18 @@ if not args.only_post:
 segs = list(range(len(story.SEGMENTS))) if not args.segs else [int(s) for s in args.segs.split(",")]
 
 # ------------------------------------------------------------------ 1. render segments
-if adaptive:
+if managed:
     counts55=[b-a for _,t,u,*_ in story.SEGMENTS for a,b in [story.frames_of(t,u)]]
     staged55=dict(_plan,beats=[dict(beat,set=segment[3]) for beat,segment in zip(_plan["beats"],story.SEGMENTS)])
     records=[r for r in R.history(history55,cfg55["key"]) if r.get("episode")!=folder55.name]
-    plan55=R.estimate(staged55,counts55,cfg55,records,args.quality,args.samples)
+    plan55=R.estimate(staged55,counts55,cfg55,records,stage55,args.samples)
     if plan55["over_budget"] and not args.only_post:
         print("V62 REVIEW Budget too short at required quality. Using fastest eligible settings.")
     if not args.only_post:
         audit55.mark("sampling65",plan55)
-    R.atomic(folder55/"estimate55.json",plan55)
-    print("V50 estimated seconds",plan55["estimated_seconds"],"disk MiB",plan55["estimated_disk_mib"])
+        R.atomic(folder55/"estimate55.json",plan55)
+        print(cfg55["profile"],stage55,args.res,"quality",args.quality,"jobs",cfg55["jobs"],
+              "estimated seconds",plan55["estimated_seconds"] or "unknown","disk MiB",plan55["estimated_disk_mib"])
     assets55=R.assets()
     source55=audit55.report["source"]
     if source55!=policy.fingerprint(clip):
@@ -230,8 +255,9 @@ if adaptive:
         prior=R.read(path/"render_stamp.json",{})
         required=set(stamp)-({"samples","dof","device"} if args.only_post else set())
         if (any(stamp[k]!=prior.get(k) for k in required)
-            or (final_export and (prior.get("actual_samples",0)<6 or not prior.get("reference")))
-            or not D.verified(path,counts55[i],prior,final_export)):
+            or (not tuned and (prior.get("samples")!=1 or prior.get("actual_samples")!=1))
+            or (final_export and tuned and prior.get("actual_samples",0)<6)
+            or not D.verified(path,counts55[i],prior,final_export and tuned)):
             sys.exit(f"V55 invalid segment {i}. Run a complete render before assembly.")
     audit55.mark("segments_verified",len(counts55))
     audit55.mark("actual_samples",[R.read(folder55/"segs"/str(i)/"render_stamp.json")["actual_samples"]
@@ -373,7 +399,7 @@ if args.grade != "none":
 else:
     for s, d in pairs:
         shutil.copyfile(s, d)
-if adaptive:
+if managed:
     import frame_qc
     audit55.mark("graded_frames","checking")
     try:
@@ -410,7 +436,7 @@ post.captions(fdir, data)
 
 # ------------------------------------------------------------------ 4. audio + encode
 def progress55(stage):
-    if adaptive and not args.only_post:
+    if managed and not args.only_post:
         audit55.mark("assembly",stage)
         current=R.read(folder55/"monitor55.json",{})
         R.atomic(folder55/"monitor55.json",dict(current,status=stage,updated=time.time()))
@@ -423,24 +449,24 @@ silent = os.path.join(clip, "silent.mp4")
 progress55("encoding")
 D.retry(post.encode,fdir, silent, FPS)
 out = os.path.join(clip, "out.mp4")
-candidate = os.path.join(clip,"pending55.mp4") if adaptive else out
+candidate = os.path.join(clip,"pending55.mp4") if managed else out
 D.retry(subprocess.run,["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", candidate], check=True, timeout=900)
 if _plan.get("acting_version") in (9,10,11):
     from final_qc import inspect
     progress55("decoding for QC")
     qc55=inspect(clip,candidate,tuple(map(int,args.res.split("x"))))
-    if adaptive:
+    if managed:
         if source55!=policy.fingerprint(clip):
             sys.exit("Production inputs changed before publication. Run check again.")
         os.replace(candidate,out)
         qc55["video"]=out
         R.atomic(folder55/"final_qc.json",qc55)
-    if adaptive and not args.only_post:
-        R.finish(history55,folder55,cfg55,run55,qc55,args.quality,args.samples)
+    if managed and not args.only_post:
+        R.finish(history55,folder55,cfg55,run55,qc55,stage55,args.samples)
     if world_report and production and not historical(clip) and args.res=="1080x1920" and not args.only_post and not args.segs:
         world35.record(clip,world_report)
         story45.audience.record(clip,story_report)
-    if adaptive:
+    if managed:
         audit55.complete(qc55)
 print("done ->", out)

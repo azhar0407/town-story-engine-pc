@@ -1,6 +1,6 @@
 # V55.2 · Validasi produksi
 
-Rencana produksi baru tetap memakai Acting V11, Cinematic V25, World V35, Story V45 dan `render_version` 65. [Render V65](RENDER55.md) memakai bukti render revisi 65. Bukti audio Andrew tetap memakai skema 55.2. Setelah upgrade, ulangi voice untuk rekaman yang belum terverifikasi, kemudian check, preview dan inspeksi setiap beat sebelum final. Gunakan nama baru untuk produksi baru.
+Rencana produksi baru tetap memakai Acting V11, Cinematic V25, World V35, Story V45 dan `render_version` 65. [Render V65.1](RENDER55.md) memakai bukti render revisi 65.1. Bukti audio Andrew tetap memakai skema 55.2. Setelah upgrade, ulangi voice untuk rekaman yang belum terverifikasi, kemudian check, preview dan inspeksi setiap beat sebelum final. Gunakan nama baru untuk produksi baru.
 
 ## Narasi dan waktu
 
