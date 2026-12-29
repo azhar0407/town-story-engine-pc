@@ -277,7 +277,12 @@ def evidence(plan, folder):
     prior = snapshot(folder) if Path(folder).is_dir() else []
     rng = random.Random(crc32(str(plan.get("world_seed", Path(folder).name)).encode()))
     last = None
+    if __package__:
+        from . import studio110
+    else:
+        import studio110
     for i, b in enumerate(plan["beats"]):
+        b.setdefault("events110",studio110.infer(b))
         if b.get("set", "auto") == "auto":
             words = tokens(b["text"])
             avoid = {v for row in prior[:5] for v in row.get("locations" if i else "opening", [])}
@@ -288,6 +293,8 @@ def evidence(plan, folder):
 
 
 def infer_props(b, words, static=False):
+    if any(e["op"] in ("write","draw","strike","mark","attempt") for e in b.get("events110",b.get("_studio110",{}).get("events",[]))):
+        return
     if b.get("props") or b.get("prop_actions") or b.get("do") or b.get("interactions"):
         return
     matches = []
@@ -337,7 +344,7 @@ def infer_props(b, words, static=False):
         break
 
 
-def actions(b, memory, clock):
+def actions(b, memory, clock, fps=24):
     groups = {}
     for event in b.get("prop_actions", []):
         groups.setdefault(event["target"], []).append(event)
@@ -360,7 +367,7 @@ def actions(b, memory, clock):
         events = groups.pop(label, [])
         if events and sum(p.get("name", p.get("prop")) == label for p in b["props"]) != 1:
             raise ValueError("Ambiguous target " + label)
-        result = compile_events(prop, events, state, clock, b["_t1"] - b["_t0"])
+        result = compile_events(prop, events, state, clock, b["_t1"] - b["_t0"], fps)
         if key:
             x, y, z = prop["pos"]
             yaw = prop.get("yaw", 0)
@@ -416,6 +423,12 @@ def prepare(plan, at):
     memory = {}
     places = {}
     last = None
+    def route(line):
+        cues = set(tokens(line))
+        if cues & {"ran","chased","chase","escaped","running"}: return "pursuit"
+        if cues & {"hid","hidden","secret","hiding"}: return "hide"
+        if cues & {"experiment","mixed","lab","drawing","drew"}: return "workbench"
+        return None
     for i, b in enumerate(beats):
         words = tokens(b["text"])
         auto = b.get("set", "auto") == "auto"
@@ -437,10 +450,14 @@ def prepare(plan, at):
             layout = b.get(
                 "layout", "festival" if "festival" in words else pick(layouts, recent("layouts"), local)
             )
+            path=route(b["text"]) if "_studio110" in b else None
+            if path and "layout" not in b and loc=="classroom":
+                layout={"pursuit":"exam","hide":"clusters","workbench":"chalkboard"}[path]
             details = dressing(spec, recent("props", 10), local)
             use_table = bool(table_style(loc))
             places[loc] = dict(
                 seed=variant,
+                route=path,
                 layout=layout,
                 table=use_table,
                 seat=use_table,
@@ -528,7 +545,7 @@ def prepare(plan, at):
                 raise ValueError("Bad prop action clock")
             return at(b, ref, b["_t0"])
 
-        actions(b, memory, clock)
+        actions(b, memory, clock, getattr(plan, "fps", 24))
         context = {
             "beach": "beach",
             "mountains": "winter",

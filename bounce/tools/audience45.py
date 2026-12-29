@@ -195,6 +195,10 @@ def summarize(data):
 def learn(clips, table, retention=None, mapping=None, window_days=None):
     if window_days is not None and (type(window_days) is not int or window_days<=0):
         raise ValueError("Use a positive observation window")
+    if __package__:
+        from . import review110
+    else:
+        import review110
     ref = Path(clips) / "_analytics_"
     history = {r["clip"]: r for r in load(ref)}
     links = {}
@@ -297,6 +301,10 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
             if y < x:
                 changes.append(dict(start=a, end=b, drop_points=round(x - y, 2), section=section))
         item["largest_drops"] = sorted(changes, key=lambda v: -v["drop_points"])[:3]
+        folder=Path(clips)/item["clip"]
+        if folder.resolve().parent==Path(clips).resolve():
+            for drop in item["largest_drops"]:
+                drop["direction"]=review110.link(folder,drop["start"],drop["end"])
     groups, best = summarize(list(catalog.values()))
     if window_days is None:
         best = {}
@@ -339,6 +347,7 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
         from . import report45
     else:
         import report45
+    outcome["direction110"]=review110.summary(catalog,window_days)
     atomic(root(ref) / "audience45.json", outcome)
     report45.analytics(root(ref) / "audience45.html", outcome)
     return {k: v for k, v in outcome.items() if k not in ("groups", "items")}

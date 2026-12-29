@@ -10,11 +10,11 @@ import tempfile
 M = 1024**2
 
 
-def storage(folder, count, final):
+def storage(folder, count, final, resolution=None):
     path = Path(folder)
     free = shutil.disk_usage(path).free // M
     # Both raw and graded PNGs may coexist. This is a warning, not a reservation.
-    estimate = count * (5 if final else 1)
+    estimate = count * (9 if resolution=="1440x2560" else 5 if final else 1)
     if free < 256:
         raise RuntimeError(
             "Less than 256 MiB free. Free space and resume this episode."

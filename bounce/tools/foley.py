@@ -90,6 +90,14 @@ def segment(bake, base, set_name, prev_set=None):
                                       ("kitchen","room"),("office","room")) if k in set_name),"open")
             for effect in fx[mark:]:
                 effect.extend([None,image(fr["cam"],loc,room)])
+    for e in bake.get("performance",{}).get("studio110",{}).get("events",[]):
+        sounds={"open":"metal","close":"metal","damage":"hit_soft","pass":"cloth","take":"cloth","attempt":"ui_error","transform":"ui_pop",
+                "palette":"ui_confirm","write":"cloth","draw":"ui_confirm","mark":"cloth",
+                "strike":"cloth","erase":"cloth","gauge":"ui_toggle","bridge":"metal","reveal":"ui_pop","burst":"hit_soft"}
+        name=sounds.get(e["op"])
+        at=e["t"]+e["duration"]*({"draw":1,"take":.8,"pass":.5}.get(e["op"],0))
+        if name and at<dur and not any(abs(r[0]-base-at)<.1 and r[1]==name for r in fx):
+            fx.append([round(base+at,4),name,.26])
     if prev_set is not None and _place(prev_set) != _place(set_name):
         fx.append([round(base, 3), "whoosh", 0.2])
     info = setinfo.get(set_name)

@@ -2,7 +2,6 @@
 
 import importlib.util
 import json
-import os
 from pathlib import Path
 import re
 import shutil
@@ -147,6 +146,10 @@ def produce(a, clips):
                     opts += ["--target", str(a.target)]
                 if a.slot:
                     opts += ["--slot", str(a.slot)]
+                opts += ["--delivery", "auto" if a.mode=="auto" else "standard"]
+                if getattr(a,"delivery",None) and a.mode!="quick":
+                    opts[-1]=a.delivery
+                if a.jobs: opts += ["--jobs",str(a.jobs)]
                 run("new", *opts)
             elif a.text or a.script:
                 requested = a.text or Path(a.script).read_text(encoding="utf8")
@@ -203,7 +206,9 @@ def produce(a, clips):
                     (clip / "inspection.json").stat().st_mtime_ns
                     < (clip / "preview55.json").stat().st_mtime_ns
                 ):
-                    mark("inspection", "review", source=source)
+                    priority=read(clip/"review110.json",{}).get("review_first",[])
+                    mark("inspection", "review", source=source,review_first=priority)
+                    print("V110 review110-*.jpg and review110.json, priority beats:",priority)
                     print(
                         "Review the contact sheets, studio.html and visual_review.json. Record one note per beat in inspection.json, then repeat produce without --force."
                     )

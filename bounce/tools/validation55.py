@@ -91,6 +91,11 @@ def verify_delivery(folder, source):
     folder = Path(folder)
     report = R.read(folder / "production_audit.json", {})
     qc = R.read(folder / "final_qc.json", {})
+    if __package__:
+        from .output110 import output
+    else:
+        from output110 import output
+    fps, res = output(R.read(folder / "plan.json", {}))
     if (
         report.get("revision") != R.REVISION
         or report.get("source") != source
@@ -99,7 +104,8 @@ def verify_delivery(folder, source):
         or not approved_preview(folder, source)
         or qc.get("status") != report["status"]
         or qc.get("errors")
-        or (qc.get("width"), qc.get("height")) != (1080, 1920)
+        or (qc.get("width"), qc.get("height")) != tuple(map(int,res.split("x")))
+        or abs(qc.get("fps",24)-fps)>.025
         or not report.get("sha256")
         or qc.get("sha256") != report["sha256"]
         or R.sha(folder / "out.mp4") != report["sha256"]

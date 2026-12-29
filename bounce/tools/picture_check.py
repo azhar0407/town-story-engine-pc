@@ -39,6 +39,12 @@ def _evidence(b, cast=None):
             if prop:
                 ev.add("wear:" + prop.lower())
                 ev.add("prop:" + prop.lower())
+    for e in b.get("events110",[]):
+        if e.get("op") in ("draw","mark","write","strike"): ev.add("verb:draw")
+        if e.get("op")=="follow": ev.add("creature:"+e["animal"])
+        if e.get("op")=="transform" and e.get("form")=="wings": ev.add("bug:wings")
+        if e.get("op")=="pass": ev.add("verb:give")
+        if e.get("op")=="attempt": ev.add("prop:door")
     for p in b.get("props", []):
         for nm in {p.get("name"), p.get("prop")} - {None}:
             ev.add("prop:" + nm.lower())
@@ -126,6 +132,9 @@ def check_beat(b, cast=None):
         if hit is None:
             continue
         ok = any(all(part in ev for part in need.split("+")) for need in e["need"])
+        if hit in ("bell","bells") and ev & {"prop:bell","held:bell"}: ok=True
+        if hit=="door" and "prop:front_door" in ev: ok=True
+        if hit=="clock" and ev & {"prop:alarm_clock","held:alarm_clock"}: ok=True
         if ok:
             continue
         key = next((w for w in e["words"] if w in waive), None)

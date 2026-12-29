@@ -78,6 +78,21 @@ device = dict(
     vendor=gpu.platform.vendor_get(),
     backend=gpu.platform.backend_type_get(),
 )
+if "probe" in sys.argv and "--simple-only" not in sys.argv and not any(k in device["renderer"].lower() for k in
+        ("llvmpipe","softpipe","swiftshader","software","basic render","swrast")):
+    # Small GPU-only test before allowing a more expensive output clock.
+    s.camera.data.lens=130
+    render("closeup",108,1)
+    s.camera.data.lens=50
+    for i in range(5):
+        person(i%3*1.7-1.7,2+i//3*2)
+    render("crowd",108,1)
+    s.render.use_motion_blur=True
+    for k in (0,2):
+        s.camera.location.x=k*.25
+        s.camera.keyframe_insert(data_path="location",frame=k)
+    s.frame_set(1)
+    render("action",108,1)
 if "probe" not in sys.argv:
     person(1.8, 1)
     box((-1.3, 0.6, 0.5), (0.8, 0.8, 1), (0.74, 0.24, 0.13))

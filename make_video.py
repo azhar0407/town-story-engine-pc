@@ -19,7 +19,7 @@
                                                                 (incl. extras/creatures), hook motion, cut rate,
                                                                 camera (back of head, blocked, tiny, edge, inside)
     python make_video.py preview <name>                         540x960 render + contact sheets (fast)
-    python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
+    python make_video.py final <name>                           planned final -> bounce/clips/<name>/out.mp4
                                                                 AUTO selects shading, samples and jobs. Use --mode quick for 1 sample.
                                                                 --adaptive enables V65 calibration. --force
                                                                 re-renders complete segments (default: resume/skip),
@@ -120,6 +120,19 @@ def cmd_new(a):
                 genre = audience45.experiment()[slot - 1]["genre"]
             goal = story45.target_for(genre, slot, target, audience45.snapshot(d)["audience"].get("recommend"))
             starter["story"] = dict(genre=genre, slot=slot, target=goal)
+        from bounce.tools import studio110
+        studio110.stage(starter["beats"])
+        if getattr(a,"delivery",None):
+            from bounce.tools import universal80, output110
+            choice=a.delivery
+            if choice=="standard":
+                starter["delivery"]="standard"
+            else:
+                cfg=universal80.profile(Path(d).parent/"production_history",int(a.jobs or 6),reuse=True)
+                decision=output110.choose(cfg,starter.get("story",{}).get("target",65),choice)
+                starter["delivery"]=decision["delivery"]
+                audience45.atomic(Path(d)/"delivery110.json",decision)
+                print("V106",decision["profile"],choice,"->",starter["delivery"])
         if text and not saved.strip():
             script_path.write_text(original_text, encoding="utf8")
         with open(pp,"w",encoding="utf8") as file:
@@ -161,8 +174,10 @@ def cmd_new(a):
                     "dilemma":"What would you have chosen in my place?", "emotional":"Which moment stayed with you?",
                     "comedy_payoff":"Who got the last laugh?", "mystery_ending":"What do you think the last clue means?"}[selected["ending"]]
             upload_text=upload_text.replace("What would you do in Noir's place? ","")
+        from bounce.tools.output110 import output
+        upload_fps,upload_size=output(json.loads(Path(pp).read_bytes()))
         upload_text += (f"\n## Pinned comment\n{pinned}\n"
-                        "\n## Upload settings\nEnglish, vertical 9:16, 1080x1920. Review audience, "
+                        f"\n## Upload settings\nEnglish, vertical 9:16, {upload_size}, {upload_fps} fps. Review audience, "
                         "rights and visibility on YouTube Shorts, Facebook Reels and Instagram Reels.\n")
         with open(upload_path, "w", encoding="utf8") as file:
             file.write(upload_text)
@@ -195,7 +210,8 @@ def cmd_voice(a):
             script=(Path(d)/"script.txt").read_text(encoding="utf8").strip()
             if not script:
                 sys.exit("An empty script cannot be narrated.")
-            raw["beats"] = draft_beats(script)
+            from bounce.tools import studio110
+            raw["beats"] = studio110.stage(draft_beats(script))
             story45.audience.atomic(plan_path,raw)
         if " ".join(b["text"] for b in raw["beats"]).split()!=(Path(d)/"script.txt").read_text(encoding="utf8").split():
             sys.exit("Script differs from plan. Reconcile the words before making voice.")
@@ -257,7 +273,13 @@ def _hook_action(S, secs=1.0, fps=24):
     """Does something big happen in the hook's first second? Any of: a person moves 2.5+ studs (run, fall, launch,
     crowd surge; measured as the farthest point from where they started, so a fall-and-bounce counts), a moving
     prop travels 2.5+ studs (crash, thrown object, vehicle), or a body visibly changes size (girth 0.3+)."""
-    fr = S.bake(fps)["frames"][:int(secs * fps)]
+    data=S.bake(fps)
+    fr = data["frames"][:int(secs * fps)]
+    studio=data.get("performance",{}).get("studio110",{})
+    for e in studio.get("evidence",[]):
+        mid=e["samples"][1]
+        if mid["frame"]<=len(fr) and mid["visible"] and e["op"] in ("draw","mark","strike","transform","bridge","pass","burst"):
+            return True,"on-screen "+e["op"]
     if getattr(S,"performance",{}).get("actions9"):
         from review_v9 import on_screen
         for e in S.performance["actions9"]:
@@ -297,8 +319,11 @@ def cmd_check(a):
             raise SystemExit(str(exc))
     st = _story(d)
     bad = 0
+    details=[]
+    advice=[]
     review = None
     for issue in getattr(st.build, "direction_issues", []):
+        details.append(issue)
         print("DIRECTION", issue)
         bad += 1
     sys.path.insert(0, os.path.join(B, "tools"))
@@ -310,6 +335,9 @@ def cmd_check(a):
         if getattr(st.build,"story_report",None):
             import story45
             story45.publish(d,raw)
+        if getattr(st.build,"studio_report",None):
+            import studio_cine
+            studio_cine.atomic(os.path.join(d,"direction110.json"),st.build.studio_report)
         if not policy.historical(d) and not policy.legacy(d):
             from bounce.tools.validation55 import Audit
             audit55=Audit(d,"check",policy.fingerprint(d))
@@ -347,6 +375,7 @@ def cmd_check(a):
         if getattr(S,"performance",{}).get("v3") or (os.path.exists(pp) and not policy.legacy(d)):
             from acting_v3 import check_frames
             data = S.bake(st.FPS)
+            advice.extend(f"b{i} {note}" for note in data.get("performance",{}).get("studio110",{}).get("notes",[]))
             trace=data.get("performance",{}).get("cinematic",{}).get("review",{})
             for code,count in trace.get("counts",{}).items():
                 print(f"V25 REVIEW b{i} {code} at {trace['first_seconds'][code]:.3f}s ({count} frames)")
@@ -376,11 +405,12 @@ def cmd_check(a):
             if c1 - c0 > 3.05:
                 msgs.append("shot %.1f-%.1fs is %.1fs long (max 3 s)" % (c0, c1, c1 - c0))
         if i == 0:
-            ok, what = _hook_action(S)
+            ok, what = _hook_action(S,fps=st.FPS)
             if not ok:
                 msgs.append("HOOK: nothing big happens in the first second (%s): stage this premise's own action "
                             "at w0 (a fall, crowd surge, crash, prop flying in, growing...)" % what)
         print("beat %2d %-14s %5.2f-%5.2f %-16s %s" % (i, name, t0, t1, set_name, "ok" if not msgs else ""))
+        details.extend(f"b{i} {m}" for m in msgs)
         for m in msgs:
             print("    - " + m)
         bad += len(msgs)
@@ -391,10 +421,12 @@ def cmd_check(a):
             for i,b in enumerate(raw["beats"]):
                 if b.get("key_beat") and i not in result["noir_visible"]:
                     for issue in policy.enforce(raw,[(f"b{i}.noir","Noir unreadable throughout key beat")], partial=True):
+                        details.append(issue)
                         print("PRODUCTION",issue)
                         bad += 1
         if result.get("v7"):
             for issue in policy.enforce(raw, [p for row in result.get("v7", [])+result.get("v8", [])+result.get("v9", []) for p in row["issues"]], partial=True):
+                details.append(issue)
                 print("PRODUCTION",issue)
                 bad += 1
         version = "V10" if "v10" in result else "V9" if "v9" in result else "V8" if "v8" in result else "V7" if "v7" in result else "V6" if "v6" in result else "V5" if "v5" in result else "V4"
@@ -414,6 +446,7 @@ def cmd_check(a):
             print(version,"automatic camera",qc["automatic_shots"])
             print(version,"scene effects",qc["effects"])
             for message in qc["errors"]:
+                details.append(message)
                 print(version,"ERROR",message)
                 bad += 1
         for warning in result["warnings"]:
@@ -424,6 +457,10 @@ def cmd_check(a):
         from pathlib import Path
         if policy.fingerprint(d)!=audit55.report["source"]:
             sys.exit("Inputs changed during check. Repeat check.")
+        from bounce.tools import studio110
+        repairs=studio110.queue([*errors,*details],advice+(result.get("warnings",[]) if review is not None else []),raw["beats"])
+        render55.atomic(Path(d)/"repairs110.json",dict(source=policy.fingerprint(d),problems=bad,issues=repairs))
+        if repairs: print("Review repairs110.json first",repairs[0]["message"])
         audit55.finish("failed" if bad else "checked",problems=bad,errors=errors,
                        warnings=result.get("warnings",[]) if review is not None else [])
         render55.atomic(Path(d)/"check55.json",dict(source=policy.fingerprint(d),problems=bad,
@@ -487,19 +524,21 @@ def main():
     from bounce.tools import audience45
     from pathlib import Path
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["audit","hardware","produce","benchmark","optimize","monitor","estimate","resume","performance","new","story","learn","experiment","import-stories","voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
+    ap.add_argument("cmd", choices=["audit","hardware","produce","benchmark","optimize","monitor","estimate","resume","performance","new","story","learn","experiment","import-stories","import-visuals","voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--cinematic",action="store_true",help="Compatibility flag. V16–V25 are always enabled for production.")
     ap.add_argument("--script")
     ap.add_argument("--text")
     ap.add_argument("--target",type=float,help="Target seconds. Default follows story genre or experiment.")
+    ap.add_argument("--delivery", choices=["auto","standard","fluid","smooth","ultra"],
+                    help="new/produce: probe and freeze 24, 30 or 60 fps on creation (ultra up to 1440x2560)")
     ap.add_argument("--generate",action="store_true",help="Generate a new story with 30 ranked alternatives")
     ap.add_argument("--genre",choices=list(audience45.GENRES),default="auto")
     ap.add_argument("--slot",type=int,choices=range(1,13))
     ap.add_argument("--retention",help="Optional retention curve CSV")
     ap.add_argument("--mapping",help="Optional video_id,clip mapping CSV")
     ap.add_argument("--window-days",type=int,help="Comparable days after publication for every CSV row")
-    ap.add_argument("--folders",nargs="+",help="Completed clip folders, oldest first")
+    ap.add_argument("--folders",nargs="+",help="Completed clip folders or import-visuals MP4s, oldest first")
     ap.add_argument("--watch",action="store_true",help="Continuously display the active render with monitor")
     ap.add_argument("--if-interrupted", action="store_true",help="resume only if the last render did not complete")
     ap.add_argument("--jobs", default=None, help="parallel job ceiling, AUTO uses auto_render_jobs or 6")
@@ -541,6 +580,8 @@ def main():
             ap.error("Use a positive --budget-seconds with estimate/final/resume/produce")
     if a.if_interrupted and a.cmd!="resume":
         ap.error("--if-interrupted belongs to resume")
+    if a.delivery and a.cmd not in ("new","produce"):
+        ap.error("--delivery belongs to new or produce")
     if a.cmd=="produce":
         from bounce.tools.production80 import produce
         return produce(a,CLIPS)
@@ -641,6 +682,17 @@ def main():
         if not a.name:ap.error("Supply the analytics CSV")
         print(audience45.learn(CLIPS,a.name,a.retention,a.mapping,a.window_days))
         return
+    if a.cmd=="import-visuals":
+        if not a.folders: ap.error("Supply --folders with completed local MP4s")
+        from bounce.tools import review110
+        for source in a.folders:
+            path=Path(source)
+            if path.is_dir(): path=path/"out.mp4"
+            name=path.parent.name if path.stem=="out" else path.stem
+            if name in ("",".",".."): ap.error("Use a named episode folder or MP4")
+            count=review110.import_video(path,Path(CLIPS)/name)
+            print(name,count,"approximate image samples")
+        return
     if a.cmd=="import-stories":
         if not a.folders:ap.error("Supply --folders with completed clips, oldest first")
         return story45.import_history(a.folders,CLIPS)
@@ -656,7 +708,7 @@ def main():
         return
     if a.cmd == "cast":
         return cmd_cast()
-    if a.cmd in ("preview","final") and a.name:
+    if a.cmd in ("preview","final","post") and a.name:
         from bounce.tools.video_defaults import historical
         quick=a.mode=="quick" and not historical(clip_dir(a.name))
         if quick:
@@ -680,6 +732,11 @@ def main():
                     production_plan(json.load(src), folder)
                 except ValueError as exc:
                     sys.exit(str(exc))
+    final_size="1080x1920"
+    if a.cmd in ("final","post") and not historical(clip_dir(a.name)) and os.path.isfile(os.path.join(clip_dir(a.name),"plan.json")):
+        from bounce.tools import output110
+        with open(os.path.join(clip_dir(a.name),"plan.json"),encoding="utf8") as f:
+            final_size=output110.output(json.load(f))[1]
     if a.cmd == "new":
         cmd_new(a)
     elif a.cmd == "voice":
@@ -688,7 +745,7 @@ def main():
         cmd_check(a)
     elif a.cmd in ("preview","final"):
         delivery=a.cmd=="final"
-        resolution="1080x1920" if delivery else "540x960"
+        resolution=final_size if delivery else "540x960"
         auto=a.mode=="auto" and not historical(clip_dir(a.name))
         shading=a.quality or ("final" if delivery and not quick else "preview")
         options=["--res",resolution,"--samples",str(a.samples or (6 if delivery else 0)),
@@ -705,7 +762,7 @@ def main():
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":
-        _render(a, ["--only-post", "--res", "1080x1920", "--quality", "final"] + _extra(a))
+        _render(a, ["--only-post", "--res", final_size, "--quality", "final"] + _extra(a))
 
 
 if __name__ == "__main__":

@@ -59,7 +59,7 @@ toks = open(script, encoding="utf8").read().split()
 align = N.aligner()
 if os.path.isfile(plan_file) and resolve(json.load(open(plan_file,encoding="utf8")),clip).get("acting_version") in (8,9,10,11):
     from delivery_v8 import shape
-    a, delivery = shape(a, SR, toks, align(a,toks))
+    a, delivery = shape(a, SR, toks, align(a,toks),studio=current)
     with open(os.path.join(A,"delivery_v8.json"),"w") as log:
         json.dump(delivery,log,indent=2)
 d0 = len(a) / SR
@@ -90,6 +90,8 @@ else:
     tm=dict(words=toks,times=[[round(s,3),round(e,3)] for s,e in T],duration=round(dur,3))
 R.atomic(Path(clip)/"timings.json",tm)
 if current:
+    R.atomic(Path(clip)/"pace110.json",dict(opening_words=sum(t[0]<9 for t in tm["times"]),
+        duration=dur,words_per_second=len(toks)/dur,short_words=[j for j,(a0,b0) in enumerate(tm["times"]) if b0-a0<.075]))
     if voice55.verify(clip)!=receipt:
         sys.exit("Narration changed during preparation")
     R.atomic(voice55.receipt(clip),voice55.evidence(clip,prepared=True))

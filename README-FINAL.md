@@ -25,7 +25,7 @@ gambar lineup bundel hanya untuk referensi arsip.
 
 ## Pemeriksaan perangkat V46–V80
 
-[AUTO V80](bounce/UNIVERSAL80.md) memeriksa perangkat dan menggambar frame uji kecil. Jalankan `python make_video.py produce episode_41` untuk memulai atau melanjutkan. Preview 540×960 dan final 1080×1920 memakai 24 fps. QUICK pada renderer software memakai 1 sample, kualitas preview dan maksimal 2 jobs. Tinjau ruang disk, bukti `v55`, `checks.actual_samples` dan `qc_levels` di `production_audit.json`. Periksa juga hasil perbandingan referensi bila memakai `--adaptive`.
+[AUTO V80](bounce/UNIVERSAL80.md) memeriksa perangkat dan menggambar frame uji kecil. Jalankan `python make_video.py produce episode_41` untuk memulai atau melanjutkan. Gunakan [Studio V81–V110](bounce/STUDIO110.md) untuk semua produksi baru. Biarkan `produce` memilih format saat membuat episode. Standar menggunakan preview 540×960 dan final 1080×1920 pada 24 fps. Pertahankan format terpilih saat melanjutkan. Tinjau `direction110.json`, `repairs110.json`, `review110.json` dan `review110-*.jpg` untuk setiap beat. QUICK pada renderer software memakai 1 sample, kualitas preview dan maksimal 2 jobs. Tinjau ruang disk, bukti `v55`, `checks.actual_samples` dan `qc_levels` di `production_audit.json`. Periksa juga hasil perbandingan referensi bila memakai `--adaptive`.
 
 ## Bukti produksi V55.2
 

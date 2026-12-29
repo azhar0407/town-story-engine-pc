@@ -225,7 +225,7 @@ def enforce(plan, issues, *, partial=False, active_codes=()):
     for code,message in issues:
         reason = waivers.get(code)
         measured = re.search(r"\.(?:visibility|completion|contact|ending|window|timing)9(?:\.|$)",code)
-        required = code in {"alignment","render_version","story_version","world_version","acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
+        required = code in {"alignment","delivery","studio_version","render_version","story_version","world_version","acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
         if not required and not measured and isinstance(reason,str) and len(reason.strip())>=15:
             print("WAIVER",code,message,reason)
         else:
@@ -237,7 +237,7 @@ def audit(folder,plan,final=False, *, static_codes=None):
     if legacy(folder):
         return []
     import picture_check
-    if not historical(folder) and any(b.get("set","auto")=="auto" for b in plan.get("beats",[])):
+    if not historical(folder):
         import world35
         plan=world35.evidence(plan,folder)
     errors = list(cast_issues(plan))
@@ -278,6 +278,8 @@ def audit(folder,plan,final=False, *, static_codes=None):
             errors.append("run a fresh V45 preview covering every beat")
         import render55
         if not historical(folder):
+            if [row.get("beat") for row in review.get("v110",[])]!=list(range(len(plan["beats"]))):
+                errors.append("run a fresh V110 preview covering every beat")
             from validation55 import approved_preview
             if not approved_preview(folder,signature):
                 errors.append("run a complete V80 preview with passing frame and video QC")

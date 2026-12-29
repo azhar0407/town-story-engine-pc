@@ -17,11 +17,12 @@ def heads(frame):
         c,sn = math.cos(yaw),math.sin(yaw)
         x,y,z = s["loc"]
         hx,hy,hz = anim.body_points(s["joints"])[1]
-        pos = (x+c*hx-sn*hy,y+sn*hx+c*hy,z+hz*s["squash"])
+        scale=s.get("scale110",1)
+        pos = (x+scale*(c*hx-sn*hy),y+scale*(sn*hx+c*hy),z+scale*hz*s["squash"])
         u,v,d = shots.project(cam,pos)
         if d<=.1 or not (0<u<1 and 0<v<1):
             continue
-        r = abs(v-shots.project(cam,(*pos[:2],pos[2]+.52))[1])
+        r = abs(v-shots.project(cam,(*pos[:2],pos[2]+.52*scale))[1])
         direction = yaw+s["joints"]["Torso"][2]+s["joints"]["Head"][2]
         bearing = math.atan2(pos[0]-cam["pos"][0],cam["pos"][1]-pos[1])
         angle = math.degrees(math.acos(max(-1,min(1,math.cos(direction-bearing)))))
@@ -213,6 +214,10 @@ def rendered(clip,segments,production=False,expected=None,static_codes=None):
     world_reports = []
     story_reports = []
     render_reports = []
+    studio=None
+    if production and not policy.historical(clip):
+        from review110 import Review as Studio
+        studio=Studio(clip)
     motion_reports, prior = [], {}
     pixel_notes = []
     issues = []
@@ -246,6 +251,7 @@ def rendered(clip,segments,production=False,expected=None,static_codes=None):
             if (stamp.get("versions")!=render55.VERSIONS or not stamp.get("actual_samples")
                     or stamp.get("revision")!=render55.REVISION or not stamp.get("png_sha")):
                 raise ValueError(f"beat {i}: missing Render V80 evidence, run preview")
+            studio.add(i,data,folder/"frames")
             import motion_review55
             metrics,prior=motion_review55.observe(data,i,prior,pixel_notes)
             motion_reports.append(metrics)
@@ -263,6 +269,9 @@ def rendered(clip,segments,production=False,expected=None,static_codes=None):
         if production:
             issues.extend(policy.scan(folder/"frames",data,i,plan["beats"][i], pixel_notes, review.pixel_stats))
     result = review.report()
+    if studio:
+        result["v110"]=studio.finish()["beats"]
+        result["warnings"].extend(studio.notes)
     if render_reports:
         result["motion55"]=motion_reports
         result["v55"]=render_reports

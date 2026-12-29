@@ -53,6 +53,12 @@ class Quick(unittest.TestCase):
                 ]:
                     self.assertEqual(args[args.index(k) + 1], v)
 
+    def test_preserve_format_for_post(self):
+        R.atomic(self.clip / "plan.json", dict(delivery="ultra", beats=[]))
+        for stage in ("post", "final"):
+            args = self.cli(stage)
+            self.assertEqual(args[args.index("--res") + 1], "1440x2560")
+
     def test_optional(self):
         args = self.cli("final", "--adaptive")
         self.assertIn("--adaptive", args)

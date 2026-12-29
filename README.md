@@ -1,9 +1,9 @@
 # Town Story Engine
 
-![Versi V80](https://img.shields.io/badge/versi-V80-155E75)
+![Versi V110](https://img.shields.io/badge/versi-V110-155E75)
 ![Status produksi aktif](https://img.shields.io/badge/status-produksi_aktif-166534)
 ![Blender 4.2+](https://img.shields.io/badge/Blender-4.2%2B-B45309)
-![Format 1080 × 1920](https://img.shields.io/badge/format-1080%C3%971920-4338CA)
+![Format standar 1080 × 1920](https://img.shields.io/badge/format-1080%C3%971920-4338CA)
 
 **Dari satu aturan aneh di kota Noir menjadi video animasi vertikal.** Mesin ini membantu penulis dan agen AI memilih cerita, menyusun adegan 3D, menyelaraskan gerak dengan narasi Inggris, lalu merender video di perangkat produksi menggunakan Blender EEVEE.
 
@@ -23,6 +23,7 @@
 | Story V36–V45 | Memeringkat 30 ide, menawarkan tiga pembuka, memeriksa tempo dan pengulangan | `story_report.html` |
 | Acting V11 dan Cinematic V16–V25 | Mengatur reaksi, ekspresi, kamera, interaksi, tata cahaya dan suara | `studio.html`, `visual_review.json` |
 | World V26–V35 | Memilih lokasi, menata dekorasi, menjaga kesinambungan benda dan memvariasikan cuaca | `world_report.json` |
+| [Studio V81–V110](bounce/STUDIO110.md) | Mengikuti perubahan benda dan tokoh, mengarahkan kamera, membandingkan adegan dan menandai momen untuk inspeksi | `direction110.json`, `repairs110.json`, `review110.json` |
 | [Render V46–V80](bounce/UNIVERSAL80.md) | Memilih profil perangkat, mengatur antrean, memulihkan frame dan memeriksa MP4 | `estimate55.json`, `monitor55.json`, `final_qc.json` |
 
 **Hasil akhir** tersimpan di `bounce/clips/episode_41/out.mp4`. Contoh di halaman ini memakai nama `episode_41`. Ganti dengan nama folder baru yang unik. Gunakan nama yang sama di seluruh perintah episode itu.
@@ -84,7 +85,7 @@ Perbaiki setiap temuan `[MISSING]`. AUTO menguji renderer aktif dengan satu fram
 
 **Sudah punya arsip?** Impor riwayat cerita dan dunia [sebelum membuat draf](#lokasi-dan-properti). Jika tersedia, masukkan juga [analitik](#analitik-youtube). Episode menyimpan acuan riwayat agar hasilnya konsisten selama produksi.
 
-**Jalur singkat dengan AUTO V80**. Pilih nama baru untuk episode baru.
+**Jalur singkat dengan Studio V110 dan AUTO V80**. Pilih nama baru untuk episode baru.
 
 ```sh
 python make_video.py produce episode_41
@@ -171,7 +172,10 @@ Jalankan check, perbaiki temuan, lalu buat preview lengkap. Tinjau laporan
 dunia, kamera, render dan lembar kontak. Periksa setiap beat dan tulis
 inspection.json berdasarkan pengamatan nyata. Ulangi setelah revisi.
 
-Setelah lulus, render final 1080x1920 pada 24 fps dengan profil AUTO.
+Baca direction110.json, repairs110.json dan review110.json. Cocokkan
+setiap aksi dengan gambar sebelum, saat dan sesudahnya di review110-*.jpg.
+Setelah lulus, render final dengan profil AUTO dan format episode yang
+tersimpan. Pada renderer software gunakan 1080×1920 pada 24 fps.
 Pantau render dan pulihkan bila terputus.
 Jalankan audit setelah final. Baca production_audit.json dan final_qc.json.
 Periksa video akhir, suara dan caption. Lengkapi paket
@@ -194,7 +198,7 @@ berkas produksi ke GitHub. Jika terblokir, jelaskan tahap dan penyebabnya.
 | `betrayal` | 60–90 | `drama` | 75–110 |
 | `adventure` | 100–150 | | |
 
-Target awal `auto` adalah **65 detik**. Periksa pembuka, aturan, masalah pertama, akibat, eskalasi, harapan palsu, kejutan, klimaks dan akhir. Dengarkan tiga detik pertama. Jika durasi meleset, sesuaikan naskah yang boleh diedit dan rekam ulang dengan `voice episode_41 --redo`. Mesin membatasi percepatan suara baru hingga 1,06×.
+Target awal `auto` adalah **65 detik**. Untuk draf otomatis dengan cukup materi dan perubahan cerita, V83 dapat memilih 90–125 detik. Gunakan `--target 65` untuk menetapkan sasaran awal. Periksa pembuka, aturan, masalah pertama, akibat, eskalasi, harapan palsu, kejutan, klimaks dan akhir. Dengarkan tiga detik pertama. Jika durasi meleset, sesuaikan naskah yang boleh diedit dan rekam ulang dengan `voice episode_41 --redo`. Mesin membatasi percepatan suara baru hingga 1,06×.
 
 ## Pemeran dan animasi
 
@@ -218,9 +222,9 @@ Arsip tetap memakai konfigurasi aslinya. Gunakan nama baru untuk episode berikut
 
 ## Render adaptif
 
-[V55.2](bounce/VALIDATION55.md) berlaku otomatis pada produksi baru. Versi bawaan adalah `render_version` 80 dan Acting V11. Rencana produksi nonarsip dengan nilai 55 atau 65 otomatis memakai 80 saat dibaca. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
+[V55.2](bounce/VALIDATION55.md) berlaku otomatis pada produksi baru. Versi bawaan adalah `studio_version` 110, `render_version` 80 dan Acting V11. Dependensi Python dan Blender tetap sama. Rencana produksi nonarsip dengan nilai 55 atau 65 otomatis memakai 80 saat dibaca. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
 
-**[AUTO V80](bounce/UNIVERSAL80.md) adalah mode bawaan.** Pada PC, laptop, VM atau cloud, mesin memeriksa CPU, RAM, daya, disk dan renderer Blender aktif. Uji singkat menentukan profil awal. Samples per adegan, kualitas Blender dan jumlah jobs menyesuaikan hasilnya. Resolusi dan 24 fps tetap. `--jobs` membatasi proses untuk satu perintah. Batas AUTO di `settings.json` memakai `auto_render_jobs` dengan nilai awal 6, terpisah dari `render_jobs` lama.
+**[AUTO V80](bounce/UNIVERSAL80.md) adalah mode bawaan.** Pada PC, laptop, VM atau cloud, mesin memeriksa CPU, RAM, daya, disk dan renderer Blender aktif. Uji singkat menentukan profil awal. Samples per adegan, kualitas Blender dan jumlah jobs menyesuaikan hasilnya. Studio V110 memilih format saat membuat episode melalui `produce`. Format tersebut tetap sepanjang produksi. Lihat [pilihan fps dan batas perangkat](bounce/STUDIO110.md#format-produksi). `--jobs` membatasi proses untuk satu perintah. Batas AUTO di `settings.json` memakai `auto_render_jobs` dengan nilai awal 6, terpisah dari `render_jobs` lama.
 
 **Profil QUICK untuk renderer software**. AUTO menggunakan setelan berikut saat mendeteksi llvmpipe. Untuk memilihnya sendiri tanpa uji render, jalankan `python make_video.py produce episode_41 --mode quick`.
 
@@ -273,6 +277,8 @@ Awali setiap baris tabel berikut dengan `python make_video.py`. Gunakan `python 
 |---|---|
 | `audit episode_41` | Memeriksa bukti preview, laporan QC, sumber terkini, resolusi dan hash MP4 final |
 | `produce episode_41` | Mulai atau lanjutkan produksi. Pilih `--mode auto`, `--mode quick` atau `--mode adaptive`. Gunakan `--repair` untuk mengizinkan instalasi dependensi yang kurang |
+| `produce episode_42 --delivery auto` | Pilih format pada pembuatan episode. Pilihan lain di `new` dan `produce` adalah `standard`, `fluid`, `smooth` dan `ultra`. Periksa hasil pemilihan di `plan.json` |
+| `import-visuals --folders episode01.mp4 episode02.mp4` | Bandingkan tampilan video lama. Waktu peran cerita dari MP4 saja berupa perkiraan |
 | `hardware` | Memeriksa sistem dan renderer EEVEE aktual |
 | `benchmark` | Mengukur ulang kemampuan render dan kualitas pada delapan kombinasi |
 | `optimize` | Memeriksa profil AUTO. Tambahkan `--adaptive` untuk kalibrasi V65 atau `--validate-cpu` untuk menguji kesesuaian visual Cycles |
@@ -299,6 +305,8 @@ Opsi tambahan meliputi `--samples`, `--jobs`, `--dof` untuk preview dan final, `
 
 ## Kontrol kualitas
 
+Tinjau [panduan Studio](bounce/STUDIO110.md) saat menggunakan aturan dunia, transformasi atau perpindahan benda. Periksa urutan perbaikan pada `repairs110.json`, lalu lihat `review110-*.jpg` dan waktu di `review110.json`. Gunakan `import-stories` untuk arsip proyek atau `import-visuals` untuk MP4. Riwayat visual tersimpan lokal dalam `bounce/clips/production_history/images110.sqlite`.
+
 Baca `qc_levels` di `production_audit.json`. Temuan `critical` menghentikan produksi. Tinjau `warning` meski ekspor lulus. Bagian `info` mencatat tahap dan revisi mesin.
 
 Baca [panduan validasi produksi](bounce/VALIDATION55.md). Mesin memeriksa seluruh frame sebelum pengodean dan membaca ulang hasil MP4. Laporan tahap terakhir ada di `production_audit.json`. Final dan post memerlukan `preview55.json` yang cocok dengan sumber serta inspeksi manual.
@@ -307,7 +315,7 @@ Ikuti [prosedur inspeksi resmi](README-FINAL.md#pengawasan-produksi). Satu *beat
 
 - [ ] Narasi cocok dengan teks. Pemeriksaan independen mencocokkan minimal 80% kata berurutan, median galat awal kata maksimal 0,20 detik dan selisih durasi maksimal 0,5 detik. Maksimal 10% pasangan kata boleh meleset lebih dari 0,5 detik.
 - [ ] Aksi terlihat sejak detik pertama. Periksa objek, jumlah, pemilik aksi, arah tangan, ekspresi dan ketepatan waktu. Tindakan yang disangkal narasi tidak diperagakan.
-- [ ] Baca temuan `PRODUCTION`, `V10 REVIEW`, `regression_v7` dan bagian `v25`, `v35`, `v45`, `v55` di `visual_review.json`. Periksa juga temuan versi sebelumnya dan pengecualian aktif.
+- [ ] Baca temuan `PRODUCTION`, `V10 REVIEW`, `regression_v7` dan bagian `v25`, `v35`, `v45`, `v55`, `v110` di `visual_review.json`. Periksa juga temuan versi sebelumnya dan pengecualian aktif.
 - [ ] Tinjau setiap beat pada lembar kontak kecil, lalu buka frame penting, ambigu atau ditandai. Tulis `inspection.json` dengan `source` yang cocok dengan laporan dan satu catatan konkret berurutan per beat.
 - [ ] Sesudah perubahan rencana, kode episode, audio, timing atau caption, buat ulang preview dan inspeksi. Jangan memakai pengecualian untuk menutupi kegagalan.
 - [ ] Periksa `final_qc.json` dan MP4 hasil ekspor. Dengarkan suara, periksa jumlah frame, resolusi, sinkronisasi, kedipan, wajah dan teks. Laporkan peringatan yang belum selesai sebelum penyerahan.
@@ -364,6 +372,7 @@ Hanya video dengan `views` positif yang berkontribusi pada rekomendasi. Impor ul
 | [V65.1](bounce/RENDER55.md) | QUICK menjadi bawaan. Preview dan final memakai 1 sample dan 2 jobs tanpa kalibrasi berat |
 | [V65.2–V74](bounce/UNIVERSAL80.md) | AUTO sebagai bawaan, pengenalan perangkat, profil, uji singkat, pemulihan renderer, pemantauan, sampling, resume dan riwayat lokal |
 | [V75–V80](bounce/UNIVERSAL80.md) | Perintah produce, dependensi, ruang disk, encoder H.264, pemulihan suara, tingkat QC dan pengujian rilis |
+| [V81–V110](bounce/STUDIO110.md) | Aksi terikat kata, aturan dan properti persisten, respons lingkungan, riwayat tampilan, pilihan fps, inspeksi visual dan retensi |
 
 ### Pemeliharaan dan publikasi
 

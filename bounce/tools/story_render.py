@@ -13,7 +13,7 @@ if the stamp disagrees with this run the segment is
 re-rendered. Segments rendered before stamps existed are trusted when complete.
 --force re-renders everything. NOTE: editing plan.json/staging does NOT invalidate
 complete frames by itself - use --force after restaging a beat.
-Caption keywords (upgrade 4a) are accent-coloured by default; --no-caption-highlight
+Studio defaults to white captions. Set caption_highlight true to colour keywords. --no-caption-highlight
 (or "caption_highlight": false in plan.json) turns that off.
 Music mood (upgrade 4c): --music-mood, or "music_mood" in plan.json; default playful
 (the original synth bed). Ignored when the clip has its own audio/music.* file.
@@ -31,7 +31,6 @@ import os
 import shutil
 import subprocess
 import sys
-import hashlib
 import time
 from pathlib import Path
 import render55 as R
@@ -90,7 +89,9 @@ if managed:
     render_lock=R.exclusive(folder55/".render55.lock")
 if not managed:
     args.samples=6 if args.samples is None else (args.samples or 8)
-final_export = args.quality=="final" or args.only_post or args.res=="1080x1920"
+import output110
+delivery_fps, delivery_res = output110.output(_plan) if managed else (24,"1080x1920")
+final_export = args.quality=="final" or args.only_post or args.res in ("1080x1920","1440x2560")
 if managed:
     from validation55 import Audit
     audit55=Audit(folder55,"post" if args.only_post else "final" if final_export else "preview",policy.fingerprint(clip))
@@ -118,8 +119,8 @@ if managed:
         if len(set(requested))!=len(requested) or any(x<0 or x>=len(_plan["beats"]) for x in requested):
             sys.exit("Expected distinct valid segment indices")
     stage55="final" if final_export else "preview"
-    if final_export and args.res!="1080x1920":
-        sys.exit("Final requires 1080x1920")
+    if args.res!=(delivery_res if final_export else "540x960"):
+        sys.exit("Resolution mismatch with the production plan")
     if args.only_post:
         # Reassemble the published segments without running a benchmark.
         args.quality=R.read(folder55/"segs/0/render_stamp.json",{}).get("quality")
@@ -180,15 +181,15 @@ studio="qc" in cinematic.features(_plan)
 if cinematic.enabled(_plan):
     PERF_INPUTS.update(map(str, cinematic.dependencies()))
 # ponytail: stage-specific render code belongs here; add a path when a new engine input is introduced.
-CAPTION_HIGHLIGHT = (not args.no_caption_highlight) and bool(_plan.get("caption_highlight", True))
+CAPTION_HIGHLIGHT = (not args.no_caption_highlight) and bool(_plan.get("caption_highlight", not managed))
 
 
 spec = importlib.util.spec_from_file_location("story", os.path.join(clip, "story.py"))
 story = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(story)
 FPS = story.FPS
-if managed and FPS!=24:
-    sys.exit("Production requires 24 fps")
+if managed and FPS!=delivery_fps:
+    sys.exit("Production FPS mismatch")
 world_report = getattr(story.build,"world_report",None)
 if production and not historical(clip):
     import world35
@@ -202,6 +203,8 @@ if production and not historical(clip):
         sys.exit("Production requires World V35. Use the current plan_story loader.")
     PERF_INPUTS.add(os.path.join(clip,"world_snapshot.json"))
     world35.atomic(Path(clip)/"world_report.json",world_report)
+    if managed:
+        R.atomic(folder55/"direction110.json",story.build.studio_report)
     print("WORLD V35",world_report["novelty_percent"],flush=True)
     for note in world_report["review"]:
         print("WORLD REVIEW",note,flush=True)
@@ -222,7 +225,7 @@ if managed:
     if source55!=policy.fingerprint(clip):
         sys.exit("Production inputs changed. Run check again.")
     io80.reclaim(folder55)
-    disk=io80.storage(folder55,sum(counts55),final_export)
+    disk=io80.storage(folder55,sum(counts55),final_export,args.res)
     audit55.mark("storage",disk)
     if disk["warning"]: print("REVIEW Disk estimate exceeds available space. Monitor free space.")
     if not args.only_post:
@@ -404,6 +407,9 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     base = f0 / FPS
     accents8.extend([[base+t,kind] for t,kind in bake.get("performance",{}).get("accents8",[])])
     cfg = bake.get("performance",{}).get("cinematic",{})
+    if spatial and managed:
+        for event in bake["performance"]["studio110"]["events"]:
+            accents8.append([base+event["t"],"reveal" if event["op"] in ("transform","draw","palette","reveal") else "contact"])
     rendered_cameras.extend(c["style"] for c in cfg.get("cuts",[]))
     quiet.extend([[base+a,base+b] for a,b in cfg.get("quiet",[])])
     fx, bed = foley.segment(bake, base, set_name, prev_set)
@@ -490,6 +496,8 @@ def encode80(software=False):
 encoder=encode80()
 if _plan.get("acting_version") in (9,10,11):
     from final_qc import inspect
+    if managed:
+        audit55.mark("studio110",R.read(folder55/"review110.json")["review_first"])
     progress55("decoding for QC")
     try:
         qc55=inspect(clip,candidate,tuple(map(int,args.res.split("x"))))
@@ -507,7 +515,9 @@ if _plan.get("acting_version") in (9,10,11):
         R.atomic(folder55/"final_qc.json",qc55)
     if managed and not args.only_post:
         R.finish(history55,folder55,cfg55,run55,qc55,stage55,args.samples)
-    if world_report and production and not historical(clip) and args.res=="1080x1920" and not args.only_post and not args.segs:
+    if world_report and production and not historical(clip) and args.res==delivery_res and not args.only_post and not args.segs:
+        import review110
+        review110.record(clip,R.read(folder55/"review110.json")["images"])
         world35.record(clip,world_report)
         story45.audience.record(clip,story_report)
     if managed:

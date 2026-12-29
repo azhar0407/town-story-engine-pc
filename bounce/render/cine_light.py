@@ -56,7 +56,7 @@ def build(scene, cfg, frames, fps):
             for i, f in enumerate(frames, 1):
                 s = f["actors"].get(cfg["subject"])
                 target = (
-                    Vector(s["loc"]) + Vector((0, 0, 4.1))
+                    Vector(s["loc"]) + Vector((0, 0, 4.1*s.get("scale110",1)))
                     if s and s["vis"]
                     else Vector(f["cam"]["target"])
                 )
@@ -69,7 +69,7 @@ def build(scene, cfg, frames, fps):
                 ob.keyframe_insert("rotation_euler", frame=i)
                 ob.keyframe_insert("location", frame=i)
                 distance = (Vector(f["cam"]["pos"]) - target).length
-                lamp.energy = power * (0.48 + 0.52 * level) * min(1, max(0.66, distance / 7))
+                lamp.energy = power * (1.16 if name=="Rim" and cfg["lighting"] in ("night","horror","mystery") else 1) * (0.48 + 0.52 * level) * min(1, max(0.66, distance / 7))
                 lamp.keyframe_insert("energy", frame=i)
     if "world" not in cfg["features"]:
         return

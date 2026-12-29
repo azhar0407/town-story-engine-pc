@@ -8,10 +8,12 @@ from pathlib import Path
 from collections import Counter
 
 if __package__:
+    from . import studio110
     from . import audience45 as audience
     from .story_cards import CARDS, PILOT, EXTENDED, SHORT_CUTS, combinations
     from .acting_director import sentences
 else:
+    import studio110
     import audience45 as audience
     from story_cards import CARDS, PILOT, EXTENDED, SHORT_CUTS, combinations
     from acting_director import sentences
@@ -298,7 +300,8 @@ def hook_choices(rule, cold, prior, learned):
             - max(0, len(words(sentence)) - 10) * 3
             - min(30, old * 8)
         )
-        result.append(dict(text=sentence, style=kind(sentence), score=max(0, min(100, value))))
+        frames=studio110.opening(sentence,CONCRETE)
+        result.append(dict(text=sentence, style=kind(sentence), staging=frames,score=max(0, min(100, value+frames[0]["score"]))))
     return sorted(result, key=lambda h: -h["score"])
 
 
@@ -361,6 +364,8 @@ def rank(snapshot, name, genre="auto", slot=None, target=None):
     for card in candidates:
         options = hook_choices(card["parts"][0], card["cold"], prior, learned)
         goal = target_for(requested, slot, target, learned)
+        if requested=="auto" and not slot and target is None and not learned.get("band"):
+            goal=studio110.duration(dict(card,parts=[*card["parts"],*EXTENDED.get(card["card"],{}).values()]),goal)
         sections, edits = materialize(card, options[0], goal)
         text = " ".join(sections)
         sig = signature(text, [], card)
@@ -395,6 +400,7 @@ def rank(snapshot, name, genre="auto", slot=None, target=None):
                 priority,
                 dict(
                     **data,
+                    recommended_seconds=goal,
                     premise=card["parts"][0],
                     hooks=options,
                     criteria=criteria,
@@ -413,13 +419,12 @@ def rank(snapshot, name, genre="auto", slot=None, target=None):
 
 def describe(clip, genre="auto", slot=None, target=None):
     snap = audience.snapshot(clip)
-    goal = target_for(genre, slot, target, snap["audience"].get("recommend"))
     ranked, sections, edits = rank(snap, Path(clip).name, genre, slot, target)
     winner = ranked[0]
     meta = {k: winner[k] for k in ("card", "twist", "ending", "prop", "location", "genre")}
     meta.update(
         family=winner.get("family", winner["card"]),
-        target=goal,
+        target=winner["recommended_seconds"],
         slot=slot,
         sections=sections,
         edits=edits,
@@ -863,4 +868,9 @@ def import_history(paths, clips):
             world35.record(Path(clips)/path.name,dict(patterns=world35.patterns(staged)))
         else:
             print("WORLD REVIEW unresolved archive locations, story only",path.name)
+        if __package__:
+            from . import review110
+        else:
+            import review110
+        review110.import_archive(path,Path(clips)/path.name,stages)
         print("Imported", path.name)

@@ -47,7 +47,7 @@ DESTROYED = {"shatter", "pop", "collapse"}
 MOTION = {"drive", "push", "pull", "throw", "bounce", "roll", "drop", "fall", "flutter", "rotate"}
 
 
-def trajectory(kind, pose, to, duration, mass, radius):
+def trajectory(kind, pose, to, duration, mass, radius, fps=24):
     x, y, z, yaw, pitch = pose
     default = [x, y, 0]
     if kind in ("push", "pull", "drive", "roll", "throw"):
@@ -57,7 +57,7 @@ def trajectory(kind, pose, to, duration, mass, radius):
         tz = z
     if min(z, tz) < 0:
         raise ValueError("Motion below floor")
-    steps = math.ceil(duration * 24)
+    steps = math.ceil(duration * fps)
     for i in range(steps + 1):
         u = i / steps
         v = u * u * (3 - 2 * u) if kind in ("push", "pull", "drive", "rotate") else u
@@ -89,7 +89,7 @@ def trajectory(kind, pose, to, duration, mass, radius):
         yield [duration * u, xx, yy, yaw + (90 * v if kind == "rotate" else 0), zz, angle]
 
 
-def compile_events(prop, events, memory, clock, duration):
+def compile_events(prop, events, memory, clock, duration, fps=24):
     info = ITEMS[prop["prop"]]
     state = deepcopy(memory)
     pose = [*prop["pos"], prop.get("yaw", 0), state.get("pitch", 0)]
@@ -158,7 +158,7 @@ def compile_events(prop, events, memory, clock, duration):
                 raise ValueError("Choose path or motion actions")
             prop["_motion"] = True
             for t, x, y, yaw, z, pitch in trajectory(
-                op, pose, event.get("to"), length, info["mass"], info["size"][2] / 2
+                op, pose, event.get("to"), length, info["mass"], info["size"][2] / 2, fps
             ):
                 prop.setdefault("path", []).append([start + t, x, y, yaw, z, pitch])
             pose = [x, y, z, yaw, pitch]

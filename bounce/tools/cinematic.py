@@ -317,6 +317,13 @@ def apply(scene, frames, fps):
     if "world35" in scene.performance:
         import world35
         world35.animate(scene, frames, cfg)
+    studio = scene.performance.get("studio110")
+    if studio:
+        from choreography110 import perform
+        perform(scene,frames,cfg,studio,fps)
     direct(scene, frames, cfg, fps)
+    if studio:
+        from choreography110 import review
+        review(frames,studio,fps)
     if "qc" in cfg["features"]:
         cfg["review"] = inspect(scene, frames, cfg, fps)

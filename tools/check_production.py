@@ -71,7 +71,7 @@ class Policy(unittest.TestCase):
         self.assertEqual(evidence["acting_version"], 11)
         self.assertEqual(set(evidence["features"]), set(cinematic.FEATURES))
         self.assertEqual(evidence["review"]["frames"], len(baked["frames"]))
-        for override in [dict(render_version=54),dict(render_version=False),dict(story_version=44),dict(story_version=False),dict(world_version=34),dict(world_version=False),dict(acting_version=10),dict(cinematic=False),dict(cinematic=None),
+        for override in [dict(studio_version=109),dict(delivery="typo"),dict(render_version=54),dict(render_version=False),dict(story_version=44),dict(story_version=False),dict(world_version=34),dict(world_version=False),dict(acting_version=10),dict(cinematic=False),dict(cinematic=None),
                          dict(cinematic={"typo":True}),dict(direction="old"),dict(anim_style="legacy"),
                          *[dict(cinematic={key:False}) for key in cinematic.FEATURES]]:
             with self.subTest(override=override):
@@ -180,6 +180,12 @@ class Policy(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"V80 evidence"):
             visual_review.rendered(self.root,[0],production=True)
         (folder.parent/"render_stamp.json").write_text(json.dumps(dict(versions=list(range(46,81)),actual_samples=2,revision=render55.REVISION,png_sha={"1":"fixture"})))
+        with self.assertRaisesRegex(ValueError,"V110 evidence"):
+            visual_review.rendered(self.root,[0],production=True)
+        data["performance"]["studio110"]=dict(versions=list(range(81,111)),beat=0,frames=4,start=0,
+            events=[],notes=[],evidence=[],role="hook")
+        cfg["cuts"]=[]
+        (folder.parent/"bake.json").write_text(json.dumps(data))
         im = np.random.default_rng(1).integers(0,255,(256,144,3),dtype=np.uint8)
         self.assertFalse(qc.blocked(im,[]))
         im[80:180,20:120] = 66
@@ -205,7 +211,7 @@ class Policy(unittest.TestCase):
             (self.root/"visual_review.json").write_text(json.dumps(dict(source=signature,checked_beats=1)))
             (self.root/"inspection.json").write_text(json.dumps(dict(source=signature,beats=["Noir visible"])))
             self.assertIn("run a fresh V25 preview covering every beat",qc.audit(self.root,self.plan,True))
-            (self.root/"visual_review.json").write_text(json.dumps(dict(source=signature,checked_beats=1,v25=[dict(beat=0)],v45=[dict(beat=0)],v55=[dict(beat=0,revision=render55.REVISION)])))
+            (self.root/"visual_review.json").write_text(json.dumps(dict(source=signature,checked_beats=1,v25=[dict(beat=0)],v45=[dict(beat=0)],v110=[dict(beat=0)],v55=[dict(beat=0,revision=render55.REVISION)])))
             self.assertTrue(qc.audit(self.root,self.plan,True))
             (self.root/"preview55.json").write_text(json.dumps(dict(source=signature,revision=render55.REVISION,
                 status="passed",blank_frames=0,frames=24,sha256="test")))

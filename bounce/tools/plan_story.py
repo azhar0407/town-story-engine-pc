@@ -92,6 +92,8 @@ class Plan:
                 check_cast(raw)
             from video_defaults import production_plan
             self.p = production_plan(raw,clip) if production else resolve(raw,clip)
+        from output110 import output
+        self.fps = output(self.p)[0] if self.p.get("studio_version")==110 else FPS
         self.style = anim_style(self.p)
         W.set_style("natural" if self.style == "expressive" else self.style)
         tp = os.path.join(clip, "timings.json")
@@ -153,6 +155,9 @@ class Plan:
                 import story45
                 story45.bind(self)
             import world35
+            if self.p.get("studio_version")==110:
+                import studio110
+                studio110.compile_plan(self,_at)
             world35.prepare(self, _at)
         cinematic.prepare(self)
         if self.v9:
@@ -213,8 +218,8 @@ class Plan:
         return [("b%02d" % i, b["_t0"], b["_t1"], b.get("set", "baseplate"), None) for i, b in enumerate(self.p["beats"])]
 
 
-def frames_of(t0, t1):
-    return int(round(t0 * FPS)), int(round(t1 * FPS))
+def frames_of(t0, t1, fps=FPS):
+    return int(round(t0 * fps)), int(round(t1 * fps))
 
 
 def _at(b, v, T0):
@@ -571,7 +576,8 @@ def build_beat(plan, i, *, inherit_pose=True):
     global BELLY
     BELLY = plan.p.get("belly", True)
     b = plan.p["beats"][i]
-    f0, f1 = frames_of(b["_t0"], b["_t1"])
+    FPS = plan.fps
+    f0, f1 = frames_of(b["_t0"], b["_t1"], FPS)
     T0 = f0 / FPS
     S = anim.Scene("beat_%02d" % i, duration=(f1 - f0) / FPS, set_name=b.get("set", "baseplate"))
     S.contacts = []   # intended contact windows (push/grab/hug...) for collision check
@@ -1262,6 +1268,9 @@ def build_beat(plan, i, *, inherit_pose=True):
     if "_cine" in b:
         import cinematic
         cinematic.bind(S,b,actors,at)
+        if "_studio110" in b:
+            from copy import deepcopy
+            S.performance["studio110"]=deepcopy(b["_studio110"])
         if "_world" in b:
             S.performance["world35"] = b["_world"]
         if "_story45" in b:
@@ -1347,4 +1356,5 @@ def load(clip):
     build.story_report = getattr(plan,"story_report",None)
     build.world_report = getattr(plan,"world_report",None)
     build.direction_issues = plan.direction_issues
-    return FPS, segs, frames_of, build
+    build.studio_report = getattr(plan,"studio_report",None)
+    return plan.fps, segs, lambda a,b: frames_of(a,b,plan.fps), build

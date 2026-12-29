@@ -111,20 +111,22 @@ def probe(folder, h, skip=(), reuse=False):
             break
         try:
             with tempfile.TemporaryDirectory(dir=folder) as temp:
-                run = R.workload(
-                    Path(temp),
-                    1,
-                    h["effective"],
-                    True,
-                    route=route,
-                    environment=env,
-                    timeout=min(15, left),
-                )
+                def measure(mode):
+                    return R.workload(Path(temp),1,h["effective"],mode,route=route,
+                                      environment=env,timeout=max(1,min(15,deadline-time.monotonic())))
+                try:
+                    run = measure(True)
+                except subprocess.TimeoutExpired:
+                    # An optional GPU comparison must not disable a working renderer.
+                    if deadline-time.monotonic()<2: raise
+                    run = measure("simple")
+                    issues.append(f"{route}: comparison timed out, limiting output to standard")
             row = dict(
                 time=time.time(),
                 device=run["device"],
                 route=route,
                 seconds=run["times"]["simple"],
+                samples110=run["times"],
                 issues=issues,
             )
             R.atomic(path, row)
@@ -219,6 +221,7 @@ def profile(folder, jobs=6, skip=(), reuse=False):
         route=test["route"],
         environment=env,
         probe_seconds=test["seconds"],
+        samples110=test.get("samples110",{}),
         warnings=test["issues"],
         threads=threads,
         jobs=min(jobs, cap),

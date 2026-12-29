@@ -134,3 +134,18 @@ for i, name in enumerate(OFFICIAL):
         world_fx.costumes({name: rig}, dict(outfits={name: style}))
         assert len(rig["collection"].objects) > before, (name, style)
 print("Constructed", len(OFFICIAL) * len(OUTFITS), "cast and outfit pairs", flush=True)
+
+import stage110
+
+for model in ("note", "board", "badge", "bridge", "key", "crate", "gauge"):
+    reset()
+    update = stage110.item(model)
+    row = dict(pos=[1, 1, 3], drawing=True, text="LOOK UP", op="write", progress=.5)
+    update(row)
+    if model == "note":
+        assert bpy.data.objects["StoryMessage"].data.body == "LOOK"
+    update(None)
+    assert all(o.hide_render for o in bpy.context.scene.objects if o.type in ("MESH", "FONT"))
+    update(dict(row, progress=1))
+    assert any(not o.hide_render for o in bpy.context.scene.objects if o.type == "MESH")
+print("Studio V110 geometry and out-of-order visibility", flush=True)

@@ -33,7 +33,7 @@ M = 1024**2
 VERSIONS = list(range(46, 81))
 
 
-REVISION = "80"
+REVISION = "110"
 
 
 def sha(path):
@@ -411,6 +411,7 @@ def workload(folder, jobs, threads, probe=False, *, route="native", environment=
         ]
         if probe:
             cmd.append("probe")
+            if probe=="simple": cmd.append("--simple-only")
         else:
             cmd.append(str(scene))
         if route=="xvfb": cmd=["xvfb-run","-a",*cmd]
@@ -650,6 +651,15 @@ def prepare(folder, force=False, probe_only=False):
 
 
 def estimate(plan, counts, cfg, records, stage="final", minimum=0, budget=None):
+    if __package__:
+        from .output110 import estimate as scale
+    else:
+        from output110 import estimate as scale
+    baseline=[r for r in records if r.get("resolution")!="1440x2560"]
+    return scale(_estimate(plan, counts, cfg, baseline, stage, minimum, budget),plan,stage)
+
+
+def _estimate(plan, counts, cfg, records, stage, minimum, budget):
     rows = []
     if len(plan["beats"]) != len(counts) or any(n <= 0 for n in counts):
         raise ValueError("Cannot schedule an incomplete or empty beat")
@@ -664,6 +674,7 @@ def estimate(plan, counts, cfg, records, stage="final", minimum=0, budget=None):
             + len(b.get("do", []))
             + 4 * bool(b.get("weather") or b.get("effects"))
             + 4 * bool(b.get("crowd"))
+            + 3 * len(b.get("events110", []))
         )
         location = b.get("set", "auto")
         similar = [
@@ -727,6 +738,7 @@ def finish(folder, clip, cfg, run, qc, quality, samples):
         **run,
         revision=REVISION,
         estimated_seconds=predicted,
+        resolution=read(clip / "estimate55.json", {}).get("resolution"),
         error_percent=round(100 * (run["seconds"] / predicted - 1), 1)
         if predicted and not partial
         else None,

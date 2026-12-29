@@ -127,7 +127,11 @@ cam.rotation_mode = "QUATERNION"
 # ------------------------------------------------------------------ set
 if not final and "--textures55" in argv:
     bsets.TEX = opt("--textures55", bsets.TEX)
+studio110 = data.get("performance",{}).get("studio110")
+if studio110 and world and not final and SAMPLES==1 and len(world.get("details",[]))>2:
+    world["details"]=world["details"][:2]
 SET = bsets.build(SET_NAME, scene, LOOK)
+environment110=list(bpy.data.materials) if studio110 else []
 for p in data.get("props", []):
     prop_root=bsets.prop(p, data["fps"])
     if world and (p.get("events") or p.get("initial")):
@@ -760,7 +764,8 @@ for i, fr in enumerate(frames):
         r.location = st["loc"]
         r.rotation_euler = (0, 0, st["yaw"])
         sq = max(0.55, min(1.45, st.get("squash", 1.0)))   # squash & stretch, volume-preserving
-        r.scale = (1.0 / math.sqrt(sq), 1.0 / math.sqrt(sq), sq)
+        size110=st.get("scale110",1.)
+        r.scale = (size110 / math.sqrt(sq), size110 / math.sqrt(sq), sq*size110)
         r.keyframe_insert("location", frame=f)
         r.keyframe_insert("rotation_euler", frame=f)
         r.keyframe_insert("scale", frame=f)
@@ -843,6 +848,12 @@ for name, rig in rigs.items():
             key.keyframe_insert("value",frame=f)
 
 # visibility of children follows root via a handler (hide_render does not inherit)
+stage_update=None
+if studio110:
+    sys.path.insert(0,os.path.join(BOUNCE,"tools"))
+    import stage110
+    stage_update=stage110.build(frames,rigs,not final and SAMPLES==1,environment110)
+
 def _apply_frame(scn, *_):
     i = max(0, min(len(frames) - 1, scn.frame_current - 1))
     fr = frames[i]
@@ -937,7 +948,8 @@ def _apply_frame(scn, *_):
                         mid=frames[i-1]["actors"].get(name,st)
                         accel=(st["loc"][2]-2*mid["loc"][2]+old["loc"][2])*data["fps"]**2
                         diff+=max(-.04,min(.04,.001*accel))
-                    ob.rotation_euler.x = ob["_rest_pitch"]+max(-.045,min(.045,strength*diff))
+                    gust=fr.get("weather110",{}).get("wind",0)*(.055+.021*math.sin(fr["t"]*9))
+                    ob.rotation_euler.x = ob["_rest_pitch"]+max(-.045,min(.045,strength*diff))+gust
         # prop follow-through: held/worn lag behind body motion (pendulum settle)
         prev = frames[max(0, i - 2)]["actors"].get(name, st)
         vx = (st["loc"][0] - prev["loc"][0]) * data["fps"] / 2.0
@@ -950,6 +962,7 @@ def _apply_frame(scn, *_):
                     base = tuple(objs[0].rotation_euler)
                     objs[0]["_base_rot"] = base
                 objs[0].rotation_euler = (base[0] + lag, base[1], base[2] + lag * 0.5)
+    if stage_update: stage_update(fr)
     bsets.update_effects(scn.frame_current, data, fr)
     bsets.update_cutaways(fr["cam"]["pos"], fr["cam"].get("target"))
     bsets.apply_shot_hides(fr.get("cut", 0), (scn.frame_current - 1) / data["fps"])   # per shot, never mid-shot

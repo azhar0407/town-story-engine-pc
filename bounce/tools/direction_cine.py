@@ -144,10 +144,23 @@ def direct(scene, frames, cfg, fps):
             ),
             None,
         )
+        if not pair:
+            pair=next((dict(who=e["who"],other=e["to"])
+                       for e in scene.performance.get("studio110",{}).get("events",[])
+                       if e["op"]=="pass" and e["t"]<=group[-1]["t"] and e["t"]+e["duration"]>=t0),None)
+        if not pair:
+            turns=list(dict.fromkeys(e["who"] for e in scene.performance.get("studio110",{}).get("events",[])
+                      if e["op"]=="transform" and e["t"]<=group[-1]["t"] and e["t"]+e["duration"]>=t0))
+            if len(turns)==2:
+                pair=dict(who=turns[0],other=turns[1])
         shared = two_shot(group, pair) if safe and pair else None
         if shared:
             who, other = pair["who"], pair["other"]
             style = "interaction"
+        event=max((f["focus110"] for f in group if f.get("focus110")),key=lambda e:e["detail"],default=None)
+        if event and not shared and safe and event["who"] in cfg["cast"]:
+            who=event["who"]
+            style="reveal" if event["detail"] else "wide"
         proposals = []
         for i, f in enumerate(group):
             if not safe:
@@ -166,6 +179,9 @@ def direct(scene, frames, cfg, fps):
                     group[min(len(group) - 1, i + round(0.16 * fps))],
                 )
             )
+            if event and not shared and who==event["who"]:
+                from choreography110 import frame_action
+                c=frame_action(f,c,event,who)
             if not s["vis"] or math.dist(c["pos"], c["target"]) < 1:
                 safe = False
                 break
@@ -209,7 +225,7 @@ def direct(scene, frames, cfg, fps):
         cfg["cuts"].append(dict(at=t0, on=who, style=style if safe else "inherited"))
         if "qc" not in flags:
             continue
-        scores = dict.fromkeys((0.68, 0.73, 0.61, 0.28, 0.21), 0)
+        scores = dict.fromkeys((0.62,0.68,0.73,0.28,0.21) if "studio110" in scene.performance else (0.68, 0.73, 0.61, 0.28, 0.21), 0)
         for f in group:
 
             def protect(pos, radius):
@@ -225,6 +241,10 @@ def direct(scene, frames, cfg, fps):
                     protect(world(s, (0, 0, 1.5)), 0.79)
                     for arm in ("Left Arm", "Right Arm"):
                         protect(limb(s, arm, 1), 0.36)
+            for point in f.get("touch_points",[]):
+                protect(point,.43)
+            for item in f.get("items110",{}).values():
+                protect(item["pos"],.76)
             for prop in scene.props:
                 if "pos" in prop and _visible_prop(prop, f["t"]):
                     protect(_prop_at(prop, f["t"])[:3], 0.52)

@@ -27,7 +27,7 @@ def tempo(a,sr,rate):
     return np.frombuffer(raw,dtype="<f4")
 
 
-def shape(a,sr,words,times):
+def shape(a,sr,words,times,studio=False):
     # A word timestamp may extend well into the silence. Find actual low-energy runs.
     hop = sr//100
     blocks = a[:len(a)//hop*hop].reshape(-1,hop)
@@ -51,6 +51,13 @@ def shape(a,sr,words,times):
     after = 0.
     for start,end,text in groups:
         style,rate,before,tail = delivery(text)
+        if studio:
+            if re.search(r"\b(but then|suddenly|until|the truth|realized|discovered)\b",text,re.I):
+                style,rate,before,tail="reveal",.965,.12,.08
+            elif not start and style=="plain" and len(text.split())<=22:
+                style,rate="opening",1.045
+            elif re.search(r"\b(ran|raced|chased|faster|escaped)\b",text,re.I):
+                style,rate,tail="chase",1.055,.045
         pause = max(before,after) if start else 0.
         pieces.extend([np.zeros(round(pause*sr),np.float32),tempo(a[start:end],sr,rate)])
         report.append(dict(style=style,rate=rate,pause=pause,source_sample=int(start)))
@@ -65,6 +72,6 @@ def duck(music,sfx,sr,cues):
             continue
         u = np.arange(a,b)/sr-t
         curve = np.clip(np.minimum((u+.18)/.14,(.45-u)/.33),0,1)
-        music[a:b] *= 1-(.64 if kind=="comic" else .38)*curve
+        music[a:b] *= 1-{"comic":.64,"reveal":.7,"contact":.29}.get(kind,.38)*curve
         if kind=="comic":
             sfx[a:b] *= 1-.25*(curve[:,None] if sfx.ndim==2 else curve)
