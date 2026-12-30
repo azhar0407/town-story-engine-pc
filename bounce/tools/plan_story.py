@@ -416,6 +416,13 @@ def add_followers(S, b, at, actors, cast, seed, available=None):
         rng = random.Random(seed * 31 + k)
         pool = fd.get("avatars") or (available if available is not None else
                                      [a for a in crowd.EXTRAS if a not in set(cast.values())])
+        residents = available and available[0].startswith("resident_")
+        if residents:
+            if fd.get("avatars"):
+                raise ValueError("Use residents for crowd casting")
+            pool = [key for key in available if key not in {a.avatar for a in S.actors}]
+            if n>len(pool):
+                raise ValueError("Not enough distinct residents")
         if not pool:
             raise ValueError("CAST: no unused official follower available")
         leave = at(fd["leave"]) if "leave" in fd else None
@@ -426,7 +433,7 @@ def add_followers(S, b, at, actors, cast, seed, available=None):
             sx = x0 - fx * off_b + rx * off_r
             sy = y0 - fy * off_b + ry * off_r
             yaw = math.degrees(math.atan2(-fx, fy))
-            a = S.actor(crowd._name(S), avatar=rng.choice(pool), x=sx, y=sy, yaw=yaw)
+            a = S.actor(crowd._name(S), avatar=pool[i] if residents else rng.choice(pool), x=sx, y=sy, yaw=yaw)
             a.extra = True
             a.face(0.0, rng.choice(("happy", "neutral", "joy", "smug")))
             if "appear" in fd:                          # pops in on a cue (one by one, front rows first)
@@ -618,6 +625,9 @@ def build_beat(plan, i, *, inherit_pose=True):
         for a in actors.values():
             a.blink = False
     dur = S.duration
+    if plan.p.get("city_version")==160:
+        invalid=set(b.get("catalog_looks",{}))-set(actors)
+        if invalid:raise ValueError("Absent role in catalog_looks: "+str(sorted(invalid)))
     for name, items in wear.items():             # wearables: "speed_dial" | {"prop": ..., "value"/"state", "show", "hide"}
         if name not in actors:                   # plan-level wear for an actor absent from this beat
             continue
@@ -626,6 +636,8 @@ def build_beat(plan, i, *, inherit_pose=True):
         for it in items if isinstance(items, list) else [items]:
             entry = {"prop": it} if isinstance(it, str) else dict(it)
             prop = entry.pop("prop", None)
+            if plan.p.get("city_version")==160 and prop in propinfo.WEAR and prop not in ("speed_dial","off_switch"):
+                raise ValueError("Use Roblox catalog wardrobe instead of handmade wear "+prop)
             if prop not in propinfo.WEAR:
                 raise ValueError("beat %d: %r is not a wearable (wearables: %s)"
                                  % (i, prop, sorted(propinfo.WEAR)))
@@ -1091,6 +1103,10 @@ def build_beat(plan, i, *, inherit_pose=True):
     if plan.official:
         reserved = set(cast.values()) | {a.avatar for a in actors.values()}
         available = [name for name in OFFICIAL if name not in reserved]
+    city = plan.p.get("city_version")==160
+    if city:
+        import city160
+        available = city160.pool(S,plan,b)
     add_followers(S, b, at, actors, cast, i, available)
     for (na, nb, c0, c1) in b.get("contacts", []):  # intended touching: [["kai", "red", "w8", "w12"]] (holding hands)
         _contact(S, actors[na], actors[nb], at(c0), at(c1) if c1 != "end" else dur)
@@ -1167,7 +1183,9 @@ def build_beat(plan, i, *, inherit_pose=True):
     # extras
     info = setinfo.get(S.set)
     life = b.get("life", [4, 2] if info.get("lanes") else [0, 0])
-    if (life[0] or life[1]) and available != []:
+    if city:
+        city160.populate(S,plan,b,info,i,actors,available)
+    elif (life[0] or life[1]) and available != []:
         xs = [a.value("root.x", 0) for a in actors.values()] or [0]
         ys = [a.value("root.y", 0) for a in actors.values()] or [0]
         ko = (min(xs) - 8, min(ys) - 4, max(xs) + 8, max(ys) + 4)
@@ -1275,6 +1293,8 @@ def build_beat(plan, i, *, inherit_pose=True):
             S.performance["world35"] = b["_world"]
         if "_story45" in b:
             S.performance["story45"] = b["_story45"]
+    if city:
+        city160.bind(S,plan,b)
     return S
 
 

@@ -20,6 +20,11 @@ import propinfo
 import setinfo
 from world_catalog import table_style, ITEMS, LOCATIONS, OUTFITS, WEATHER, LAYOUTS, PALETTE
 from world_motion import compile_events
+from district160 import BRANCHES,VARIANTS
+PROP_INDEX={}
+for _key,_value in ITEMS.items():
+    if not _value["wear"]:
+        PROP_INDEX.setdefault(_key.split("_")[0],[]).append((_key,_key))
 
 VERSIONS = list(range(26, 36))
 CAMERAS = "wide push reveal high low hold".split()
@@ -298,7 +303,7 @@ def infer_props(b, words, static=False):
     if b.get("props") or b.get("prop_actions") or b.get("do") or b.get("interactions"):
         return
     matches = []
-    for key, name in [*NOUNS.items(), *((n, n) for n, v in ITEMS.items() if not v["wear"])]:
+    for key, name in [*NOUNS.items(), *(entry for token in dict.fromkeys(words) for entry in PROP_INDEX.get(token,()))]:
         for i in occurrences(words, key):
             if words[i : i + 2] in (["gift", "shop"], ["coffee", "shop"]):
                 continue
@@ -422,6 +427,7 @@ def prepare(plan, at):
     camera_rng = random.Random(seed + 1)
     memory = {}
     places = {}
+    addresses = {}
     last = None
     def route(line):
         cues = set(tokens(line))
@@ -435,6 +441,10 @@ def prepare(plan, at):
         if auto:
             b["set"] = setting(words, last, recent("opening") if not i else recent("locations"), rng)
         loc = b["set"]
+        if auto and p.get("city_version")==160 and loc in BRANCHES and loc in recent("locations"):
+            if loc not in addresses:
+                addresses[loc]=pick(BRANCHES[loc],recent("locations"),rng)
+            loc=b["set"]=addresses[loc]
         arriving = loc != last
         last = loc
         if loc not in setinfo.SETS and loc.removesuffix("_night") not in setinfo.SETS:
@@ -454,6 +464,8 @@ def prepare(plan, at):
             if path and "layout" not in b and loc=="classroom":
                 layout={"pursuit":"exam","hide":"clusters","workbench":"chalkboard"}[path]
             details = dressing(spec, recent("props", 10), local)
+            if p.get("city_version")==160:
+                details=[local.choice(VARIANTS[k]) if j and k in VARIANTS else k for j,k in enumerate(details)]
             use_table = bool(table_style(loc))
             places[loc] = dict(
                 seed=variant,
@@ -467,7 +479,7 @@ def prepare(plan, at):
                 mirrored=bool(local.randrange(2)),
                 outside=outside,
             )
-        world = b["_world"] = dict(places[loc], versions=VERSIONS, location=loc, auto=auto)
+        world = b["_world"] = dict(places[loc], city160=p.get("city_version")==160, versions=VERSIONS, location=loc, auto=auto)
         world.update(
             recent_gestures=sorted(recent("actions", 2)),
             establish=arriving
@@ -553,8 +565,8 @@ def prepare(plan, at):
             "nurse_room": "hospital",
             "soccer_field": "sports",
             "town_hall": "formal",
-        }.get(loc)
-        if spec.get("group") == "school":
+        }.get(spec.get("base160",loc))
+        if spec.get("district",spec.get("group")) == "school":
             context = context or "uniform"
         if "graduation" in words:
             context = "graduation"

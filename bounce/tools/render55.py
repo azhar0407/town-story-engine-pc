@@ -33,7 +33,7 @@ M = 1024**2
 VERSIONS = list(range(46, 81))
 
 
-REVISION = "110"
+REVISION = "160"
 
 
 def sha(path):
@@ -52,7 +52,11 @@ def assets():
     paths = []
     for folder in ("avatars_classic", "generated", "textures", "fonts", "models"):
         paths.extend((root / folder).rglob("*"))
-    return digest([(p.relative_to(root).as_posix(), sha(p)) for p in sorted(paths) if p.is_file()])
+    paths.extend((root.parent/"blender").glob("*.py"))
+    local=B/"clips/production_history/catalog160"
+    if local.is_dir():
+        paths.extend(local.rglob("*"))
+    return digest([(p.relative_to(root.parent).as_posix(), sha(p)) for p in sorted(paths) if p.is_file()])
 
 
 def exclusive(path, wait=False):
@@ -668,6 +672,9 @@ def _estimate(plan, counts, cfg, records, stage, minimum, budget):
     for i, (b, n) in enumerate(zip(plan["beats"], counts)):
         actors = len(b.get("place", {}))
         props = len(b.get("props", [])) + len(b.get("prop_actions", []))
+        if plan.get("city_version")==160:
+            actors+=sum(b.get("life",[]))+sum(g.get("n",20) for g in b.get("followers",[]))
+            props+=len(b.get("store_models",[]))
         cost = (
             actors * 3
             + props

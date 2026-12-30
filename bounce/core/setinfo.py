@@ -111,7 +111,9 @@ else:
     from world_catalog import LOCATIONS
 
 for _name, _spec in LOCATIONS.items():
-    _public = _spec["group"] in ("urban", "transport") or _name in ("town_square", "beach", "soccer_field")
+    _base = _spec.get("base160", _name)
+    _public = _spec["group"] in ("urban", "transport") or _base in ("town_square", "beach", "soccer_field")
+    _public = _public or _base in ("library","auditorium","teachers_lounge","music_room") or _spec.get("district") in ("city","mall","transport","school","hospital","dining","industry","police")
     SETS[_name] = dict(
         use=_name.replace("_", " "), look="day" if _spec["outdoor"] else "room",
         surface="grass" if _spec["arch"] in ("woods", "camp", "pitch") else "concrete",

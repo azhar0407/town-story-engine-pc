@@ -131,6 +131,7 @@ def cmd_new(a):
                 cfg=universal80.profile(Path(d).parent/"production_history",int(a.jobs or 6),reuse=True)
                 decision=output110.choose(cfg,starter.get("story",{}).get("target",65),choice)
                 starter["delivery"]=decision["delivery"]
+                starter["city_profile"]=decision["profile"]
                 audience45.atomic(Path(d)/"delivery110.json",decision)
                 print("V106",decision["profile"],choice,"->",starter["delivery"])
         if text and not saved.strip():
@@ -388,6 +389,10 @@ def cmd_check(a):
                 review.add(data,i)
         if not archived_clip(d):
             for actor in S.actors:
+                if getattr(actor,"extra",False):
+                    import city160
+                    if actor.avatar in city160.registry():
+                        continue
                 if actor.avatar not in OFFICIAL:
                     raise SystemExit(f"CAST: beat {i}: retired avatar {actor.avatar}")
             if i in (0, len(st.SEGMENTS)-1) and not any(

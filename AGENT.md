@@ -9,7 +9,9 @@ Setelah setiap upgrade mesin, ikuti [prosedur verifikasi dan push otomatis](AGEN
 
 Ikuti [README-FINAL.md](README-FINAL.md) untuk semua video baru. Noir selalu pemeran utama
 dan narator. Hanya Noir, Polly, Rex, Finn, Zoe baru, Miss Hart, Principal Cole, Mom,
-Grandma Rose dan Mayor Grant yang boleh tampil, termasuk di latar. Pertahankan kumis
+Grandma Rose dan Mayor Grant yang boleh memegang peran cerita. Gunakan [V111–V160](bounce/CITY160.md)
+untuk figuran dan pengikut. Semua pakaian wajib memakai atlas katalog Roblox terverifikasi.
+Periksa city160.json dan sampel pakaian sebelum final. Pertahankan kumis
 Principal Cole dan semua identitas visual resmi. Cast lama termasuk Milo, Mia, Jax, Nora,
 Ben, Zoe lama dan semua karakter bundel lain sudah pensiun. Jangan ubah episode arsip.
 

@@ -135,6 +135,20 @@ for i, name in enumerate(OFFICIAL):
         assert len(rig["collection"].objects) > before, (name, style)
 print("Constructed", len(OFFICIAL) * len(OUTFITS), "cast and outfit pairs", flush=True)
 
+import catalog160
+import city160
+for key in ("resident_001","resident_099","resident_250"):
+    reset()
+    resident=city160.registry()[key]
+    row=catalog160.bind(resident["head"],resident["look"])
+    head,body,skin=catalog160.resolve(row)
+    rig=rbx_import.import_avatar(head,key,body,skin)
+    mat=rig["parts"]["Torso"].active_material
+    images=[n.image for n in mat.node_tree.nodes if n.type=="TEX_IMAGE"]
+    assert len(images)==1 and Path(images[0].filepath).resolve()==Path(body)/"body.png"
+    assert all(part.parent for part in rig["parts"].values())
+print("Constructed verified V160 resident outfits",flush=True)
+
 import stage110
 
 for model in ("note", "board", "badge", "bridge", "key", "crate", "gauge"):

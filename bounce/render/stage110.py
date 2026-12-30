@@ -264,8 +264,9 @@ def build(frames, rigs, lightweight, materials):
                     )
                 wings[name].append((side, wing.root, list(wing.root.children)))
         if colors or "gold" in forms:
-            k = proplib.Kit("Insignia")
+            k = proplib.Kit("TeamMarker")
             k.root.parent = rig["parts"]["Torso"]
+            k.root.location.x = -1.8
             strips[name] = [
                 (
                     color,

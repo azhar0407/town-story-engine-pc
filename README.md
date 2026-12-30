@@ -1,6 +1,6 @@
 # Town Story Engine
 
-![Versi V110](https://img.shields.io/badge/versi-V110-155E75)
+![Versi V160](https://img.shields.io/badge/versi-V160-155E75)
 ![Status produksi aktif](https://img.shields.io/badge/status-produksi_aktif-166534)
 ![Blender 4.2+](https://img.shields.io/badge/Blender-4.2%2B-B45309)
 ![Format standar 1080 × 1920](https://img.shields.io/badge/format-1080%C3%971920-4338CA)
@@ -20,6 +20,7 @@
 
 | Bagian | Fungsi utama | Bukti yang bisa dibuka |
 |---|---|---|
+| [Katalog dan penduduk V111–V160](bounce/CITY160.md) | Memeriksa pakaian Roblox, memilih penduduk dan menata lingkungan | `city160.json`, `visual_review.json` |
 | Story V36–V45 | Memeringkat 30 ide, menawarkan tiga pembuka, memeriksa tempo dan pengulangan | `story_report.html` |
 | Acting V11 dan Cinematic V16–V25 | Mengatur reaksi, ekspresi, kamera, interaksi, tata cahaya dan suara | `studio.html`, `visual_review.json` |
 | World V26–V35 | Memilih lokasi, menata dekorasi, menjaga kesinambungan benda dan memvariasikan cuaca | `world_report.json` |
@@ -38,6 +39,8 @@
 | RAM dan GPU | Periksa memori yang tersedia saat produksi. Data VRAM dan suhu bergantung pada driver serta sensor. Renderer software seperti llvmpipe bisa sangat lambat. |
 | Penyimpanan | Sisakan ruang untuk aset, model suara, frame PNG, cache dan MP4. Estimasi awal mesin sekitar 5 MiB per frame. Video 65 detik pada 24 fps berarti sekitar 7,6 GiB untuk anggaran frame. |
 | Internet | Diperlukan untuk mengunduh dependensi, model pengenal suara pada pemakaian pertama dan narasi Microsoft Edge TTS. Teks narasi dikirim ke layanan suara. |
+
+Koleksi bawaan dapat dipakai luring. Impor pakaian R6 baru memerlukan Roblox di Windows dan akses resmi untuk aset yang belum tersimpan. Lihat [impor berizin](bounce/CITY160.md#menambahkan-aset-berizin).
 
 ## Instalasi
 
@@ -85,7 +88,7 @@ Perbaiki setiap temuan `[MISSING]`. AUTO menguji renderer aktif dengan satu fram
 
 **Sudah punya arsip?** Impor riwayat cerita dan dunia [sebelum membuat draf](#lokasi-dan-properti). Jika tersedia, masukkan juga [analitik](#analitik-youtube). Episode menyimpan acuan riwayat agar hasilnya konsisten selama produksi.
 
-**Jalur singkat dengan Studio V110 dan AUTO V80**. Pilih nama baru untuk episode baru.
+**Jalur singkat dengan V160, Studio V110 dan AUTO V80**. Pilih nama baru untuk episode baru.
 
 ```sh
 python make_video.py produce episode_41
@@ -159,7 +162,9 @@ Tinjau 30 kandidat ide dan bandingkan tiga pembuka. Jika tema saya
 belum terwakili, tulis naskah orisinal sesuai tema dan periksa dengan
 perintah story. Jangan memaksakan kandidat yang melenceng dari tema.
 Tulis narasi Inggris orang pertama dari Noir, mulai dengan “In this town”.
-Gunakan hanya pemeran resmi dan suara Edge en-US-AndrewNeural.
+Gunakan pemeran resmi untuk peran cerita dan suara Edge en-US-AndrewNeural.
+Pilih NPC dari registri V160. Semua pakaian wajib dari katalog Roblox.
+Cek city160.json, pencahayaan, aksesori, kontak kaki dan penghalang kamera.
 Jika saya memberikan naskah, pertahankan kata-katanya tanpa perubahan
 kecuali saya meminta revisi.
 
@@ -202,7 +207,7 @@ Target awal `auto` adalah **65 detik**. Untuk draf otomatis dengan cukup materi 
 
 ## Pemeran dan animasi
 
-**Noir adalah protagonis dan narator.** Sembilan pemeran pendukung resmi adalah Polly, Rex, Finn, Zoe, Miss Hart, Principal Cole, Mom, Grandma Rose dan Mayor Grant. Aturan ini juga berlaku untuk figuran. Lihat [identitas dan tampilan pemeran](README-FINAL.md) serta [aturan cast](AGENT.md).
+**Noir adalah protagonis dan narator.** Sembilan pemeran pendukung resmi adalah Polly, Rex, Finn, Zoe, Miss Hart, Principal Cole, Mom, Grandma Rose dan Mayor Grant. Figuran dan pengikut memakai registri terpisah berisi 250 kombinasi identitas. Semua pemeran memakai pakaian katalog Roblox terverifikasi. Lihat [identitas dan tampilan pemeran](README-FINAL.md) serta [aturan cast](AGENT.md).
 
 - Tetapkan `cast.hero` dan `narrator` ke `noir`. Tandai pembuka, titik balik dan penutup dengan `key_beat: true`. Pastikan Noir terlihat dan waktu tampilnya setidaknya sama dengan tiap pemeran pendukung.
 - Tandai pembicara saat dialog ambigu. Lindungi ekspresi penting dengan `story_cues`. Periksa arah pandangan, kontak tangan, pendaratan dan respons pendengar.
@@ -210,7 +215,7 @@ Target awal `auto` adalah **65 detik**. Untuk draf otomatis dengan cukup materi 
 
 ## Lokasi dan properti
 
-[World V26–V35](bounce/WORLD.md) menyediakan 80 lokasi dan 605 entri properti, termasuk variasi bentuk dalam keluarga yang sama. Gunakan `set: auto` untuk pemilihan otomatis. Tentukan lokasi, benda dan pemilik aksi secara eksplisit jika cerita memerlukannya. Periksa [katalog dunia](bounce/core/world_catalog.py) dan laporan `world_report.json`.
+[World V26–V35](bounce/WORLD.md) bersama [V111–V160](bounce/CITY160.md) menyediakan 300 lokasi dan 3.023 entri properti selain wearable. Ini mencakup 220 cabang set dan 2.500 varian geometri prosedural. Gunakan `set: auto` untuk pemilihan otomatis. Tentukan lokasi, benda dan pemilik aksi secara eksplisit jika cerita memerlukannya. Periksa [katalog dunia](bounce/core/world_catalog.py) dan laporan `world_report.json`.
 
 Untuk memanfaatkan episode lama, jalankan impor gabungan dari yang terlama ke terbaru. Ganti contoh dengan folder episode selesai yang memiliki `plan.json`. Sertakan `timings.json` yang sesuai bila tersedia.
 
@@ -271,6 +276,8 @@ flowchart TD
 
 ## Referensi perintah
 
+Periksa koleksi lokal dengan `python tools/collection160.py verify`. Gunakan subperintah `residents`, `locations`, `props` dan `search hoodie --offline` untuk pemilihan. Lihat [contoh wardrobe dan impor](bounce/CITY160.md).
+
 Awali setiap baris tabel berikut dengan `python make_video.py`. Gunakan `python make_video.py --help` untuk melihat seluruh opsi CLI. Pilih satu cara membuat draf untuk setiap nama baru.
 
 | Perintah | Kegunaan |
@@ -315,7 +322,7 @@ Ikuti [prosedur inspeksi resmi](README-FINAL.md#pengawasan-produksi). Satu *beat
 
 - [ ] Narasi cocok dengan teks. Pemeriksaan independen mencocokkan minimal 80% kata berurutan, median galat awal kata maksimal 0,20 detik dan selisih durasi maksimal 0,5 detik. Maksimal 10% pasangan kata boleh meleset lebih dari 0,5 detik.
 - [ ] Aksi terlihat sejak detik pertama. Periksa objek, jumlah, pemilik aksi, arah tangan, ekspresi dan ketepatan waktu. Tindakan yang disangkal narasi tidak diperagakan.
-- [ ] Baca temuan `PRODUCTION`, `V10 REVIEW`, `regression_v7` dan bagian `v25`, `v35`, `v45`, `v55`, `v110` di `visual_review.json`. Periksa juga temuan versi sebelumnya dan pengecualian aktif.
+- [ ] Baca temuan `PRODUCTION`, `V10 REVIEW`, `regression_v7` dan bagian `v25`, `v35`, `v45`, `v55`, `v110`, `v160` di `visual_review.json`. Periksa juga temuan versi sebelumnya dan pengecualian aktif.
 - [ ] Tinjau setiap beat pada lembar kontak kecil, lalu buka frame penting, ambigu atau ditandai. Tulis `inspection.json` dengan `source` yang cocok dengan laporan dan satu catatan konkret berurutan per beat.
 - [ ] Sesudah perubahan rencana, kode episode, audio, timing atau caption, buat ulang preview dan inspeksi. Jangan memakai pengecualian untuk menutupi kegagalan.
 - [ ] Periksa `final_qc.json` dan MP4 hasil ekspor. Dengarkan suara, periksa jumlah frame, resolusi, sinkronisasi, kedipan, wajah dan teks. Laporkan peringatan yang belum selesai sebelum penyerahan.
@@ -373,6 +380,7 @@ Hanya video dengan `views` positif yang berkontribusi pada rekomendasi. Impor ul
 | [V65.2–V74](bounce/UNIVERSAL80.md) | AUTO sebagai bawaan, pengenalan perangkat, profil, uji singkat, pemulihan renderer, pemantauan, sampling, resume dan riwayat lokal |
 | [V75–V80](bounce/UNIVERSAL80.md) | Perintah produce, dependensi, ruang disk, encoder H.264, pemulihan suara, tingkat QC dan pengujian rilis |
 | [V81–V110](bounce/STUDIO110.md) | Aksi terikat kata, aturan dan properti persisten, respons lingkungan, riwayat tampilan, pilihan fps, inspeksi visual dan retensi |
+| [V111–V160](bounce/CITY160.md) | Pakaian katalog wajib, penduduk sesuai perangkat, cabang lokasi, properti modular dan audit gambar |
 
 ### Pemeliharaan dan publikasi
 

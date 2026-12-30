@@ -56,7 +56,7 @@ Pada contoh tersebut, posisikan Noir dekat meja dan tambahkan `"who": "hero"` pa
 ## V30 sampai V33
 
 - `weather` menerima `clear`, `light_rain`, `heavy_rain`, `thunderstorm`, `lightning`, `fog`, `snow`, `wind`, `leaves`, `puddles`, `rainbow`, `clouds`, `sunrise`, `sunset`, `day_to_night` dan `dust`. Cuaca mengikuti lokasi. Payung otomatis hanya dipakai di luar saat Noir tersedia dan tangannya bebas.
-- `outfit` berlaku untuk beat atau episode. Gunakan `outfits` untuk pilihan per aktor. Gaya meliputi `uniform`, `sports`, `sleep`, `rain`, `beach`, `winter`, `formal`, `camping`, `hospital` dan `graduation`. Aksesori memakai `wear`, misalnya `"wear": {"hero":["uniform_pack","uniform_watch"]}`. Pilihan lainnya meliputi `cap`, `phones`, `glasses`, `glove`, `badge` dan `scarf` setelah nama gaya dan garis bawah.
+- `outfit` berlaku untuk beat atau episode. Gunakan `outfits` untuk pilihan per aktor. Gaya meliputi `uniform`, `sports`, `sleep`, `rain`, `beach`, `winter`, `formal`, `camping`, `hospital` dan `graduation`. Untuk produksi baru gunakan [wardrobe V160](CITY160.md). Aksesori busana prosedural hanya untuk arsip.
 - Latar mengaktifkan aktivitas yang sesuai seperti mobil, bus, lampu lalu lintas, pejalan kaki, pintu geser, burung, pohon dan lampu kota. Ambience di set baru menggunakan pustaka lokal dengan level rendah.
 - Gerak V33 memakai lintasan terkontrol, termasuk `throw`, `bounce`, `roll`, `drop`, `flutter`, `fall`, `collapse`, `spill`, `shatter` dan `pop`. Tentukan `to` sebagai koordinat akhir, serta `duration` dalam detik. Massa memengaruhi respons tangan dan pantulan. Pecahan dan tumpahan adalah efek visual. Gerakan tidak menghitung semua tumbukan antarobjek.
 

@@ -364,5 +364,9 @@ def build(k):
             box(0, 0, 0.85, 1.03, 1.03, 0.21, trim)
     else:
         raise ValueError(shape)
+    if "style160" in d:
+        import detail160
+        detail160.accents(d,box,ball,cylinder,trim)
+        detail160.finish(parts,d["material"])
     # Cache untouched prototypes, sharing mesh data and materials, never animation.
     CACHE[name] = [ob.copy() for ob in parts]

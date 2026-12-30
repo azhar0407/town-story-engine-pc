@@ -20,7 +20,10 @@ use an empty list), automatic foley, visual review and frame validation enabled.
 Protect important expressions with story_cues. Record any exception with a precise
 reason in the episode plan and show it to the user. Never silently dismiss a warning.
 
-Noir is the hero and narrator. Use only the ten official cast members in AGENT.md.
+Noir is the hero and narrator. Use only the ten official cast members in AGENT.md for story roles.
+Require [V111–V160](bounce/CITY160.md) on new productions. Use registered residents for background actors and followers.
+All clothing must come from verified Roblox catalog looks. Inspect city160.json against the preview,
+including outfit continuity, duplicate heads, clipping, shadows and crowd visibility.
 Mark the opening, ending and every turning point with key_beat true and show Noir.
 Start the first sentence with “In this town” and end the title with “in This Town”.
 Use free English edge-tts en-US-AndrewNeural only. No ElevenLabs, paid voices or
@@ -46,7 +49,7 @@ Target peak error ≤0.15 s, important holds 0.7–1.5 s, mean shots 0.9–1.2 s
 For V8, ensure pointing matches the narrated hand, target and count. For V9 and V10, check action ownership, word timing, travel completion, physical contacts, props and world-space shadows on the rendered timeline. Review projected visibility and never waive a failed action as a token action.
 
 Run check and preview. A failing check blocks preview, final and post. Require a current
-check55.json and current V110 render stamps with V80 device evidence. Require the Andrew receipt in audio/voice55.json and matching preview55.json before final or post. Run python make_video.py audit <clip> after export and review production_audit.json. Review motion55, action peaks
+check55.json and current V160 render stamps with V80 device evidence. Require the Andrew receipt in audio/voice55.json and matching preview55.json before final or post. Run python make_video.py audit <clip> after export and review production_audit.json. Review motion55, action peaks
 and the decoded MP4. Never waive missing narration evidence or approve silent audio.
 See [V55.2 validation](bounce/VALIDATION55.md). Visual QC is token-budgeted (see below): rely on the
 programmatic checks first (`make_video.py check`, `visual_review.json` warnings,

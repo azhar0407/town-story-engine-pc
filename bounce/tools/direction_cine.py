@@ -161,6 +161,9 @@ def direct(scene, frames, cfg, fps):
         if event and not shared and safe and event["who"] in cfg["cast"]:
             who=event["who"]
             style="reveal" if event["detail"] else "wide"
+        city=scene.performance.get("city160")
+        if city and city["residents"] and mode=="auto" and not cfg["cuts"] and not (shared or event or cfg["key"]) and style=="hold":
+            style="establish"
         proposals = []
         for i, f in enumerate(group):
             if not safe:

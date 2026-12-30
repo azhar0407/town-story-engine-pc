@@ -17,12 +17,14 @@ import act as A
 import sit as SI
 
 EXTRAS = ["ben", "zoe", "theo", "nora", "kai", "lily", "milo", "ivy", "dex", "teacher", "principal", "mayor", "jax"]
-_count = {}
+
 
 
 def _name(S):
-    k = _count.get(id(S), 0)
-    _count[id(S)] = k + 1
+    k = getattr(S, "_extra_idx", 0)
+    while any(a.name=="x%d" % k for a in S.actors):
+        k += 1
+    S._extra_idx = k + 1
     return "x%d" % k
 
 

@@ -22,7 +22,9 @@ def place(name, x, y, z=0, yaw=0, scale=1):
 
 
 def decorate(name, lk):
-    spec = LOCATIONS[name]
+    address = name
+    spec = LOCATIONS[address]
+    name = spec.get("base160",address)
     arch = spec["arch"]
     cfg = lk.get("world35", {})
     rng = random.Random(cfg.get("seed", 7))
@@ -40,6 +42,13 @@ def decorate(name, lk):
     water = S.mat("Sea", "#3297b2", 0.09)
     colors = [S.mat("Confetti", "#" + v) for v in PALETTE]
     b = S.Batch("District")
+    if "address" in spec:
+        import detail160
+        detail160.architecture(b,spec,lk,wood,ink,glass,accent,light)
+    if cfg.get("city160") and outside and "rain" in cfg.get("weather",""):
+        wet=S.mat("Rainwater","#6d829a",.105,spec=.65)
+        for j in range(7):
+            b.box(((-1)**j*rng.uniform(3.6,11),rng.uniform(-6,4),.015),(rng.uniform(.55,2),rng.uniform(.33,1.05),.014),wet)
     wild = arch in ("woods", "camp", "alpine", "river", "pitch")
     ground = (
         turf
@@ -281,6 +290,18 @@ def decorate(name, lk):
     if name == "beach":
         prop("beach_ball", -3.3, -3, 0, 0, 1.6)
         prop("beach_tent", 4.9, -7, 0, 20, 1.3)
+    if "address" in spec:
+        # Reuse already converted, data-only scenery with its original materials.
+        models={"school":15077805709,"mall":10904552162,"dining":10904552162,
+                "city":15077974482,"home":16368315268 if outside else 15077805709,
+                "nature":9053621191,"transport":9523877223,"police":15077805709,
+                "hospital":10904552162,"industry":9523877223}
+        model=models.get(spec["district"])
+        if model:
+            lib=S._models()
+            scale=min(1,5.9/max(lib.size(model)))
+            x=6.2 if spec["address"]%2==0 else -6.2
+            roots.append(lib.place(model,(x,-6.4,0),yaw=15 if x>0 else -15,scale=scale))
     # Interaction furniture is requested by the planner or replaced by location-specific scenery.
     style = table_style(name)
     if cfg.get("seat", bool(style)):
@@ -302,7 +323,10 @@ def decorate(name, lk):
                 key(obj, "location", f, (*obj.location[:2], z + 0.24 * math.sin(f * 0.09 + j)))
     if not outside or name == "bus_stop":
         sign = bpy.data.curves.new("Location", "FONT")
-        sign.body = name.replace("_", " ").upper()
+        label_words=address.split("_")
+        if "address" in spec and label_words[1]==label_words[2]:
+            label_words.pop(1)
+        sign.body = " ".join(label_words).upper()
         sign.align_x = "CENTER"
         sign.align_y = "CENTER"
         sign.size = min(1.15, 14 / len(sign.body))
@@ -374,6 +398,12 @@ def traffic(b, n, fps, ink, cream, arch, name):
     car = place("city_bus" if name == "bus_stop" else "taxi", 0, -14)
     for f, x in [(1, -11), (fps * 0.8, -3), (fps * 2, -3), (fps * 5, 28)]:
         key(car, "location", f, (x, -14, 0.05))
+        for wheel in car.children:
+            if wheel.get("channel")=="wheel":
+                key(wheel,"rotation_euler",f,(math.pi/2,(x+11)/.65,0))
     other = place("compact_car", 0, -18, 0, 180)
     for f, x in [(1, 23), (fps * 5, -29)]:
         key(other, "location", f, (x, -18, 0.05))
+        for wheel in other.children:
+            if wheel.get("channel")=="wheel":
+                key(wheel,"rotation_euler",f,(math.pi/2,(23-x)/.65,0))

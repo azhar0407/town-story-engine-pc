@@ -134,6 +134,7 @@ def resolve(plan,clip=None):
                     settings.setdefault("world_version", 35)
                     settings.setdefault("story_version", 45)
                     settings.setdefault("studio_version", 110)
+                    settings.setdefault("city_version", 160)
                     if settings.get("render_version", 55) in (55,65):
                         settings["render_version"] = 80
         if "beats" in plan:
@@ -158,6 +159,8 @@ def production_requirements(plan):
         active = features(plan)
     except ValueError:
         active = set()
+    if plan.get("city_version") != 160:
+        yield "city_version", "use catalog and residents V111–V160"
     if plan.get("studio_version") != 110:
         yield "studio_version", "use Studio V81–V110"
     if __package__:

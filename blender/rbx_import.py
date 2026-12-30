@@ -46,10 +46,28 @@ def _tex_node(nt, path, interpolation="Linear"):
     return node
 
 
-def body_material(name, tex_path):
+def body_material(name, tex_path, skin=None):
     mat, nt, bsdf = _principled(name, 0.62)
     tex = _tex_node(nt, tex_path)
-    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    color = tex.outputs["Color"]
+    if skin and skin[0].lower()!=skin[1].lower():
+        # Replace only exposed skin texels on a shared R6 atlas.
+        def rgb(h):
+            return (*lin([v/255 for v in bytes.fromhex(h.lstrip("#"))]),1)
+        distance = nt.nodes.new("ShaderNodeVectorMath")
+        distance.operation = "DISTANCE"
+        nt.links.new(color,distance.inputs[0])
+        distance.inputs[1].default_value = rgb(skin[0])[:3]
+        mask = nt.nodes.new("ShaderNodeMath")
+        mask.operation = "LESS_THAN"
+        mask.inputs[1].default_value = .014
+        nt.links.new(distance.outputs["Value"],mask.inputs[0])
+        replace = nt.nodes.new("ShaderNodeMixRGB")
+        nt.links.new(mask.outputs[0],replace.inputs[0])
+        nt.links.new(color,replace.inputs[1])
+        replace.inputs[2].default_value = rgb(skin[1])
+        color = replace.outputs[0]
+    nt.links.new(color, bsdf.inputs["Base Color"])
     return mat
 
 
@@ -197,7 +215,7 @@ def _empty(name, collection, size=0.3):
     return e
 
 
-def import_avatar(avatar_dir, name=None):
+def import_avatar(avatar_dir, name=None, body_dir=None, skin=None):
     data = json.load(open(os.path.join(avatar_dir, "avatar.json")))
     name = name or data["name"]
     col = bpy.data.collections.new(name)
@@ -209,7 +227,7 @@ def import_avatar(avatar_dir, name=None):
 
     def body_mat_for(tex):
         if tex not in body_mats:          # R6: one atlas (body.png); R15: one texture per limb (limb_*.png)
-            body_mats[tex] = body_material("%s_%s" % (name, tex[:-4]), os.path.join(avatar_dir, tex))
+            body_mats[tex] = body_material("%s_%s" % (name, tex[:-4]), os.path.join(body_dir or avatar_dir, tex), skin)
         return body_mats[tex]
 
     # Torso first, then everything hanging off it

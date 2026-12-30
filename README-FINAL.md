@@ -1,8 +1,10 @@
 # Town Story — cast resmi
 
 Setiap video baru memakai **Noir sebagai protagonis dan narator**. Cerita mengikuti keputusan
-Noir dan akibatnya. Sembilan karakter lain hanya berperan sebagai pendukung. Daftar ini berlaku
-juga untuk figuran dan pengikut. Tidak semua karakter harus hadir di setiap episode.
+Noir dan akibatnya. Sembilan karakter lain hanya berperan sebagai pendukung. Daftar ini berlaku untuk peran cerita.
+Figuran dan pengikut memakai registri [V111–V160](bounce/CITY160.md). Semua pakaian wajib berasal
+dari katalog Roblox. Tabel berikut menunjukkan penampilan dasar. Periksa city160.json dan
+kontinuitas pakaian, aksesori, cahaya dan gerakan penduduk pada setiap beat. Tidak semua karakter harus hadir di setiap episode.
 
 | ID aset | Karakter dan ciri yang dipertahankan |
 |---|---|
@@ -18,7 +20,7 @@ juga untuk figuran dan pengikut. Tidak semua karakter harus hadir di setiap epis
 | `mayor_grant` | **Mayor Grant** — wali kota, rambut politisi abu-abu, setelan biru tua. |
 
 **Pensiun untuk video baru** — Milo, Mia, Jax, Nora, Ben, Zoe lama dan seluruh cast bundel
-di luar sepuluh identitas resmi. Aset arsip tetap di disk untuk episode lama. Contoh lama dan
+di luar sepuluh identitas resmi. Konfigurasi lama dapat menyumbang komponen katalog terverifikasi kepada penduduk tanpa memulihkan peran lama. Contoh lama dan
 gambar lineup bundel hanya untuk referensi arsip.
 
 ## Staging

@@ -47,6 +47,7 @@ def _att(fr, actor):
 def segment(bake, base, set_name, prev_set=None):
     fx = []
     dur = len(bake["frames"]) / bake["fps"]
+    residents=bake.get("performance",{}).get("city160",{}).get("residents",{})
     for e in bake.get("events", []):
         t = e["t"]
         if t < 0 or t >= dur:
@@ -56,6 +57,10 @@ def segment(bake, base, set_name, prev_set=None):
         if not a:
             continue
         g = a * (EXTRA if e["actor"].startswith("x") and e["actor"][1:].isdigit() else 1.0)
+        role=residents.get(bake.get("actors",{}).get(e["actor"]))
+        if role:
+            # Keep aggregate crowd energy bounded and soften indoor steps.
+            g *= (0.62 if role in ("medical","retired") else 1) / max(1,len(residents)/5)**.5
         surf = setinfo.surface(set_name, loc[0], loc[1])
         T = round(base + t, 3)
         mark=len(fx)

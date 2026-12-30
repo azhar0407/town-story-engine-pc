@@ -517,7 +517,14 @@ def table_style(location):
     special = {"kitchen":"counter", "polly_room":"vanity", "rex_room":"workbench",
                "teachers_lounge":"teacher_desk","music_room":"teacher_desk",
                "secret_lab":"magic_table","electronics_store":"counter"}
+    location=LOCATIONS.get(location,{}).get("base160",location)
     return special.get(location, {
         "study":"writing_desk","stacks":"writing_desk","lab":"lab_table","cozy":"writing_desk",
         "diner":"cafe_table","shop":"counter","clinic":"reception_desk","civic":"reception_desk",
     }.get(LOCATIONS.get(location,{}).get("arch")))
+
+if __package__:
+    from . import district160
+else:
+    import district160
+district160.extend(ITEMS,LOCATIONS)

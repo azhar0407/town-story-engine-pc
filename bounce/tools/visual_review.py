@@ -214,6 +214,7 @@ def rendered(clip,segments,production=False,expected=None,static_codes=None):
     world_reports = []
     story_reports = []
     render_reports = []
+    city_reports = []
     studio=None
     if production and not policy.historical(clip):
         from review110 import Review as Studio
@@ -252,6 +253,10 @@ def rendered(clip,segments,production=False,expected=None,static_codes=None):
                     or stamp.get("revision")!=render55.REVISION or not stamp.get("png_sha")):
                 raise ValueError(f"beat {i}: missing Render V80 evidence, run preview")
             studio.add(i,data,folder/"frames")
+            import city160
+            city_reports.append(city160.audit(data,i))
+            city160.inspect_pixels(data,folder/"frames",city_reports[-1])
+            pixel_notes.extend(f"V160 b{i} {msg}" for msg in city_reports[-1]["warnings"])
             import motion_review55
             metrics,prior=motion_review55.observe(data,i,prior,pixel_notes)
             motion_reports.append(metrics)
@@ -271,6 +276,8 @@ def rendered(clip,segments,production=False,expected=None,static_codes=None):
     result = review.report()
     if studio:
         result["v110"]=studio.finish()["beats"]
+        result["v160"]=city_reports
+        (Path(clip)/"city160.json").write_text(json.dumps(city_reports,indent=2),encoding="utf8")
         result["warnings"].extend(studio.notes)
     if render_reports:
         result["motion55"]=motion_reports

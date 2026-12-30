@@ -36,9 +36,11 @@ class World(unittest.TestCase):
         return plan_story.Plan(str(clip))
 
     def test_assets(self):
-        self.assertEqual(len(LOCATIONS), 60)
+        self.assertEqual(sum("base160" not in v for v in LOCATIONS.values()),60)
+        self.assertEqual(len(LOCATIONS),280)
         self.assertGreaterEqual(len(setinfo.SETS), 80)
-        self.assertEqual(len(ITEMS), 540)
+        self.assertEqual(sum("base160" not in v for v in ITEMS.values()),540)
+        self.assertEqual(len(ITEMS),3040)
         self.assertGreaterEqual(len(propinfo.HAND), 150)
         self.assertGreaterEqual(len(propinfo.WEAR), 80)
         self.assertGreaterEqual(sum(len(v) for v in CHANNELS.values()), 100)
@@ -160,6 +162,9 @@ class World(unittest.TestCase):
 
     def test_visibility_and_camera(self):
         p = self.plan(beat(set="library", outfit="graduation", wear={"hero": ["graduation_watch"]}))
+        with self.assertRaisesRegex(ValueError,"catalog"):
+            plan_story.build_beat(p,0)
+        p = self.plan(beat(set="library", outfit="graduation", wear={"hero":["speed_dial"]}))
         data = plan_story.build_beat(p, 0).bake(24)
         self.assertEqual(data["performance"]["world35"]["outfits"]["hero"], "graduation")
         self.assertTrue(data["worn"]["hero"])

@@ -144,10 +144,33 @@ if cine:
 
 # ------------------------------------------------------------------ actors
 rigs = {}
+city=data.get("performance",{}).get("city160")
+if city:
+    import catalog160
+    if any(item[0] not in ("speed_dial","off_switch") for items in data.get("worn",{}).values() for item in items):
+        raise ValueError("V160 rejects generated wardrobe")
+    if city.get("models"):
+        import props
+        before=props.MODELS
+        props.MODELS=str(catalog160.LOCAL/"models")
+        try:
+            for model in city["models"]:
+                catalog160.model(model["id"])
+                props._cache.pop(str(model["id"]),None)
+                props.place(model["id"],model["pos"],model["yaw"],model["scale"])
+                props._cache.pop(str(model["id"]),None)
+        finally:
+            props.MODELS=before
+    if os.environ.get("PAINTED"):
+        raise ValueError("V160 requires Roblox catalog clothing")
 for name, avatar in data["actors"].items():
     cdir = os.path.join(ROOT, "assets", "avatars_classic", avatar)      # real catalogue shirts/pants
     adir = cdir if os.path.isdir(cdir) and not os.environ.get("PAINTED") else os.path.join(ROOT, "assets", "avatars", avatar)
-    rig = rbx_import.import_avatar(adir, name)
+    if city:
+        adir, body, skin = catalog160.resolve(city["cast"][name])
+        rig = rbx_import.import_avatar(adir, name, body, skin)
+    else:
+        rig = rbx_import.import_avatar(adir, name)
     rig["root"].rotation_mode = "XYZ"
     rigs[name] = rig
     for ob in rig.get("head_accessories",[]):
@@ -158,7 +181,7 @@ for name, avatar in data["actors"].items():
             ob.visible_shadow = True
 
 if world:
-    world_fx.costumes(rigs,world)
+    world_fx.costumes(rigs,dict(world,outfits={}) if city else world)
 
 # hand props (phone / camera) on the right hand, shown in their windows; belly shell for heavy characters
 HELD = {}
@@ -937,6 +960,8 @@ def _apply_frame(scn, *_):
             else:
                 node.image = (face_image(fn) if fn else None) or orig   # None = the avatar's own face
         strength = data.get("performance", {}).get("hair", {}).get(name, 0)
+        if city and data["actors"][name].startswith("resident_"):
+            strength = max(strength,.18)
         if strength:
             old = frames[max(0,i-2)]["actors"].get(name,st)
             for ob in rigs[name].get("head_accessories",[]):
