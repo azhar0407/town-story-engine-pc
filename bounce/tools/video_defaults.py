@@ -135,6 +135,7 @@ def resolve(plan,clip=None):
                     settings.setdefault("story_version", 45)
                     settings.setdefault("studio_version", 110)
                     settings.setdefault("city_version", 160)
+                    settings.setdefault("retention_version",190)
                     if settings.get("render_version", 55) in (55,65):
                         settings["render_version"] = 80
         if "beats" in plan:
@@ -159,6 +160,8 @@ def production_requirements(plan):
         active = features(plan)
     except ValueError:
         active = set()
+    if plan.get("retention_version")!=190 or plan.get("shorts_profile","standard") not in ("standard","short","adaptive"):
+        yield "retention_version","use V190 with short, standard or adaptive profile"
     if plan.get("city_version") != 160:
         yield "city_version", "use catalog and residents V111–V160"
     if plan.get("studio_version") != 110:

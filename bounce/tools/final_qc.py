@@ -84,6 +84,7 @@ def inspect(folder, video=None, resolution=(1080,1920)):
                       "true_peak_dbtp": peak, "target_true_peak_dbtp": -1.0}
     count = expected = 0
     opening_frames = []
+    first_screen = {}
     previous = None
     older = None
     metrics55 = dict(duplicate_frames=0, dark_frames=0, color_flashes=0, soft_faces=0,
@@ -154,6 +155,10 @@ def inspect(folder, video=None, resolution=(1080,1920)):
                 older,previous=previous,tiny
                 view = dict(heads(f))
                 faces = {n:p for n,p in view.items() if n in perf.get("cast_v4",data["actors"]) and readable(n,view)}
+                if i==0 and j==1:
+                    first_screen=dict(hero_readable=('hero' in faces if 'hero' in data['actors'] else None),
+                                      expected=plan['beats'][0].get('opening_form190'),
+                                      form=f.get('actors',{}).get('hero',{}).get('form110'))
                 soft=False
                 for u,v,_,radius,_ in faces.values():
                     x,y,r=round(u*width),round(v*height),round(radius*height*.65)
@@ -194,7 +199,10 @@ def inspect(folder, video=None, resolution=(1080,1920)):
         warnings.append(f"opening motion {motion:.3f}/255 is low; review first 3 seconds for a weak hook")
     if not audio or not fps or abs(float(audio.get("duration",0))-count/fps)>.20:
         errors.append("missing audio or audio/video length mismatch")
-    report = dict(v54=metrics55,video=str(path),sha256=h.hexdigest(),frames=count,expected=expected,fps=fps,
+    from screen190 import check
+    screen=check(path,opening_frames,previous,fps,first_screen)
+    warnings.extend(screen['review'])
+    report = dict(v190=screen,v54=metrics55,video=str(path),sha256=h.hexdigest(),frames=count,expected=expected,fps=fps,
                   width=width,height=height,loudness=loudness_stats,opening_motion_3s=motion,
                   errors=errors,warnings=warnings,
                   status="failed" if errors else "review" if warnings else "passed")

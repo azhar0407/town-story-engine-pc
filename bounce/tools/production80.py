@@ -141,7 +141,7 @@ def produce(a, clips):
                     opts = ["--script", str(clip / "script.txt")]
                 else:
                     opts = ["--generate"]
-                opts += ["--genre", a.genre]
+                opts += ["--genre", a.genre, "--profile",getattr(a,"profile","auto")]
                 if a.target is not None:
                     opts += ["--target", str(a.target)]
                 if a.slot:

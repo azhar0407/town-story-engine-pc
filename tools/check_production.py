@@ -71,7 +71,7 @@ class Policy(unittest.TestCase):
         self.assertEqual(evidence["acting_version"], 11)
         self.assertEqual(set(evidence["features"]), set(cinematic.FEATURES))
         self.assertEqual(evidence["review"]["frames"], len(baked["frames"]))
-        for override in [dict(city_version=159),dict(studio_version=109),dict(delivery="typo"),dict(render_version=54),dict(render_version=False),dict(story_version=44),dict(story_version=False),dict(world_version=34),dict(world_version=False),dict(acting_version=10),dict(cinematic=False),dict(cinematic=None),
+        for override in [dict(retention_version=189),dict(city_version=159),dict(studio_version=109),dict(delivery="typo"),dict(render_version=54),dict(render_version=False),dict(story_version=44),dict(story_version=False),dict(world_version=34),dict(world_version=False),dict(acting_version=10),dict(cinematic=False),dict(cinematic=None),
                          dict(cinematic={"typo":True}),dict(direction="old"),dict(anim_style="legacy"),
                          *[dict(cinematic={key:False}) for key in cinematic.FEATURES]]:
             with self.subTest(override=override):

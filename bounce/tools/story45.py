@@ -8,12 +8,12 @@ from pathlib import Path
 from collections import Counter
 
 if __package__:
-    from . import studio110
+    from . import studio110, shorts190
     from . import audience45 as audience
     from .story_cards import CARDS, PILOT, EXTENDED, SHORT_CUTS, combinations
     from .acting_director import sentences
 else:
-    import studio110
+    import studio110, shorts190
     import audience45 as audience
     from story_cards import CARDS, PILOT, EXTENDED, SHORT_CUTS, combinations
     from acting_director import sentences
@@ -305,7 +305,7 @@ def hook_choices(rule, cold, prior, learned):
     return sorted(result, key=lambda h: -h["score"])
 
 
-def materialize(card, hook, target):
+def materialize(card, hook, target, short=False):
     edits = []
     sections = list(card["parts"])
     if target <= 45 and card["card"] in SHORT_CUTS:
@@ -326,7 +326,7 @@ def materialize(card, hook, target):
             sections[1] = card["parts"][0][:1].upper() + card["parts"][0][1:] + " " + sections[1]
     sections[0] = intro
     # Cut optional details first. Do not cut clues, character decisions or resolutions.
-    budget = round(2.85 * target)
+    budget = min(110,round(2.5 * target)) if short else round(2.85 * target)
     for i, line in enumerate(sections):
         if "{" in line and len(" ".join(sections).split()) > budget:
             sections[i] = re.sub(r"\s*\{[^{}]+\}", "", line)
@@ -339,7 +339,7 @@ def materialize(card, hook, target):
     return sections, edits
 
 
-def rank(snapshot, name, genre="auto", slot=None, target=None):
+def rank(snapshot, name, genre="auto", slot=None, target=None, short=False):
     prior = snapshot["history"]
     learned = snapshot["audience"].get("recommend", {})
     requested = audience.experiment()[slot - 1]["genre"] if slot else genre
@@ -349,7 +349,7 @@ def rank(snapshot, name, genre="auto", slot=None, target=None):
     grouped = {}
     for instance in combinations():
         grouped.setdefault(instance["family"], []).append(instance)
-    candidates = list(cards())
+    candidates = list(cards()) + (list(shorts190.cards()) if short else [])
     for cases in grouped.values():
         candidates.append(
             min(
@@ -363,10 +363,12 @@ def rank(snapshot, name, genre="auto", slot=None, target=None):
         )
     for card in candidates:
         options = hook_choices(card["parts"][0], card["cold"], prior, learned)
+        if short:
+            options.sort(key=lambda h:h["text"].lower()!="in this town, "+card["parts"][0].lower())
         goal = target_for(requested, slot, target, learned)
         if requested=="auto" and not slot and target is None and not learned.get("band"):
             goal=studio110.duration(dict(card,parts=[*card["parts"],*EXTENDED.get(card["card"],{}).values()]),goal)
-        sections, edits = materialize(card, options[0], goal)
+        sections, edits = materialize(card, options[0], goal, short)
         text = " ".join(sections)
         sig = signature(text, [], card)
         risk, _ = compare(sig, prior)
@@ -382,6 +384,11 @@ def rank(snapshot, name, genre="auto", slot=None, target=None):
         )
         score = round(sum(criteria.values()) / len(criteria), 1)
         priority = score + rng.uniform(0, 9) - 120 * recent
+        if short:
+            if card["card"] in shorts190.STORIES and not recent:
+                priority += 75
+            priority -= max(0,90-length,length-110)*2
+            priority -= max(0,len(sections[0].split())-7)*3
         if slot and card["card"] == PILOT[slot - 1]:
             priority += 60
         if "family" in card and any(r.get("family") == card["family"] for r in prior[:15]):
@@ -417,9 +424,9 @@ def rank(snapshot, name, genre="auto", slot=None, target=None):
     return [p[1] for p in pool[:30]], pool[0][2], pool[0][3]
 
 
-def describe(clip, genre="auto", slot=None, target=None):
+def describe(clip, genre="auto", slot=None, target=None, short=False):
     snap = audience.snapshot(clip)
-    ranked, sections, edits = rank(snap, Path(clip).name, genre, slot, target)
+    ranked, sections, edits = rank(snap, Path(clip).name, genre, slot, target, short)
     winner = ranked[0]
     meta = {k: winner[k] for k in ("card", "twist", "ending", "prop", "location", "genre")}
     meta.update(
@@ -540,6 +547,7 @@ def stage(meta):
                 if i in (0, 4, 6, 7, 8):
                     beat["key_beat"] = True
                 result.append(beat)
+    shorts190.stage(meta,result)
     return result
 
 
@@ -767,8 +775,12 @@ def analysis(clip, plan, tm=None, *, full=False):
         automatic_edits=meta.get("edits", []) if generated else [],
         generated=generated,
     )
+    short=plan.get("shorts_profile")=="short"
+    if short:
+        result["word_budget"]=round(target*2.5)
+    result["retention190"]=shorts190.assess(plan,result,tm,lines,beats)
     if full:
-        draft = describe(clip, meta.get("requested_genre", genre), slot, target)
+        draft = describe(clip, meta.get("requested_genre", genre), slot, target, short)
         result.update(
             ideas=draft["ideas"],
             suggestion=draft["script"],
@@ -788,6 +800,9 @@ def publish(clip, plan, tm=None):
         tm = json.loads(path.read_bytes())
     report = analysis(clip, plan, tm, full=True)
     audience.atomic(clip / "story_report.json", report)
+    audience.atomic(clip / "retention190.json",report["retention190"])
+    for finding in report["retention190"]["risks"]:
+        print("V190 REVIEW",finding["kind"],finding["note"])
     if __package__:
         from . import report45
     else:

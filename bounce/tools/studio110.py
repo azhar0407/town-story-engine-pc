@@ -558,6 +558,13 @@ def compile_plan(plan, at):
         length = round(b["_t1"] * plan.fps) / plan.fps - base
         events = []
         notes = []
+        if not i and b.get("opening_form190"):
+            form=b["opening_form190"]
+            if form not in FORMS or "hero" not in place:
+                raise ValueError("Unknown opening transformation or missing hero")
+            s["forms"]["hero"]=form
+            if form in ("ribbon", "tail"):
+                s.setdefault("aim", {})["hero"]=[3.2,-.35,1.35]
         initial = deepcopy(s)
         if aligned:
             pending = b["events110"] if "events110" in b else infer(b)

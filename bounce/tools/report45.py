@@ -58,7 +58,7 @@ def table(columns, rows):
 def write(path, title, subtitle, content):
     path = Path(path)
     doc = f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)}</title><style>{STYLE}</style><main>
-    <header><b>TOWN STORY &nbsp; / &nbsp; V45</b><h1>{esc(title)}</h1><p>{esc(subtitle)}</p></header>
+    <header><b>TOWN STORY &nbsp; / &nbsp; V190</b><h1>{esc(title)}</h1><p>{esc(subtitle)}</p></header>
     {content}</main></html>"""
     with tempfile.NamedTemporaryFile("w", encoding="utf8", delete=False, dir=path.parent) as out:
         out.write(doc)
@@ -81,8 +81,17 @@ def story(clip, r, beats):
     s += (
         '<div class="panel"><b>'
         + esc(r["first_three_seconds"] or "Opening awaits audio alignment")
-        + "</b><ul>"
+        + "</b>"
     )
+    s+="</div>"
+    trial=r.get("retention190")
+    if trial:
+        s+="<h2>V190 · Shorts review</h2>"+tiles({k:trial[k] for k in ("profile","rule_sentence_end","first_two_seconds","payoff_start")})
+        s+="<p>"+esc(trial["loop_readback"])+"</p>"
+        s+=table(["Title candidate","Characters","Mobile fit"],[(x["text"],x["characters"],x["mobile"]) for x in trial["candidates"]])
+        s+=table(["Beat","Time (s)","Silent review cues","Emotions"],[(x["beat"],x["start"],", ".join(x["cues"]),", ".join(x["emotions"])) for x in trial["beats"]])
+        s+=table(["Beat","Check","Review"],[(x["beat"],x["kind"],x["note"]) for x in trial["risks"]])
+    s+='<div class="panel"><ul>'
     for n in r["review"]:
         s += f'<li><span class="badge">{esc(label(n["code"]))}</span> {esc(n["review"])} {esc(str(n["beats"])) if n["beats"] else ""}</li>'
     s += "</ul><p>" + esc(r["ending_direction"]) + "</p></div>"

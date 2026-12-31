@@ -88,7 +88,12 @@ def cmd_new(a):
         sys.exit("Generation requires a fresh episode name. Existing work preserved.")
     if slot and genre not in ("auto",audience45.experiment()[slot-1]["genre"]):
         sys.exit("Use the genre assigned to this experiment slot.")
-    draft = story45.describe(d,genre,slot,target) if generated else None
+    from bounce.tools import shorts190
+    mode="standard"
+    if not (Path(d)/"plan.json").exists():
+        mode,target=shorts190.profile(generated,genre,slot,target,getattr(a,"profile","auto"),
+                                      audience45.snapshot(d) if generated else {})
+    draft = story45.describe(d,genre,slot,target,mode=="short") if generated else None
     text = draft["script"] if draft else a.text or (Path(a.script).read_text(encoding="utf8") if a.script else "")
     original_text = text
     text = re.sub(r"\s+", " ", text).strip()
@@ -111,6 +116,8 @@ def cmd_new(a):
         sys.exit("Existing script preserved. Use a new episode name.")
     if create:
         # Short staging units. Actual voice timings drive the reaction cuts.
+        if text or mode!="standard":
+            starter["shorts_profile"]=mode
         starter["beats"] = draft_beats(text)
         if draft:
             starter["story"]=draft["selected"]
@@ -162,6 +169,11 @@ def cmd_new(a):
                            "\n\nWhat would you do in Noir's place? #InThisTown #Noirblox #Shorts",
             "Tags": f"In This Town, Noir, Noirblox, {topic}, animated story, Roblox animation, Shorts",
         }
+        saved_plan=json.loads(Path(pp).read_bytes())
+        compact=saved_plan.get("shorts_profile")=="short"
+        if compact:
+            primary,backup=shorts190.titles(hook,saved_plan.get("story",{}))
+            fields["Title"]=primary["text"]+"\n\n## Backup title\n"+backup["text"]
         upload_text = re.sub(r"## (Title|Description|Tags)\n\[.*?\]",
                              lambda m: "## "+m[1]+"\n"+fields[m[1]], upload_text)
         pinned=f"How would you deal with this rule about {topic}?"
@@ -534,9 +546,11 @@ def main():
     ap.add_argument("--cinematic",action="store_true",help="Compatibility flag. V16–V25 are always enabled for production.")
     ap.add_argument("--script")
     ap.add_argument("--text")
-    ap.add_argument("--target",type=float,help="Target seconds. Default follows story genre or experiment.")
+    ap.add_argument("--target",type=float,help="Target seconds. Automatic new stories start with a 40 s trial unless comparable data favors another band.")
     ap.add_argument("--delivery", choices=["auto","standard","fluid","smooth","ultra"],
                     help="new/produce: probe and freeze 24, 30 or 60 fps on creation (ultra up to 1440x2560)")
+    ap.add_argument("--profile",choices=["auto","short","standard"],default="auto",
+                    help="new/produce: V190 short trial, standard story ranges or automatic selection")
     ap.add_argument("--generate",action="store_true",help="Generate a new story with 30 ranked alternatives")
     ap.add_argument("--genre",choices=list(audience45.GENRES),default="auto")
     ap.add_argument("--slot",type=int,choices=range(1,13))
@@ -565,6 +579,8 @@ def main():
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
     a = ap.parse_args()
+    if a.profile!="auto" and a.cmd not in ("new","produce"):
+        ap.error("--profile belongs to new or produce")
     if a.jobs is not None and (not a.jobs.isdecimal() or int(a.jobs)<1):
         ap.error("Use positive --jobs")
     if a.samples is not None and a.samples < 1:
@@ -685,7 +701,11 @@ def main():
         return
     if a.cmd=="learn":
         if not a.name:ap.error("Supply the analytics CSV")
-        print(audience45.learn(CLIPS,a.name,a.retention,a.mapping,a.window_days))
+        result=audience45.learn(CLIPS,a.name,a.retention,a.mapping,a.window_days)
+        signal=result["performance190"]
+        print("Imported",result["videos"],"videos. V190 planning signals",signal["recommend"],
+              "observation days",signal["source_days"])
+        print(Path(CLIPS)/"production_history"/"performance190.html")
         return
     if a.cmd=="import-visuals":
         if not a.folders: ap.error("Supply --folders with completed local MP4s")

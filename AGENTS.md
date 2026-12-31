@@ -25,9 +25,14 @@ Require [V111–V160](bounce/CITY160.md) on new productions. Use registered resi
 All clothing must come from verified Roblox catalog looks. Inspect city160.json against the preview,
 including outfit continuity, duplicate heads, clipping, shadows and crowd visibility.
 Mark the opening, ending and every turning point with key_beat true and show Noir.
-Start the first sentence with “In this town” and end the title with “in This Town”.
+Start the first sentence with “In this town”. Apply [V161–V190](bounce/RETENTION190.md).
+Use retention_version 190. Review retention190.json after alignment and final_qc.json v190.
+For the short trial show the effect immediately, state the rule within two seconds,
+resolve before 30 seconds and check the loop muted and with sound. Use two titles,
+each at most 40 characters, with stakes first and one emoji. The title suffix is optional.
+Keep private analytics outside Git. Import 24-hour and seven-day observations separately.
 Use free English edge-tts en-US-AndrewNeural only. No ElevenLabs, paid voices or
-Indonesian dub. Target 55–75 seconds by default (65 seconds), or use the genre or experiment range (30–150 seconds). Align real narration audio to
+Indonesian dub. Auto-generated stories start at 40 seconds (35–45 seconds and 90–110 words) unless comparable data, explicit targets, genre or slots apply. Use --profile standard for the original duration logic. Align real narration audio to
 words before staging captions, gestures, peaks, flight or sound. Never estimate timings.
 Require [Render Intelligence V46–V80](bounce/UNIVERSAL80.md) for every new production.
 Use AUTO by default. Let the short Blender probe choose local shading, samples and jobs.
@@ -49,7 +54,7 @@ Target peak error ≤0.15 s, important holds 0.7–1.5 s, mean shots 0.9–1.2 s
 For V8, ensure pointing matches the narrated hand, target and count. For V9 and V10, check action ownership, word timing, travel completion, physical contacts, props and world-space shadows on the rendered timeline. Review projected visibility and never waive a failed action as a token action.
 
 Run check and preview. A failing check blocks preview, final and post. Require a current
-check55.json and current V160 render stamps with V80 device evidence. Require the Andrew receipt in audio/voice55.json and matching preview55.json before final or post. Run python make_video.py audit <clip> after export and review production_audit.json. Review motion55, action peaks
+check55.json and current V190 render stamps with V80 device evidence. Require the Andrew receipt in audio/voice55.json and matching preview55.json before final or post. Run python make_video.py audit <clip> after export and review production_audit.json. Review motion55, action peaks
 and the decoded MP4. Never waive missing narration evidence or approve silent audio.
 See [V55.2 validation](bounce/VALIDATION55.md). Visual QC is token-budgeted (see below): rely on the
 programmatic checks first (`make_video.py check`, `visual_review.json` warnings,

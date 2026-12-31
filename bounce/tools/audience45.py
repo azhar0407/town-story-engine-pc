@@ -24,12 +24,17 @@ GENRES = {
     "drama": (75, 110),
     "adventure": (100, 150),
 }
-METRICS = ("views", "stayed", "swiped", "avd", "apv", "likes", "comments", "shares", "subscribers")
+METRICS = ("views", "engaged", "stayed", "swiped", "avd", "apv", "likes", "comments", "shares", "subscribers")
 HEADERS = {
     "id": "video id|content|video|id video|konten",
     "clip": "episode|clip name",
     "title": "video title|judul video",
     "duration": "duration seconds|duration sec|durasi|durasi detik",
+    "engaged": "engaged views|penayangan interaktif|penayangan yang berinteraksi|tayangan terlibat",
+    "trial": "trial id|short trial",
+    "published": "video publish time|published at|tanggal publikasi",
+    "position_percent": "position|position percent|elapsed video time|elapsed video time percentage|video position|video position percent|video progress|persentase posisi|posisi video",
+    "watch_ratio": "audience watch ratio|audiencewatchratio",
     "views": "views|penayangan|jumlah penayangan",
     "stayed": "stayed to watch|viewed|how many chose to view|viewed vs swiped away|tetap menonton|memilih untuk menonton",
     "swiped": "swiped away|digeser",
@@ -44,7 +49,7 @@ HEADERS = {
     "ending": "ending type",
     "slot": "experiment slot",
     "seconds": "timestamp|elapsed seconds|video time|detik",
-    "elapsed": "elapsed video time ratio|elapsed ratio",
+    "elapsed": "elapsed video time ratio|elapsed ratio|elapsedvideotimeratio",
     "retention": "audience retention|absolute audience retention|retention percent|retensi penonton",
 }
 
@@ -110,12 +115,21 @@ def norm(label):
     return re.sub(r"[^a-z0-9]+", " ", label.lower()).strip()
 
 
-def rows(path):
+def rows(path, default_id=None):
     raw = Path(path).read_text(encoding="utf-8-sig")
     line = raw.splitlines()[0] if raw.strip() else ""
     delim = max(",;\t", key=line.count)
     reader = csv.DictReader(io.StringIO(raw), delimiter=delim)
     aliases = {norm(s): key for key, values in HEADERS.items() for s in [key, *values.split("|")]}
+    # A percent sign in a CSV header is significant even when the values are bare numbers.
+    fields=[aliases.get(norm(k)) for k in reader.fieldnames or []]
+    for k in reader.fieldnames or []:
+        if "%" in k and aliases.get(norm(k)) in ("elapsed","seconds"):
+            aliases[norm(k)]="position_percent"
+    if default_id is not None and "id" not in fields and "clip" not in fields:
+        if not default_id: raise ValueError("A curve without a video ID needs a one-video table")
+    known=[aliases[norm(k)] for k in reader.fieldnames or [] if norm(k) in aliases]
+    if len(known)!=len(set(known)):raise ValueError("Duplicate or ambiguous CSV header")
     for n, row in enumerate(reader, 2):
         if None in row:
             raise ValueError(f"CSV line {n} has extra columns")
@@ -126,6 +140,8 @@ def rows(path):
         }
         if any(result.get(k, "").lower() in ("total", "jumlah") for k in ("id", "title")):
             continue
+        if default_id and "id" not in fields and "clip" not in fields:
+            result["id"]=default_id
         if not result.get("id") and not result.get("clip"):
             raise ValueError(f"CSV line {n} needs Content / video_id or clip")
         yield result, delim
@@ -149,7 +165,7 @@ def number(value, delim, field):
         out = float(v)
     if not math.isfinite(out) or out < 0 or (field in ("stayed", "swiped") and out > 100):
         raise ValueError(f"Invalid {field} value")
-    if field in ("views", "shares", "likes", "comments", "slot") and not out.is_integer():
+    if field in ("views", "engaged", "shares", "likes", "comments", "slot") and not out.is_integer():
         raise ValueError("Expected count for " + field)
     return out
 
@@ -199,6 +215,10 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
         from . import review110
     else:
         import review110
+    if __package__:
+        from . import retention190
+    else:
+        import retention190
     ref = Path(clips) / "_analytics_"
     history = {r["clip"]: r for r in load(ref)}
     links = {}
@@ -221,6 +241,8 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
         seen_clips.add(clip)
         local = history.get(clip, {})
         item = dict(clip=clip, matched=bool(local))
+        for key in ("title","published","trial"):
+            if row.get(key):item[key]=row[key]
         for key in ("genre", "hook", "ending", "slot"):
             v = row.get(key) or local.get(key)
             if v:
@@ -228,6 +250,8 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
         for key in METRICS + ("duration",):
             if key in row:
                 item[key] = number(row[key], sep, key)
+        if item.get("engaged",0)>item.get("views",math.inf):
+            raise ValueError("Engaged views exceed views")
         if not any(key in item for key in METRICS):
             raise ValueError("Missing analytics columns")
         if "duration" not in item and local.get("duration"):
@@ -267,27 +291,24 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
             )
     curves = defaultdict(dict)
     if retention:
-        for r, sep in rows(retention):
+        by_clip={v["clip"]:k for k,v in catalog.items()}
+        for r, sep in rows(retention,next(iter(catalog)) if len(catalog)==1 else ""):
             ident = r.get("id") or r["clip"]
-            if ident not in catalog or "retention" not in r:
+            ident=by_clip.get(ident,ident) if "id" not in r else ident
+            if ident not in catalog or not ("retention" in r or "watch_ratio" in r):
                 raise ValueError("Unknown video or missing retention")
             item = catalog[ident]
-            if "seconds" in r:
-                t = number(r["seconds"], sep, "seconds")
-            elif "elapsed" in r and item.get("duration"):
-                ratio = number(r["elapsed"], sep, "elapsed") / (100 if "%" in r["elapsed"] else 1)
-                t = item["duration"] * ratio
-            else:
-                raise ValueError("Retention needs seconds or elapsed ratio and duration")
+            t,value=retention190.point(r,sep,item.get("duration"))
             if t > item.get("duration", math.inf) + 0.01 or t in curves[ident]:
                 raise ValueError("Out of range or duplicate retention point")
-            curves[ident][t] = number(r["retention"], sep, "retention")
+            curves[ident][t] = value
         if not curves:
             raise ValueError("No retention rows")
     for ident, curve in curves.items():
         item = catalog[ident]
         points = sorted(curve.items())
         item["retention"] = points
+        item["curve190"]=retention190.curve(points)
         changes = []
         for (a, x), (b, y) in zip(points, points[1:]):
             section = next(
@@ -298,14 +319,15 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
                 ),
                 None,
             )
-            if y < x:
-                changes.append(dict(start=a, end=b, drop_points=round(x - y, 2), section=section))
+            loss=min(100,x)-min(100,y)
+            if loss>0:
+                changes.append(dict(start=a, end=b, drop_points=round(loss, 2), section=section))
         item["largest_drops"] = sorted(changes, key=lambda v: -v["drop_points"])[:3]
         folder=Path(clips)/item["clip"]
         if folder.resolve().parent==Path(clips).resolve():
             for drop in item["largest_drops"]:
                 drop["direction"]=review110.link(folder,drop["start"],drop["end"])
-    groups, best = summarize(list(catalog.values()))
+    groups, best = summarize([r for r in catalog.values() if "engaged" not in r or not retention190.sparse(r)])
     if window_days is None:
         best = {}
     if best.get("band") == "other":
@@ -320,7 +342,7 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
             best.pop("band", None)
     declines = defaultdict(list)
     for item in catalog.values():
-        if item.get("views",0)<=0:
+        if item.get("views",0)<=0 or retention190.sparse(item) or window_days not in (1,7):
             continue
         for drop in item.get("largest_drops", [])[:1]:
             if drop["section"]:
@@ -347,7 +369,8 @@ def learn(clips, table, retention=None, mapping=None, window_days=None):
         from . import report45
     else:
         import report45
-    outcome["direction110"]=review110.summary(catalog,window_days)
+    outcome["performance190"]=retention190.archive(root(ref),catalog,window_days)
+    outcome["direction110"]=review110.summary({k:v for k,v in catalog.items() if not retention190.sparse(v)},window_days)
     atomic(root(ref) / "audience45.json", outcome)
     report45.analytics(root(ref) / "audience45.html", outcome)
     return {k: v for k, v in outcome.items() if k not in ("groups", "items")}
@@ -360,11 +383,20 @@ def snapshot(clip):
         audience = json.loads(data.read_bytes()) if data.exists() else {}
         if audience.get("analytics_revision")!="55.2":
             audience={}
+        if __package__:
+            from . import retention190
+        else:
+            import retention190
+        signals=retention190.snapshot(root(clip))
+        if not signals:
+            audience={}
+        if signals:
+            audience.update(performance190=signals,recommend=signals["recommend"],review_sections=signals.get("review_sections",[]))
         atomic(
             path,
             dict(
                 history=load(clip)[:50],
-                audience={k: v for k, v in audience.items() if k not in ("items", "groups")},
+                audience={k: v for k, v in audience.items() if k not in ("items", "groups", "direction110")},
             ),
         )
     return json.loads(path.read_bytes())

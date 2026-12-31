@@ -1,6 +1,6 @@
 # Panduan produksi Story V36–V45
 
-Semua produksi baru memakai Story V45, World V35, Cinematic V25 dan akting V11. Gunakan Noir sebagai tokoh utama dan narator bahasa Inggris. Mesin bekerja dengan katalog cerita dan aturan lokal. Skor editorial membantu memilih bahan untuk ditinjau. Tidak ada jaminan video akan viral.
+Semua produksi baru memakai [V161–V190](RETENTION190.md), Story V45, World V35, Cinematic V25 dan akting V11. Gunakan Noir sebagai tokoh utama dan narator bahasa Inggris. Mesin bekerja dengan katalog cerita dan aturan lokal. Skor editorial membantu memilih bahan untuk ditinjau. Tidak ada jaminan video akan viral.
 
 ## Sebelum membuat episode berikutnya
 
@@ -42,7 +42,7 @@ Buka `bounce/clips/episode_41/story_report.html` di peramban. Versi JSON menyert
 
 | Pilihan | Target dalam detik |
 |---|---|
-| `auto` | 55–75, awal 65 |
+| `auto` dengan `--profile standard` | 55–75, awal 65. Draf otomatis V190 mulai dari uji 40 detik sebelum adaptasi |
 | `comedy` | 30–45 |
 | `weird` | 35–50 |
 | `romance` | 45–65 |
@@ -91,7 +91,7 @@ python make_video.py learn analytics.csv --window-days 7
 python make_video.py learn analytics.csv --mapping mapping.csv --retention retention.csv --window-days 7
 ```
 
-Setiap impor mengganti laporan analitik lokal. Sertakan semua video yang ingin dibandingkan. Buka `bounce/clips/production_history/audience45.html` dan `audience45.json`. Bandingkan median serta tiga penurunan terbesar per kurva. Tanpa waktu selaras, bagian cerita dapat kosong. Untuk rekomendasi per kategori, masukkan umur pengamatan dengan `--window-days` dan sedikitnya dua kelompok dengan masing-masing tiga video yang memiliki `stayed` dan `apv`. Skor per video memakai rata-rata kedua angka dengan APV dibatasi 100 untuk perbandingan. Median tertinggi harus unik. Rekomendasi kelompok eksperimen juga perlu 12 slot dengan durasi yang sesuai. Data CSV tetap lokal. Jangan sertakan laporan, basis data dan CSV pribadi dalam commit.
+Setiap impor mengganti laporan V45. V190 menyimpan riwayat terpisah untuk 24 jam dan tujuh hari. Masukkan `engaged` pada CSV untuk pembelajaran V190. Sertakan semua video yang ingin dibandingkan. Buka `bounce/clips/production_history/audience45.html` dan `audience45.json`. Bandingkan median serta tiga penurunan terbesar per kurva. Tanpa waktu selaras, bagian cerita dapat kosong. Untuk rekomendasi per kategori, masukkan umur pengamatan dengan `--window-days` dan sedikitnya dua kelompok dengan masing-masing tiga video yang memiliki `stayed` dan `apv`. Skor per video memakai rata-rata kedua angka dengan APV dibatasi 100 untuk perbandingan. Median tertinggi harus unik. Rekomendasi kelompok eksperimen juga perlu 12 slot dengan durasi yang sesuai. Data CSV tetap lokal. Jangan sertakan laporan, basis data dan CSV pribadi dalam commit.
 
 ## Uji offline
 

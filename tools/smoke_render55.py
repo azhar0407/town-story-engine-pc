@@ -113,6 +113,8 @@ def smoke(clip):
     )
     qc = inspect(clip, clip / "test.mp4", (144, 256))
     assert qc["frames"] == count and qc["fps"] == 24
+    assert qc["v190"]["audio"] and qc["v190"]["visual_mae"] is not None
+    assert "contrast" in qc["v190"]["first"]
     print("Decoded offline smoke test, not a delivery.", qc["status"])
 
 

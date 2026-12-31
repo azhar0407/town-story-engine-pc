@@ -140,7 +140,7 @@ sebelum produksi. Perbaiki pesan CAST atau DIRECTION sebelum ekspor.
 
 ## Naskah dan retensi V36–V45
 
-Ikuti [panduan Story](bounce/STORY45.md) untuk semua produksi. Periksa `story_report.html`, hasil `v45`, waktu audio asli, risiko pengulangan, konflik, petunjuk dan akhir sebelum ekspor. Target awal 65 detik mengikuti genre atau slot jika dipilih. Pastikan aset dan aksi yang disebut benar-benar terlihat. Bandingkan data penonton pada umur tayang yang sama. Hasilnya membantu memilih eksperimen berikutnya dan tidak menjamin video viral.
+Ikuti [panduan Story](bounce/STORY45.md) untuk semua produksi. Periksa `story_report.html`, hasil `v45`, waktu audio asli, risiko pengulangan, konflik, petunjuk dan akhir sebelum ekspor. Gunakan [V161–V190](bounce/RETENTION190.md) dan `retention_version` 190. Draf otomatis memulai uji 40 detik apabila belum ada data pembanding yang cukup untuk memilih durasi lain. Pertahankan pilihan genre, target dan slot. Tinjau `retention190.json` setelah penyelarasan. Putar MP4 pada ukuran ponsel tanpa suara dan periksa sambungan akhir ke awal dengan suara. Baca `final_qc.json` bagian `v190`. Pastikan aset dan aksi yang disebut benar-benar terlihat. Bandingkan data penonton pada umur tayang yang sama. Hasilnya membantu memilih eksperimen berikutnya dan tidak menjamin video viral.
 
 ## World Expansion V26–V35
 

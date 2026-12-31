@@ -1,6 +1,6 @@
 # Town Story Engine
 
-![Versi V160](https://img.shields.io/badge/versi-V160-155E75)
+![Versi V190](https://img.shields.io/badge/versi-V190-155E75)
 ![Status produksi aktif](https://img.shields.io/badge/status-produksi_aktif-166534)
 ![Blender 4.2+](https://img.shields.io/badge/Blender-4.2%2B-B45309)
 ![Format standar 1080 × 1920](https://img.shields.io/badge/format-1080%C3%971920-4338CA)
@@ -21,6 +21,7 @@
 | Bagian | Fungsi utama | Bukti yang bisa dibuka |
 |---|---|---|
 | [Katalog dan penduduk V111–V160](bounce/CITY160.md) | Memeriksa pakaian Roblox, memilih penduduk dan menata lingkungan | `city160.json`, `visual_review.json` |
+| [Shorts dan retensi V161–V190](bounce/RETENTION190.md) | Memilih durasi, menguji pembuka dan judul, memeriksa loop serta membandingkan umur tayang | `retention190.json`, `performance190.html`, `final_qc.json` |
 | Story V36–V45 | Memeringkat 30 ide, menawarkan tiga pembuka, memeriksa tempo dan pengulangan | `story_report.html` |
 | Acting V11 dan Cinematic V16–V25 | Mengatur reaksi, ekspresi, kamera, interaksi, tata cahaya dan suara | `studio.html`, `visual_review.json` |
 | World V26–V35 | Memilih lokasi, menata dekorasi, menjaga kesinambungan benda dan memvariasikan cuaca | `world_report.json` |
@@ -88,11 +89,13 @@ Perbaiki setiap temuan `[MISSING]`. AUTO menguji renderer aktif dengan satu fram
 
 **Sudah punya arsip?** Impor riwayat cerita dan dunia [sebelum membuat draf](#lokasi-dan-properti). Jika tersedia, masukkan juga [analitik](#analitik-youtube). Episode menyimpan acuan riwayat agar hasilnya konsisten selama produksi.
 
-**Jalur singkat dengan V160, Studio V110 dan AUTO V80**. Pilih nama baru untuk episode baru.
+**Jalur singkat dengan V190, katalog V160, Studio V110 dan AUTO V80**. Pilih nama baru untuk episode baru.
 
 ```sh
 python make_video.py produce episode_41
 ```
+
+Untuk draf baru otomatis, [V190](bounce/RETENTION190.md) memulai uji 40 detik kecuali bila data sebanding mendukung durasi lain. Gunakan `--profile short` untuk menetapkan uji atau `--profile standard` untuk jalur genre.
 
 Mesin membuat draf jika diperlukan, memeriksa suara dan menjalankan tahap yang belum selesai. Jika ada masalah naskah atau staging, perbaiki temuan lalu ulangi perintah. Setelah preview, [periksa setiap beat](README-FINAL.md#pengawasan-produksi) dan isi `inspection.json`. Ulangi perintah yang sama untuk final dan audit. Periksa `bounce/clips/episode_41/out.mp4` serta `upload-packages/episode-41-upload-package.md` sebelum mengunggah sendiri. Status terakhir ada di `production80.json` dalam folder episode.
 
@@ -151,7 +154,9 @@ Salin teks berikut ke agen yang dapat mengakses terminal, berkas dan hasil rende
 ```text
 Produksi episode_41 dari awal hingga MP4 final dan paket upload.
 Tema misteri tentang kunci yang hanya bisa membuka pintu milik orang
-yang pernah ditolong Noir. Pilih durasi berdasarkan kekuatan cerita.
+yang pernah ditolong Noir. Gunakan profil short dengan sasaran 40 detik dan 90–110 kata.
+Perlihatkan aturan di frame pertama dan ucapkan dalam dua detik.
+Tinjau pengungkapan sebelum detik 30 dan sambungan akhir ke awal.
 
 Baca README.md, AGENTS.md, AGENT.md, README-FINAL.md dan panduan modul.
 Verifikasi GitHub, commit dan versi mesin terbaru tanpa menimpa pekerjaan
@@ -184,7 +189,8 @@ tersimpan. Pada renderer software gunakan 1080×1920 pada 24 fps.
 Pantau render dan pulihkan bila terputus.
 Jalankan audit setelah final. Baca production_audit.json dan final_qc.json.
 Periksa video akhir, suara dan caption. Lengkapi paket
-upload berbahasa Inggris dengan judul berakhiran “in This Town”.
+upload berbahasa Inggris. Siapkan dua judul maksimal 40 karakter,
+masing-masing dengan satu emoji. Dahulukan akibat atau angka.
 
 Laporkan lokasi MP4 dan paket upload, durasi aktual, profil perangkat,
 hasil QC dan temuan tersisa. Jangan publikasikan video atau mengirim
@@ -193,9 +199,13 @@ berkas produksi ke GitHub. Jika terblokir, jelaskan tahap dan penyebabnya.
 
 ## Cerita dan durasi
 
-[Story V36–V45](bounce/STORY45.md) menilai kebaruan, konflik, emosi, pembukaan, visual dan kecocokan panjang. Katalog berisi 36 cerita utama dan 29 variasi. Skor editorial membantu memilih draf dan tidak menjamin jumlah penonton.
+[Story V36–V45](bounce/STORY45.md) menilai kebaruan, konflik, emosi, pembukaan, visual dan kecocokan panjang. Katalog berisi 36 cerita utama, 29 variasi dan delapan draf khusus uji Shorts. Skor editorial membantu memilih draf dan tidak menjamin jumlah penonton.
 
-| Genre CLI | Detik | Genre CLI | Detik |
+Untuk profil `short`, periksa 90–110 kata dan rekaman 35–45 detik. Tabel berikut berlaku untuk jalur standar.
+
+| Genre CLI | Detik Untuk profil `short`, periksa 90–110 kata dan rekaman 35–45 detik. Tabel berikut berlaku untuk jalur standar.
+
+| Genre CLI | Detik |
 |---|---:|---|---:|
 | `auto` | 55–75 | `comedy` | 30–45 |
 | `weird` | 35–50 | `romance` | 45–65 |
@@ -203,7 +213,7 @@ berkas produksi ke GitHub. Jika terblokir, jelaskan tahap dan penyebabnya.
 | `betrayal` | 60–90 | `drama` | 75–110 |
 | `adventure` | 100–150 | | |
 
-Target awal `auto` adalah **65 detik**. Untuk draf otomatis dengan cukup materi dan perubahan cerita, V83 dapat memilih 90–125 detik. Gunakan `--target 65` untuk menetapkan sasaran awal. Periksa pembuka, aturan, masalah pertama, akibat, eskalasi, harapan palsu, kejutan, klimaks dan akhir. Dengarkan tiga detik pertama. Jika durasi meleset, sesuaikan naskah yang boleh diedit dan rekam ulang dengan `voice episode_41 --redo`. Mesin membatasi percepatan suara baru hingga 1,06×.
+Pada `--profile standard`, genre `auto` dimulai dari **65 detik**. Untuk draf otomatis dengan cukup materi dan perubahan cerita, V83 dapat memilih 90–125 detik. Gunakan `--target 65` untuk menetapkan sasaran awal. Periksa pembuka, aturan, masalah pertama, akibat, eskalasi, harapan palsu, kejutan, klimaks dan akhir. Dengarkan tiga detik pertama. Jika durasi meleset, sesuaikan naskah yang boleh diedit dan rekam ulang dengan `voice episode_41 --redo`. Mesin membatasi percepatan suara baru hingga 1,06×.
 
 ## Pemeran dan animasi
 
@@ -227,7 +237,7 @@ Arsip tetap memakai konfigurasi aslinya. Gunakan nama baru untuk episode berikut
 
 ## Render adaptif
 
-[V55.2](bounce/VALIDATION55.md) berlaku otomatis pada produksi baru. Versi bawaan adalah `studio_version` 110, `render_version` 80 dan Acting V11. Dependensi Python dan Blender tetap sama. Rencana produksi nonarsip dengan nilai 55 atau 65 otomatis memakai 80 saat dibaca. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
+[V55.2](bounce/VALIDATION55.md) berlaku otomatis pada produksi baru. Versi bawaan adalah `retention_version` 190, `city_version` 160, `studio_version` 110, `render_version` 80 dan Acting V11. Dependensi Python dan Blender tetap sama. Rencana produksi nonarsip dengan nilai 55 atau 65 otomatis memakai 80 saat dibaca. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
 
 **[AUTO V80](bounce/UNIVERSAL80.md) adalah mode bawaan.** Pada PC, laptop, VM atau cloud, mesin memeriksa CPU, RAM, daya, disk dan renderer Blender aktif. Uji singkat menentukan profil awal. Samples per adegan, kualitas Blender dan jumlah jobs menyesuaikan hasilnya. Studio V110 memilih format saat membuat episode melalui `produce`. Format tersebut tetap sepanjang produksi. Lihat [pilihan fps dan batas perangkat](bounce/STUDIO110.md#format-produksi). `--jobs` membatasi proses untuk satu perintah. Batas AUTO di `settings.json` memakai `auto_render_jobs` dengan nilai awal 6, terpisah dari `render_jobs` lama.
 
@@ -293,6 +303,7 @@ Awali setiap baris tabel berikut dengan `python make_video.py`. Gunakan `python 
 | `monitor episode_41 --watch` | Menampilkan perkembangan langsung. Hapus `--watch` untuk satu laporan |
 | `resume episode_41` | Melanjutkan preview atau final dengan batas pekerjaan tersimpan. Tambahkan `--if-interrupted` untuk mengabaikan render yang sudah selesai |
 | `performance` | Membaca riwayat performa lokal |
+| `produce episode_41 --profile short` | Uji 35–45 detik. Profil `auto`, `short` dan `standard` berlaku saat membuat episode melalui `produce` atau `new` |
 | `new episode_41 --generate` | Membuat draf. Pilih `--genre mystery`, `--target 70` atau `--slot 1` sesuai kebutuhan |
 | `new episode_42 --script cerita.txt` | Memakai berkas naskah. Alternatifnya gunakan `--text "In this town..."` atau tanpa opsi untuk folder kosong |
 | `story episode_41` | Memeriksa naskah dari rencana dan membuat laporan HTML serta JSON |
@@ -327,12 +338,16 @@ Ikuti [prosedur inspeksi resmi](README-FINAL.md#pengawasan-produksi). Satu *beat
 - [ ] Sesudah perubahan rencana, kode episode, audio, timing atau caption, buat ulang preview dan inspeksi. Jangan memakai pengecualian untuk menutupi kegagalan.
 - [ ] Periksa `final_qc.json` dan MP4 hasil ekspor. Dengarkan suara, periksa jumlah frame, resolusi, sinkronisasi, kedipan, wajah dan teks. Laporkan peringatan yang belum selesai sebelum penyerahan.
 
+- [ ] Periksa `retention190.json` setelah sinkronisasi, lalu tinjau gambar awal tanpa suara. Dengarkan sambungan akhir dan awal. Periksa bagian `v190` pada `final_qc.json`.
+
 ## Analitik YouTube
+
+[Petunjuk V161–V190](bounce/RETENTION190.md) mencakup format CSV, penanda pengungkapan dan evaluasi tiga episode. Gunakan `--window-days 1` untuk 24 jam dan `--window-days 7` untuk tujuh hari. Mesin menyimpan keduanya di `bounce/clips/production_history/performance190.html` dan JSON senama. Simpan data ini secara lokal.
 
 Gunakan CSV UTF-8 dengan periode pengamatan yang sama sejak setiap video dipublikasikan. Contohnya, gunakan tujuh hari pertama untuk setiap episode. Masukkan satu baris per video. Biarkan nilai yang tidak diketahui tetap kosong.
 
 ```csv
-video_id,duration,views,stayed,swiped,avd,apv,likes,comments,shares,subscribers,genre,hook,ending,slot
+video_id,duration,views,engaged,stayed,swiped,avd,apv,likes,comments,shares,subscribers,genre,hook,ending,slot,trial
 ```
 
 `stayed` adalah persentase penonton yang memilih menonton. `avd` adalah rata-rata durasi tonton dan `apv` persentase rata-rata ditonton. Isi `slot` hanya untuk eksperimen. Pemetaan dan kurva retensi bersifat opsional.
@@ -341,11 +356,11 @@ video_id,duration,views,stayed,swiped,avd,apv,likes,comments,shares,subscribers,
 python make_video.py learn analytics.csv --window-days 7 --mapping mapping.csv --retention retention.csv
 ```
 
-Gunakan kolom `video_id,clip` untuk pemetaan dan `video_id,seconds,retention` untuk kurva. Impor mengganti laporan sebelumnya. Sertakan semua video pembanding. Buka `bounce/clips/production_history/audience45.html` untuk melihat median kelompok dan penurunan retensi.
+Gunakan kolom `video_id,clip` untuk pemetaan dan `video_id,seconds,retention` untuk kurva. Impor mengganti laporan V45 sebelumnya. V190 menyimpan riwayat berdasarkan ID dan umur. Sertakan semua video pembanding. Buka `bounce/clips/production_history/audience45.html` untuk melihat median kelompok dan penurunan retensi.
 
 Untuk eksperimen durasi, jalankan `python make_video.py experiment` lalu baca `experiment45.json` di folder riwayat. Buat 12 episode unik dengan `--generate --slot 1` hingga `--slot 12`. Kelompok durasi mencakup 35–45, 50–65, 70–90 dan 110–145 detik. Periksa [syarat rekomendasi dan interpretasi data](bounce/STORY45.md).
 
-Hanya video dengan `views` positif yang berkontribusi pada rekomendasi. Impor ulang CSV lama untuk memperbarui analitik. Laporan membedakan slot yang terisi, slot dengan genre dan durasi sesuai, serta slot dengan pasangan data `stayed` dan `apv`. Eksperimen lengkap membutuhkan seluruh 12 slot tervalidasi dan jendela pengamatan yang sama. Skor seri tidak menghasilkan rekomendasi kelompok.
+Rekomendasi V190 memerlukan views positif, minimal 50 engaged views, stayed dan APV, dengan minimal tiga video per kelompok pembanding. Impor ulang CSV lama untuk memperbarui analitik. Laporan membedakan slot yang terisi, slot dengan genre dan durasi sesuai, serta slot dengan pasangan data `stayed` dan `apv`. Eksperimen lengkap membutuhkan seluruh 12 slot tervalidasi dan jendela pengamatan yang sama. Skor seri tidak menghasilkan rekomendasi kelompok.
 
 ## Pemecahan masalah
 
@@ -381,6 +396,7 @@ Hanya video dengan `views` positif yang berkontribusi pada rekomendasi. Impor ul
 | [V75–V80](bounce/UNIVERSAL80.md) | Perintah produce, dependensi, ruang disk, encoder H.264, pemulihan suara, tingkat QC dan pengujian rilis |
 | [V81–V110](bounce/STUDIO110.md) | Aksi terikat kata, aturan dan properti persisten, respons lingkungan, riwayat tampilan, pilihan fps, inspeksi visual dan retensi |
 | [V111–V160](bounce/CITY160.md) | Pakaian katalog wajib, penduduk sesuai perangkat, cabang lokasi, properti modular dan audit gambar |
+| [V161–V190](bounce/RETENTION190.md) | Draf pendek, durasi adaptif, judul ponsel, analitik 24 jam dan 7 hari, pemeriksaan pembuka serta sambungan MP4 |
 
 ### Pemeliharaan dan publikasi
 

@@ -64,6 +64,22 @@ class StoryTests(unittest.TestCase):
                 self.assertTrue(beats[0]["text"].startswith("In this town,"))
                 self.assertEqual(" ".join(parts).split(), " ".join(b["text"] for b in beats).split())
 
+    def test_short_default(self):
+        self.cli("new", "episode", "--generate")
+        p = self.read("plan.json")
+        self.assertEqual(p["shorts_profile"], "short")
+        self.assertEqual(p["retention_version"], 190)
+        review = self.read("retention190.json")
+        self.assertEqual(review["target"], 40)
+        self.assertIsNone(review["payoff_start"])
+        self.assertEqual(review["versions"], list(range(161, 191)))
+        package = (self.root/"upload-packages"/"episode-upload-package.md").read_text(encoding="utf8")
+        for title in review["candidates"]:
+            self.assertIn(title["text"], package)
+            self.assertTrue(title["mobile"])
+        self.cli("new","episode")
+        self.assertEqual(self.read("plan.json"),p)
+
     def test_generated(self):
         self.cli("new", "episode", "--generate", "--genre", "romance")
         p = self.read("plan.json")

@@ -206,9 +206,10 @@ def perform(scene, frames, cine, cfg, fps):
             if u <= 1:
                 active.append((e, u))
                 if e["op"] == "transform":
-                    people[e["who"]]["scale110"] = FORMS[old] + (
-                        FORMS[e["form"]] - FORMS[old]
-                    ) * smooth(u)
+                    start=FORMS[old]
+                    if cfg.get("beat")==0 and old==e["form"] and e["at"]=="w0" and old in ("giant","tiny"):
+                        start=(1+start)/2
+                    people[e["who"]]["scale110"] = start + (FORMS[e["form"]] - start)*smooth(u)
         clock = t + cfg["start"]
         wind = s["wind"]
         if wind or s["palette"] != "normal":
@@ -308,6 +309,10 @@ def perform(scene, frames, cine, cfg, fps):
                 else scaled(people[who], world(people[who], (0, 0, 0.25)))
             )
             f["focus110"] = dict(pos=pos, who=who, detail=item is not None)
+        if cfg.get("beat")==0 and initial["forms"].get("hero") and "hero" in people:
+            hero=people["hero"]
+            f["focus110"]=dict(pos=scaled(hero,world(hero,(0,0,0))),who="hero",
+                               detail=False,opening=initial["forms"]["hero"])
     # Protect an ongoing stroke from a mid-action angle change.
     if not cine["locked_camera"]:
         for e in events:
@@ -331,6 +336,14 @@ def frame_action(f, cam, event, who):
     # Preserve the original side of the line. Allow room for object and face.
     delta = [x - y for x, y in zip(cam["pos"], cam["target"])]
     half = max(1.68, abs(head[0] - pos[0]) * 0.5 + 1.24)
+    opening=event.get("opening")
+    if opening:
+        # Leave room for the silhouette and size reference in the vertical frame.
+        half=3.35 if opening in ("wings","tail","ribbon","giant") else 2.78
+        target=list(a["loc"])
+        target[2]+=3.75 if opening=="giant" else 2.65
+        if opening in ("tail","ribbon"):
+            target[0]+=.56
     dist = max(4.5, half / (0.48 * math.tan(math.radians(cam["fov"] * 0.5))))
     eye = [x + d * dist / max(0.01, math.hypot(*delta)) for x, d in zip(target, delta)]
     return dict(cam, pos=eye, target=target, sx=0, sy=0, focus=dist)

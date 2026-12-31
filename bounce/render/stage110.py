@@ -216,6 +216,7 @@ def build(frames, rigs, lightweight, materials):
     links = {}
     wings = {}
     strips = {}
+    gilded = {}
     colors = {f.get("weather110", {}).get("palette", "normal") for f in frames} - {
         "normal"
     }
@@ -231,6 +232,19 @@ def build(frames, rigs, lightweight, materials):
                 tinted[sock] = tuple(sock.default_value)
     for name, rig in rigs.items():
         forms = {f["actors"][name].get("form110") for f in frames}
+        if "gold" in forms:
+            # Object overrides keep catalog meshes, UVs and shared materials intact.
+            gold=proplib._m("#f7af21",rough=.23,emit=.12)
+            for node in gold.node_tree.nodes:
+                if node.type=="BSDF_PRINCIPLED":node.inputs["Metallic"].default_value=.55
+            gilded[name]=[]
+            for ob in rig["root"].children_recursive:
+                if ob.type!="MESH" or ob==rig["parts"]["Head"]:continue
+                for slot in ob.material_slots:
+                    material=slot.material
+                    slot.link="OBJECT"
+                    slot.material=material
+                    gilded[name].append((slot,material,gold))
         if forms & {"tail", "ribbon", "cable"}:
             for form, colorset, radius in (
                 ("tail", ("#922039", "#f74851"), 0.15),
@@ -263,7 +277,7 @@ def build(frames, rigs, lightweight, materials):
                         scale=(1.32 - 0.12 * j, 0.14, 0.53),
                     )
                 wings[name].append((side, wing.root, list(wing.root.children)))
-        if colors or "gold" in forms:
+        if colors:
             k = proplib.Kit("TeamMarker")
             k.root.parent = rig["parts"]["Torso"]
             k.root.location.x = -1.8
@@ -280,7 +294,7 @@ def build(frames, rigs, lightweight, materials):
                         for j in range(list(PALETTE).index(color) + 1)
                     ],
                 )
-                for color in sorted(colors | {"gold"})
+                for color in sorted(colors)
             ]
     fabrics = [
         (o, o.rotation_euler.copy())
@@ -304,6 +318,10 @@ def build(frames, rigs, lightweight, materials):
                 )
                 if pts:
                     rod(ob, pts[j], pts[j + 1])
+        for n, slots in gilded.items():
+            active=f["actors"][n].get("form110")=="gold"
+            for slot,material,gold in slots:
+                slot.material=gold if active else material
         for n, pair in wings.items():
             a = f["actors"][n]
             for sign, base, parts in pair:
