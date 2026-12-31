@@ -215,6 +215,7 @@ def rendered(clip,segments,production=False,expected=None,static_codes=None):
     story_reports = []
     render_reports = []
     city_reports = []
+    looks220 = []
     studio=None
     if production and not policy.historical(clip):
         from review110 import Review as Studio
@@ -256,6 +257,12 @@ def rendered(clip,segments,production=False,expected=None,static_codes=None):
             import city160
             city_reports.append(city160.audit(data,i))
             city160.inspect_pixels(data,folder/"frames",city_reports[-1])
+            import visual220
+            look=stamp.get("surface220")
+            if not visual220.evidence(look,stamp.get("visual220",{}).get("budget")):
+                raise ValueError(f"beat {i}: missing V220 evidence")
+            looks220.append(dict(beat=i,**look))
+            pixel_notes.extend(f"V220 b{i} {msg}" for msg in look.get("warnings",[]))
             pixel_notes.extend(f"V160 b{i} {msg}" for msg in city_reports[-1]["warnings"])
             import motion_review55
             metrics,prior=motion_review55.observe(data,i,prior,pixel_notes)
@@ -277,6 +284,7 @@ def rendered(clip,segments,production=False,expected=None,static_codes=None):
     if studio:
         result["v110"]=studio.finish()["beats"]
         result["v160"]=city_reports
+        result["v220"]=looks220
         (Path(clip)/"city160.json").write_text(json.dumps(city_reports,indent=2),encoding="utf8")
         result["warnings"].extend(studio.notes)
     if render_reports:

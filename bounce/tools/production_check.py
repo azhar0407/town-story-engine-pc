@@ -225,7 +225,7 @@ def enforce(plan, issues, *, partial=False, active_codes=()):
     for code,message in issues:
         reason = waivers.get(code)
         measured = re.search(r"\.(?:visibility|completion|contact|ending|window|timing)9(?:\.|$)",code)
-        required = code in {"alignment","delivery","retention_version","city_version","studio_version","render_version","story_version","world_version","acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
+        required = code in {"alignment","delivery","visual_version","retention_version","city_version","studio_version","render_version","story_version","world_version","acting_version","cinematic","direction","anim_style"} or code.endswith(".manual_direction")
         if not required and not measured and isinstance(reason,str) and len(reason.strip())>=15:
             print("WAIVER",code,message,reason)
         else:
@@ -280,6 +280,10 @@ def audit(folder,plan,final=False, *, static_codes=None):
         if not historical(folder):
             if [row.get("beat") for row in review.get("v110",[])]!=list(range(len(plan["beats"]))):
                 errors.append("run a fresh V110 preview covering every beat")
+            import visual220
+            reports=review.get("v220",[])
+            if [r.get("beat") for r in reports if isinstance(r,dict) and visual220.evidence(r,r.get("budget"))]!=list(range(len(plan["beats"]))):
+                errors.append("run a fresh V220 preview covering every beat")
             evidence=review.get("v160",[])
             if [row.get("beat") for row in evidence if row.get("versions")==list(range(111,161)) and "cast" in row and "samples" in row]!=list(range(len(plan["beats"]))):
                 errors.append("run a fresh V160 catalog preview covering every beat")

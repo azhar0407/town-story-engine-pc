@@ -26,6 +26,7 @@ All clothing must come from verified Roblox catalog looks. Inspect city160.json 
 including outfit continuity, duplicate heads, clipping, shadows and crowd visibility.
 Mark the opening, ending and every turning point with key_beat true and show Noir.
 Start the first sentence with “In this town”. Apply [V161–V190](bounce/RETENTION190.md).
+Require [V191–V220](bounce/VISUAL220.md) with visual_version 220 on new productions. Inspect visual220.json for actual effects, color and warnings per beat. Review final_qc.json v220, especially flicker, face visibility and clipping. Keep V218 device limits.
 Use retention_version 190. Review retention190.json after alignment and final_qc.json v190.
 For the short trial show the effect immediately, state the rule within two seconds,
 resolve before 30 seconds and check the loop muted and with sound. Use two titles,
@@ -54,7 +55,7 @@ Target peak error ≤0.15 s, important holds 0.7–1.5 s, mean shots 0.9–1.2 s
 For V8, ensure pointing matches the narrated hand, target and count. For V9 and V10, check action ownership, word timing, travel completion, physical contacts, props and world-space shadows on the rendered timeline. Review projected visibility and never waive a failed action as a token action.
 
 Run check and preview. A failing check blocks preview, final and post. Require a current
-check55.json and current V190 render stamps with V80 device evidence. Require the Andrew receipt in audio/voice55.json and matching preview55.json before final or post. Run python make_video.py audit <clip> after export and review production_audit.json. Review motion55, action peaks
+check55.json and current V220 render stamps with V80 device evidence. Require the Andrew receipt in audio/voice55.json and matching preview55.json before final or post. Run python make_video.py audit <clip> after export and review production_audit.json. Review motion55, action peaks
 and the decoded MP4. Never waive missing narration evidence or approve silent audio.
 See [V55.2 validation](bounce/VALIDATION55.md). Visual QC is token-budgeted (see below): rely on the
 programmatic checks first (`make_video.py check`, `visual_review.json` warnings,

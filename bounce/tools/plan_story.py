@@ -1295,6 +1295,9 @@ def build_beat(plan, i, *, inherit_pose=True):
             S.performance["story45"] = b["_story45"]
     if city:
         city160.bind(S,plan,b)
+    if plan.p.get("visual_version")==220:
+        import visual220
+        S.performance["visual220"]=visual220.request(plan.p,b)
     return S
 
 

@@ -15,11 +15,12 @@ from PIL import Image
 
 if __package__:
     from . import render55 as R
-    from . import studio_cine, universal80 as U
+    from . import studio_cine, universal80 as U, visual220
 else:
     import render55 as R
     import studio_cine
     import universal80 as U
+    import visual220
 
 
 def clean_frames(folder, count, res, keep):
@@ -185,6 +186,13 @@ def materials(folder):
 
 def intact(out, previous, count, final):
     """A trusted manifest is written only after post and the quality comparison."""
+    if "visual220" in previous:
+        record=previous.get("surface220")
+        requested=previous.get("visual220")
+        if (not isinstance(requested,dict) or requested.get("version")!=220
+            or not visual220.evidence(record,requested.get("budget"))
+            or R.digest(record)!=previous.get("surface_hash220")):
+            return False
     if not previous.get("bake_sha") or previous["bake_sha"] != R.sha(out / "bake.json"):
         return False
     slot = previous.get("material_slot")
@@ -296,6 +304,8 @@ def render_one(worker, clip, row, stamp, force):
     def draw(where, n, indices, detail=False):
         where.mkdir(exist_ok=True)
         extra = ["--cycles80"] if worker.cfg.get("route")=="cycles" else []
+        if "visual220" in stamp:
+            extra.extend(["--visual220",stamp["visual220"]["budget"]])
         if detail:
             extra += ["--detail55", "--recover55"]
             if worker.cfg.get("textures"):
@@ -368,6 +378,14 @@ def render_one(worker, clip, row, stamp, force):
             mean=max(x["mean"] for x in checks.values()),
             samples=high,
         )
+    evidence={}
+    if "visual220" in stamp:
+        record=R.read(dest/"detail55.json",{}).get("v220")
+        if not visual220.evidence(record,stamp["visual220"]["budget"]):
+            raise RuntimeError("Missing V220 Blender evidence")
+        if repair and record!=previous["surface220"]:
+            raise RuntimeError("V220 visual settings changed during repair. Re-render the complete segment.")
+        evidence=dict(surface220=record,surface_hash220=R.digest(record))
     state.unlink(missing_ok=True)
     post.captions(str(dest), data)
     validate()
@@ -403,6 +421,7 @@ def render_one(worker, clip, row, stamp, force):
             reference=check,
             bake_sha=R.sha(out / "bake.json"),
             png_sha=hashes,
+            **evidence,
             material_slot=material_slot,
             material_sha=materials(out / material_slot),
         ),

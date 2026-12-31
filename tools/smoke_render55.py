@@ -57,7 +57,8 @@ def smoke(clip):
     estimate = R.estimate(R.read(clip / "plan.json"), [count], cfg, [], "preview")
     selected = estimate["segments"][0]["planned_samples"]
     assert selected >= 1 and (cfg["profile"] != "QUICK" or selected == 1)
-    stamp = dict(
+    import visual220
+    stamp = dict(visual220=visual220.identity(visual220.budget(cfg)),
         res="144x256",
         quality="preview",
         dof=0,
@@ -73,6 +74,8 @@ def smoke(clip):
     assert run()["samples"] == selected
     segment = clip / "segs/0"
     frames = segment / "frames"
+    look=R.read(segment / "render_stamp.json")["surface220"]
+    assert visual220.evidence(look,stamp["visual220"]["budget"]) and look["rim_materials"]
     control = (frames / "0001.png").stat().st_mtime_ns
     (frames / "0006.png").write_bytes(b"interrupted")
     assert run()["repaired_frames"] == [6]
@@ -113,6 +116,7 @@ def smoke(clip):
     )
     qc = inspect(clip, clip / "test.mp4", (144, 256))
     assert qc["frames"] == count and qc["fps"] == 24
+    assert qc["v220"]["frames"]==count and qc["v220"]["median_luma"]>0
     assert qc["v190"]["audio"] and qc["v190"]["visual_mae"] is not None
     assert "contrast" in qc["v190"]["first"]
     print("Decoded offline smoke test, not a delivery.", qc["status"])

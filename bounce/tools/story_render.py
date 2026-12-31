@@ -37,6 +37,7 @@ import render55 as R
 import universal80 as U
 import io80
 import dispatch55 as D
+import visual220
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.dirname(HERE)
@@ -238,6 +239,7 @@ if managed:
         atexit.register(interrupted55)
         R.atomic(folder55/"monitor55.json",dict(pid=os.getpid(),status="starting",updated=time.time()))
     skipped=[]
+    limit220=None
     while True:
         if not args.only_post:
             args.quality=cfg55.get("render_quality","final") if final_export else "preview"
@@ -249,7 +251,14 @@ if managed:
                        warnings=cfg55.get("warnings",[]),fallback=skipped))
         records=[r for r in R.history(history55,cfg55["key"]) if r.get("episode")!=folder55.name]
         plan55=R.estimate(staged55,counts55,cfg55,records,stage55,args.samples)
-        stamps55=[dict(revision=R.REVISION,assets=assets55,res=args.res,mode=mode,reference_required=reference,
+        level=limit220 or visual220.budget(cfg55)
+        lighting=visual220.identity(level)
+        if args.only_post:
+            lighting=R.read(folder55/"segs/0/render_stamp.json",{}).get("visual220",{})
+            if lighting.get("version")!=220 or lighting.get("budget") not in visual220.BUDGETS:
+                sys.exit("Missing V220 evidence. Run final before post.")
+        audit55.mark("visual220",lighting)
+        stamps55=[dict(visual220=lighting,revision=R.REVISION,assets=assets55,res=args.res,mode=mode,reference_required=reference,
             samples=plan55["segments"][i]["planned_samples"],quality=args.quality,dof=args.dof,fps=FPS,
             anim_style=ANIM_STYLE,versions=R.VERSIONS,device=cfg55["device"],
             segment_fingerprint=segment_fingerprint(_plan,story.SEGMENTS,i,PERF_INPUTS))
@@ -265,6 +274,11 @@ if managed:
             studio_cine.board(clip,len(story.SEGMENTS))
             break
         except U.RendererFailure as exc:
+            if level!="quick" and not args.segs:
+                limit220="quick"
+                audit55.mark("visual_retry",str(exc)[-400:])
+                print("V218 retrying the full stage with lightweight effects.",flush=True)
+                continue
             if mode!="auto" or args.segs: raise
             skipped.append(cfg55["route"])
             audit55.mark("renderer_retry",str(exc)[-400:])
@@ -290,6 +304,9 @@ if managed:
             or (reference and prior.get("actual_samples",0)<6)
             or not D.verified(path,counts55[i],prior,reference)):
             sys.exit(f"V55 invalid segment {i}. Run a complete render before assembly.")
+    visual_rows=[dict(beat=i,**R.read(folder55/"segs"/str(i)/"render_stamp.json")["surface220"])
+                 for i in range(len(counts55))]
+    R.atomic(folder55/"visual220.json",dict(source=source55,stage=stage55,beats=visual_rows))
     audit55.mark("segments_verified",len(counts55))
     audit55.mark("actual_samples",[R.read(folder55/"segs"/str(i)/"render_stamp.json")["actual_samples"]
                                     for i in range(len(counts55))])

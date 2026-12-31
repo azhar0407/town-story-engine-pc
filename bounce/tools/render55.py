@@ -33,7 +33,7 @@ M = 1024**2
 VERSIONS = list(range(46, 81))
 
 
-REVISION = "190"
+REVISION = "220"
 
 
 def sha(path):
@@ -475,6 +475,7 @@ def engine():
             for p in [
                 B / "run.py",
                 B / "tools/adaptive65.py",
+                B / "tools/visual220.py",
                 *sorted((B / "tools").glob("*80.py")),
                 *sorted((B / "render").glob("*.py")),
                 *sorted((B / "tools").glob("*55.py")),

@@ -8,6 +8,8 @@ python make_video.py produce episode_41
 
 Gunakan nama yang sama untuk melanjutkan. Periksa `bounce/clips/episode_41/production80.json` bila proses terhenti. Selesaikan temuan, tinjau [panduan inspeksi](../README-FINAL.md#pengawasan-produksi), lalu ulangi perintah. Untuk nama baru, mesin membuat draf otomatis atau menerima `--script cerita.txt`. Gunakan `new` dan `story` lebih dahulu jika ingin memilih draf secara manual.
 
+[V218](VISUAL220.md) memilih biaya efek dari informasi perangkat yang sama. Periksa `visual220.json` untuk profil efektif. Jika renderer gagal pada efek tingkat tinggi, mesin mencoba efek ringan lebih dahulu pada seluruh tahap. Bukti segmen menjaga agar hasil berbeda profil tidak tercampur.
+
 ## V65.2–V69 · Memilih renderer dan profil
 
 - **V65.2** mengaktifkan AUTO secara bawaan pada produksi baru. `--mode quick` melewati uji render dan memakai satu sample. `--mode adaptive` menjalankan [kalibrasi V65](RENDER55.md#kalibrasi-v56v65) beserta referensi final. Ulangi opsi mode pilihan saat menjalankan kembali `produce`.

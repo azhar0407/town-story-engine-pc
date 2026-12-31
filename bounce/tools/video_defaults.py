@@ -136,6 +136,7 @@ def resolve(plan,clip=None):
                     settings.setdefault("studio_version", 110)
                     settings.setdefault("city_version", 160)
                     settings.setdefault("retention_version",190)
+                    settings.setdefault("visual_version",220)
                     if settings.get("render_version", 55) in (55,65):
                         settings["render_version"] = 80
         if "beats" in plan:
@@ -160,6 +161,14 @@ def production_requirements(plan):
         active = features(plan)
     except ValueError:
         active = set()
+    if __package__:
+        from .visual220 import validate
+    else:
+        from visual220 import validate
+    try:
+        validate(plan)
+    except ValueError as exc:
+        yield "visual_version",str(exc)
     if plan.get("retention_version")!=190 or plan.get("shorts_profile","standard") not in ("standard","short","adaptive"):
         yield "retention_version","use V190 with short, standard or adaptive profile"
     if plan.get("city_version") != 160:

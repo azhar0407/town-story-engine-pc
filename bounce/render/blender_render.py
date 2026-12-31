@@ -97,9 +97,16 @@ try:
     ee.ray_tracing_options.resolution_scale = "2"
 except Exception:
     pass
-scene.view_settings.view_transform = "Standard"
+visual=None
+request220=data.get("performance",{}).get("visual220")
+if not request220 or request220.get("color")!="aces":
+    scene.view_settings.view_transform = "Standard"
 scene.view_settings.look = "None"
 scene.view_settings.exposure = 0.0
+if request220:
+    sys.path.insert(0,os.path.join(BOUNCE,"tools"))
+    import look220
+    visual=look220.configure(scene,LOOK,data,opt("--visual220","quick"),request220)
 scene.render.use_motion_blur = BLUR > 0
 if BLUR > 0:
     scene.render.motion_blur_shutter = BLUR
@@ -138,6 +145,8 @@ for p in data.get("props", []):
         world_fx.animate(prop_root,p,data["fps"])
 if world:
     world_fx.weather(scene,world,frames,data["fps"])
+if visual:
+    look220.environment(scene,frames,visual)
 bsets.finish(LOOK)
 if cine:
     cine_light.build(scene,cine,frames,data["fps"])
@@ -678,7 +687,16 @@ def build_compositor(lk):
             g.mix=lk["bloom"]-1
         L(cur, g.inputs["Image"])
         cur = g.outputs["Image"]
+    if visual and visual["view"]=="ACES fitted curve":
+        cur=look220.fitted(ng,cur)
     to = N.new("CompositorNodeConvertColorSpace")
+    if visual and visual["view"].startswith("ACES " ) and visual["color"]=="aces":
+        # The configured display transform owns color conversion.
+        out=N.new("NodeGroupOutput" if modern else "CompositorNodeComposite")
+        L(cur,out.inputs[0])
+        if modern:scene.compositing_node_group=ng
+        scene.render.use_compositing=True
+        return
     to.from_color_space, to.to_color_space = "Linear Rec.709", "sRGB"
     L(cur, to.inputs["Image"])
     cur = to.outputs["Image"]
@@ -715,6 +733,8 @@ def build_compositor(lk):
         pass
 
 
+if visual:
+    look220.protect(scene,frames,rigs,visual,(cine or {}).get("subject","hero"))
 build_compositor(LOOK)
 
 
@@ -1041,6 +1061,8 @@ if "--detail55" in argv:
 visible_meshes = [ob for ob in scene.objects if ob.type=="MESH" and not ob.hide_render]
 stats.update(meshes=len(visible_meshes), vertices=sum(len(ob.data.vertices) for ob in visible_meshes),
              materials=len(bpy.data.materials), lights=sum(ob.type=="LIGHT" for ob in scene.objects))
+if visual:
+    stats["v220"]=visual
 with open(os.path.join(outdir, "detail55.json"),"w") as f:
     json.dump(stats, f)
 if "--recover55" in argv:

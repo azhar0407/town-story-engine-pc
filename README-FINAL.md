@@ -29,6 +29,10 @@ gambar lineup bundel hanya untuk referensi arsip.
 
 [AUTO V80](bounce/UNIVERSAL80.md) memeriksa perangkat dan menggambar frame uji kecil. Jalankan `python make_video.py produce episode_41` untuk memulai atau melanjutkan. Gunakan [Studio V81–V110](bounce/STUDIO110.md) untuk semua produksi baru. Biarkan `produce` memilih format saat membuat episode. Standar menggunakan preview 540×960 dan final 1080×1920 pada 24 fps. Pertahankan format terpilih saat melanjutkan. Tinjau `direction110.json`, `repairs110.json`, `review110.json` dan `review110-*.jpg` untuk setiap beat. QUICK pada renderer software memakai 1 sample, kualitas preview dan maksimal 2 jobs. Tinjau ruang disk, bukti `v55`, `checks.actual_samples` dan `qc_levels` di `production_audit.json`. Periksa juga hasil perbandingan referensi bila memakai `--adaptive`.
 
+## Pemeriksaan gambar V191–V220
+
+Gunakan [V220](bounce/VISUAL220.md) untuk produksi baru. Baca `visual220.json` setelah preview dan final. Bandingkan profil warna aktual, bahan, refleksi dan pencahayaan. Periksa kontak, tekstur pakaian dan siluet Noir saat bergerak. Tinjau setiap peringatan bagian `v220` di `final_qc.json` pada MP4 aktual.
+
 ## Bukti produksi V55.2
 
 Ikuti [panduan validasi](bounce/VALIDATION55.md). Rekaman lama yang belum terverifikasi memerlukan `voice <clip> --redo`. Periksa `audio/voice55.json`. Semua interval kata harus terurut tanpa tumpang tindih. Preview wajib memiliki check terkini. Final dan post memerlukan `preview55.json`. Jalankan `python make_video.py audit <clip>` setelah ekspor. Periksa `production_audit.json` dan semua peringatan sebelum menyerahkan video.

@@ -1,6 +1,6 @@
 # Town Story Engine
 
-![Versi V190](https://img.shields.io/badge/versi-V190-155E75)
+![Versi V220](https://img.shields.io/badge/versi-V220-155E75)
 ![Status produksi aktif](https://img.shields.io/badge/status-produksi_aktif-166534)
 ![Blender 4.2+](https://img.shields.io/badge/Blender-4.2%2B-B45309)
 ![Format standar 1080 × 1920](https://img.shields.io/badge/format-1080%C3%971920-4338CA)
@@ -21,6 +21,7 @@
 | Bagian | Fungsi utama | Bukti yang bisa dibuka |
 |---|---|---|
 | [Katalog dan penduduk V111–V160](bounce/CITY160.md) | Memeriksa pakaian Roblox, memilih penduduk dan menata lingkungan | `city160.json`, `visual_review.json` |
+| [Material dan cahaya V191–V220](bounce/VISUAL220.md) | Menyesuaikan shader, pencahayaan, warna dan pemeriksaan gambar dengan perangkat | `visual220.json`, `final_qc.json` bagian `v220` |
 | [Shorts dan retensi V161–V190](bounce/RETENTION190.md) | Memilih durasi, menguji pembuka dan judul, memeriksa loop serta membandingkan umur tayang | `retention190.json`, `performance190.html`, `final_qc.json` |
 | Story V36–V45 | Memeringkat 30 ide, menawarkan tiga pembuka, memeriksa tempo dan pengulangan | `story_report.html` |
 | Acting V11 dan Cinematic V16–V25 | Mengatur reaksi, ekspresi, kamera, interaksi, tata cahaya dan suara | `studio.html`, `visual_review.json` |
@@ -83,17 +84,21 @@ python setup_check.py
 ffprobe -version
 ```
 
+V220 memakai node bawaan Blender dan NumPy bawaan Blender. AgX aktif secara default. Tampilan ACES asli membutuhkan konfigurasi OpenColorIO yang menyediakan tampilan tersebut. [Panduan warna dan profil ringan](bounce/VISUAL220.md) menjelaskan opsi serta jalur cadangannya.
+
 Perbaiki setiap temuan `[MISSING]`. AUTO menguji renderer aktif dengan satu frame kecil per percobaan. Di Linux tanpa GPU, siapkan Mesa dengan llvmpipe dan bila diperlukan Xvfb serta xauth. Jika Blender tidak terdeteksi, isi lokasi aplikasi melalui `BLENDER` atau `blender` di `settings.json`. Lihat [contoh pengaturan](settings.example.json). Pertahankan pengaturan lokal dan kredensial di luar Git.
 
 ## Episode pertama
 
 **Sudah punya arsip?** Impor riwayat cerita dan dunia [sebelum membuat draf](#lokasi-dan-properti). Jika tersedia, masukkan juga [analitik](#analitik-youtube). Episode menyimpan acuan riwayat agar hasilnya konsisten selama produksi.
 
-**Jalur singkat dengan V190, katalog V160, Studio V110 dan AUTO V80**. Pilih nama baru untuk episode baru.
+**Jalur singkat dengan V220, retensi V190, katalog V160, Studio V110 dan AUTO V80**. Pilih nama baru untuk episode baru.
 
 ```sh
 python make_video.py produce episode_41
 ```
+
+[V220](bounce/VISUAL220.md) berjalan otomatis. Buka `bounce/clips/episode_41/visual220.json` setelah preview dan final untuk melihat profil efek serta hasil per adegan.
 
 Untuk draf baru otomatis, [V190](bounce/RETENTION190.md) memulai uji 40 detik kecuali bila data sebanding mendukung durasi lain. Gunakan `--profile short` untuk menetapkan uji atau `--profile standard` untuk jalur genre.
 
@@ -187,6 +192,7 @@ setiap aksi dengan gambar sebelum, saat dan sesudahnya di review110-*.jpg.
 Setelah lulus, render final dengan profil AUTO dan format episode yang
 tersimpan. Pada renderer software gunakan 1080×1920 pada 24 fps.
 Pantau render dan pulihkan bila terputus.
+Periksa visual220.json tiap tahap, lalu tinjau wajah, pencahayaan dan kedipan pada final_qc.json bagian v220.
 Jalankan audit setelah final. Baca production_audit.json dan final_qc.json.
 Periksa video akhir, suara dan caption. Lengkapi paket
 upload berbahasa Inggris. Siapkan dua judul maksimal 40 karakter,
@@ -237,7 +243,7 @@ Arsip tetap memakai konfigurasi aslinya. Gunakan nama baru untuk episode berikut
 
 ## Render adaptif
 
-[V55.2](bounce/VALIDATION55.md) berlaku otomatis pada produksi baru. Versi bawaan adalah `retention_version` 190, `city_version` 160, `studio_version` 110, `render_version` 80 dan Acting V11. Dependensi Python dan Blender tetap sama. Rencana produksi nonarsip dengan nilai 55 atau 65 otomatis memakai 80 saat dibaca. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
+[V55.2](bounce/VALIDATION55.md) berlaku otomatis pada produksi baru. Versi bawaan adalah `visual_version` 220, `retention_version` 190, `city_version` 160, `studio_version` 110, `render_version` 80 dan Acting V11. Dependensi Python dan Blender tetap sama. Rencana produksi nonarsip dengan nilai 55 atau 65 otomatis memakai 80 saat dibaca. Jalankan ulang `check`, preview dan inspeksi setelah memperbarui mesin. Segmen lama tanpa bukti integritas perlu digambar ulang.
 
 **[AUTO V80](bounce/UNIVERSAL80.md) adalah mode bawaan.** Pada PC, laptop, VM atau cloud, mesin memeriksa CPU, RAM, daya, disk dan renderer Blender aktif. Uji singkat menentukan profil awal. Samples per adegan, kualitas Blender dan jumlah jobs menyesuaikan hasilnya. Studio V110 memilih format saat membuat episode melalui `produce`. Format tersebut tetap sepanjang produksi. Lihat [pilihan fps dan batas perangkat](bounce/STUDIO110.md#format-produksi). `--jobs` membatasi proses untuk satu perintah. Batas AUTO di `settings.json` memakai `auto_render_jobs` dengan nilai awal 6, terpisah dari `render_jobs` lama.
 
@@ -293,7 +299,7 @@ Awali setiap baris tabel berikut dengan `python make_video.py`. Gunakan `python 
 | Perintah | Kegunaan |
 |---|---|
 | `audit episode_41` | Memeriksa bukti preview, laporan QC, sumber terkini, resolusi dan hash MP4 final |
-| `produce episode_41` | Mulai atau lanjutkan produksi. Pilih `--mode auto`, `--mode quick` atau `--mode adaptive`. Gunakan `--repair` untuk mengizinkan instalasi dependensi yang kurang |
+| `produce episode_41` | Mulai atau lanjutkan produksi. V220 mengikuti profil perangkat tanpa opsi tambahan. Pilih `--mode auto`, `--mode quick` atau `--mode adaptive`. Gunakan `--repair` untuk mengizinkan instalasi dependensi yang kurang |
 | `produce episode_42 --delivery auto` | Pilih format pada pembuatan episode. Pilihan lain di `new` dan `produce` adalah `standard`, `fluid`, `smooth` dan `ultra`. Periksa hasil pemilihan di `plan.json` |
 | `import-visuals --folders episode01.mp4 episode02.mp4` | Bandingkan tampilan video lama. Waktu peran cerita dari MP4 saja berupa perkiraan |
 | `hardware` | Memeriksa sistem dan renderer EEVEE aktual |
@@ -338,6 +344,7 @@ Ikuti [prosedur inspeksi resmi](README-FINAL.md#pengawasan-produksi). Satu *beat
 - [ ] Sesudah perubahan rencana, kode episode, audio, timing atau caption, buat ulang preview dan inspeksi. Jangan memakai pengecualian untuk menutupi kegagalan.
 - [ ] Periksa `final_qc.json` dan MP4 hasil ekspor. Dengarkan suara, periksa jumlah frame, resolusi, sinkronisasi, kedipan, wajah dan teks. Laporkan peringatan yang belum selesai sebelum penyerahan.
 
+- [ ] Periksa `visual220.json` per beat, warna aktual, kontak kaki dan refleksi. Tinjau waktu kedipan dan wajah gelap pada `final_qc.json` bagian `v220`.
 - [ ] Periksa `retention190.json` setelah sinkronisasi, lalu tinjau gambar awal tanpa suara. Dengarkan sambungan akhir dan awal. Periksa bagian `v190` pada `final_qc.json`.
 
 ## Analitik YouTube
@@ -397,6 +404,7 @@ Rekomendasi V190 memerlukan views positif, minimal 50 engaged views, stayed dan 
 | [V81–V110](bounce/STUDIO110.md) | Aksi terikat kata, aturan dan properti persisten, respons lingkungan, riwayat tampilan, pilihan fps, inspeksi visual dan retensi |
 | [V111–V160](bounce/CITY160.md) | Pakaian katalog wajib, penduduk sesuai perangkat, cabang lokasi, properti modular dan audit gambar |
 | [V161–V190](bounce/RETENTION190.md) | Draf pendek, durasi adaptif, judul ponsel, analitik 24 jam dan 7 hari, pemeriksaan pembuka serta sambungan MP4 |
+| [V191–V220](bounce/VISUAL220.md) | Material prosedural, pencahayaan adaptif, warna, deteksi kedipan dan pemeriksaan visual hasil ekspor |
 
 ### Pemeliharaan dan publikasi
 
